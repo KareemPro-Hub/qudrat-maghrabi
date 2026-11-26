@@ -18,6 +18,8 @@ import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_l
 import 'package:qudrat_maghrabi_app/features/subscriptions/data/subscription_repository.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/domain/student_subscription.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/presentation/store_subscription_screen.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/data/whats_new_service.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/presentation/whats_new_screen.dart';
 
 class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen({
@@ -31,6 +33,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onProfileUpdated,
     required this.onAccountDeleted,
     required this.onSignOut,
+    this.whatsNewService = const WhatsNewService(),
     super.key,
   });
 
@@ -44,6 +47,7 @@ class StudentHomeScreen extends StatefulWidget {
   final ValueChanged<AuthProfile> onProfileUpdated;
   final Future<void> Function() onAccountDeleted;
   final Future<void> Function() onSignOut;
+  final WhatsNewService whatsNewService;
 
   @override
   State<StudentHomeScreen> createState() => _StudentHomeScreenState();
@@ -59,6 +63,25 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   void initState() {
     super.initState();
     _snapshotFuture = _load();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _showWhatsNewIfNeeded(),
+    );
+  }
+
+  /// بعد التحديث، مرة واحدة لكل إصدار: شاشة مزايا الإصدار الجديد.
+  Future<void> _showWhatsNewIfNeeded() async {
+    final service = widget.whatsNewService;
+    final highlights = await service.takePendingHighlights();
+    if (!mounted || highlights.isEmpty) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => WhatsNewScreen(
+          version: service.currentVersion,
+          highlights: highlights,
+        ),
+      ),
+    );
   }
 
   @override
@@ -247,11 +270,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                           child: _CourseCard(
                             key: ValueKey(otherCourses.first.id),
                             course: otherCourses.first,
-                            onTap: () =>
-                                otherCourses.first.hasAccess ||
-                                    otherCourses.first.hasFreePreview
-                                ? _showCourseDetails(otherCourses.first)
-                                : _showSubscriptions(),
+                            onTap: () => _openCourse(otherCourses.first),
                           ),
                         );
                       },
@@ -270,12 +289,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                           return _CourseCard(
                             key: ValueKey(course.id),
                             course: course,
-                            // الكورس اللي فيه دروس مجانية لازم يفتح حتى لغير
-                            // المشترك، والقفل الحقيقي بيتم على مستوى الدرس.
-                            onTap: () =>
-                                course.hasAccess || course.hasFreePreview
-                                ? _showCourseDetails(course)
-                                : _showSubscriptions(),
+                            onTap: () => _openCourse(course),
                           );
                         },
                       ),
@@ -351,10 +365,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   return _CourseCard(
                     key: ValueKey('catalog-${course.id}'),
                     course: course,
-                    // نفس السبب: الكورس اللي فيه دروس مجانية يفضل مفتوح لغير المشترك.
-                    onTap: () => course.hasAccess || course.hasFreePreview
-                        ? _showCourseDetails(course)
-                        : _showSubscriptions(),
+                    onTap: () => _openCourse(course),
                   );
                 }, childCount: snapshot.availableCourses.length),
               ),
@@ -362,6 +373,18 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         ],
       ),
     );
+  }
+
+  /// غير المشترك بيفتح نفس صفحة محتوى الكورس اللي بيشوفها المشترك (زي بنوك
+  /// الأسئلة)، والدروس بتظهر مقفولة؛ الباقات بتظهر لما يضغط على درس مقفول.
+  /// القفل الحقيقي وحماية الفيديو على مستوى الدرس والخادم، مش القائمة.
+  /// الباقة المجمّعة والكورس اللي لسه مالوش دروس يفتحوا الاشتراك زي الأول.
+  Future<void> _openCourse(StudentCourse course) {
+    final canPreviewLockedContent = !course.isBundle && course.lessonsCount > 0;
+    if (course.hasAccess || course.hasFreePreview || canPreviewLockedContent) {
+      return _showCourseDetails(course);
+    }
+    return _showSubscriptions();
   }
 
   Future<void> _showCourseDetails(StudentCourse course) {
@@ -1048,9 +1071,7 @@ class _CourseTypeLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final isFree = course.isFree;
     final label = isFree ? 'كورس مجاني' : 'كورس مدفوع';
-    final background = isFree
-        ? QmColors.successTint
-        : QmColors.pinkTint;
+    final background = isFree ? QmColors.successTint : QmColors.pinkTint;
     final foreground = isFree ? QmColors.success : QmColors.pink;
 
     return Container(
@@ -1378,7 +1399,11 @@ class _PaymentReminderBanner extends StatelessWidget {
           IconButton(
             key: const Key('payment-reminder-dismiss'),
             onPressed: onDismiss,
-            icon: Icon(Icons.close_rounded, size: 18, color: QmColors.textMuted),
+            icon: Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: QmColors.textMuted,
+            ),
             tooltip: 'إخفاء',
           ),
         ],

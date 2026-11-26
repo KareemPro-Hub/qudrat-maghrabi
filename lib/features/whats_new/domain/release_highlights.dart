@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+/// ميزة واحدة في شاشة «الجديد في التحديث».
+class ReleaseHighlight {
+  const ReleaseHighlight({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+}
+
+/// مزايا كل إصدار، بالاسم المطابق لـ `AppMetadata.versionName`.
+///
+/// مع كل إصدار جديد لـ iPhone وAndroid: أضف مدخلًا جديدًا بالمزايا المنفّذة فعلًا
+/// في هذا الإصدار فقط، بلا إعادة مزايا قديمة. الإصدار اللي مالوش مدخل هنا
+/// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
+abstract final class ReleaseHighlights {
+  static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.8': [
+      ReleaseHighlight(
+        icon: Icons.quiz_rounded,
+        title: 'تصفّح بنوك الأسئلة قبل الاشتراك',
+        description:
+            'افتح بنوك الأسئلة واطّلع على محتواها كاملًا، '
+            'واشترك حين تكون جاهزًا للبدء.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.new_releases_rounded,
+        title: 'كل جديد أمامك أولًا بأول',
+        description: 'بعد كل تحديث تظهر لك أبرز الإضافات في شاشة واحدة سريعة.',
+      ),
+    ],
+  };
+
+  static List<ReleaseHighlight> forVersion(String version) =>
+      byVersion[version] ?? const [];
+}

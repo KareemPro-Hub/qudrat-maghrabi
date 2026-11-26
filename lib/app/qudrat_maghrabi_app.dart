@@ -16,6 +16,7 @@ import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repo
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/data/subscription_repository.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/data/whats_new_service.dart';
 
 class QudratMaghrabiApp extends StatefulWidget {
   const QudratMaghrabiApp({
@@ -52,6 +53,8 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
   void initState() {
     super.initState();
     _themeController.load();
+    // قبل أي دخول: نفرّق بين التثبيت الجديد والتحديث لشاشة «الجديد في التحديث».
+    const WhatsNewService().recordLaunch();
   }
 
   @override
