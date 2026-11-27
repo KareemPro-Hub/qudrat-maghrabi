@@ -4,8 +4,8 @@ import toast from 'react-hot-toast'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 
-type PanelKey = 'home' | 'learning' | 'tests' | 'account'
-const PANEL_KEYS = new Set<PanelKey>(['home', 'learning', 'tests', 'account'])
+type PanelKey = 'home' | 'files' | 'learning' | 'tests' | 'account'
+const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'learning', 'tests', 'account'])
 
 const WEEK_LABELS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] // Sat -> Fri
 
@@ -28,11 +28,15 @@ const NAV_ITEMS: { key: PanelKey; label: string; icon: JSX.Element }[] = [
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 10.4 12 3.8l8.2 6.6v8.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8z" /><path d="M9 20.5v-6h6v6" /></svg>
   },
   {
+    key: 'files', label: 'الملفات',
+    icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2V8.5Zm0 0v5h5M8.8 13h6.4M8.8 16.5h4.2" /></svg>
+  },
+  {
     key: 'learning', label: 'دورة التأسيس',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2c3.2-.8 5.8-.2 8 1.6v12c-2.2-1.8-4.8-2.4-8-1.6z" /><path d="M20 5.2c-3.2-.8-5.8-.2-8 1.6v12c2.2-1.8 4.8-2.4 8-1.6z" /></svg>
   },
   {
-    key: 'tests', label: 'بنوك الأسئلة',
+    key: 'tests', label: 'الأقسام الذهبية',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4.2V3h6v1.2M8.7 9h6.6M8.7 13h4.8M8.7 17h6.6" /></svg>
   },
   {
@@ -97,6 +101,10 @@ export default function Dashboard() {
   const [courses, setCourses] = useState<any[]>([]) // per-enrollment { enrollment, course, lessons, progressMap, completedCount, pct, currentLesson }
   const [quizResults, setQuizResults] = useState<any[]>([])
   const [upcomingQuiz, setUpcomingQuiz] = useState<any>(null)
+  const [goldenQuizzes, setGoldenQuizzes] = useState<any[]>([])
+  const [foundationQuizzes, setFoundationQuizzes] = useState<any[]>([])
+  const [goldenLessons, setGoldenLessons] = useState<any[]>([])
+  const [studentFiles, setStudentFiles] = useState<any[]>([])
   const [learningDays, setLearningDays] = useState(0)
   const [weekActivity, setWeekActivity] = useState<boolean[]>(new Array(7).fill(false))
   const [unreadCount, setUnreadCount] = useState(0)
@@ -229,13 +237,64 @@ export default function Dashboard() {
         : [e.course_id]
     })
     const contentCourseIds = Array.from(new Set(Object.values(contentCourseIdsByEnrollment).flat()))
+    const quizCourseIds = Array.from(new Set([...courseIds, ...contentCourseIds]))
 
     const [{ data: allLessons }, { data: allProgress }, { data: allQuizzes }, { data: allChapters }] = await Promise.all([
-      contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[] }),
+      contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).eq('is_published', true).order('order_index') : Promise.resolve({ data: [] as any[] }),
       supabase.from('lesson_progress').select('*').eq('student_id', user!.id),
-      contentCourseIds.length ? supabase.from('quizzes').select('*').in('course_id', contentCourseIds).eq('is_published', true) : Promise.resolve({ data: [] as any[] }),
+      quizCourseIds.length ? supabase.from('quizzes').select('*').in('course_id', quizCourseIds).eq('is_published', true).order('created_at', { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       contentCourseIds.length ? supabase.from('chapters').select('id, title, order_index, course_id').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[] }),
     ])
+
+    // جلب إحصائيات الأسئلة والمحاولات للطلاب من الدالة المحمية (بلا كسر لو لم تتوفر)
+    const rpcQuizById: Record<string, any> = {}
+    try {
+      const { data: rpcQuizzes } = await supabase.rpc('get_available_quizzes_for_student')
+      ;(rpcQuizzes || []).forEach((item: any) => { rpcQuizById[item.id] = item })
+    } catch {
+      // الاعتماد على بيانات جدول quizzes وquiz_results مباشرةً
+    }
+
+    // جلب ملفات مكتبة الطالب (كتاب التأسيس وملفات الدروس والاختبارات)
+    const visibleLessons = allLessons || []
+    let fetchedFiles: any[] = []
+    if (visibleLessons.length > 0) {
+      const lessonById: Record<string, any> = {}
+      visibleLessons.forEach((l: any) => { lessonById[l.id] = l })
+      const { data: filesData } = await supabase
+        .from('lesson_files')
+        .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at')
+        .in('lesson_id', visibleLessons.map((l: any) => l.id))
+        .order('order_index', { ascending: true })
+        .order('created_at', { ascending: false })
+      fetchedFiles = (filesData || []).map((f: any) => ({
+        ...f,
+        lessonTitle: lessonById[f.lesson_id]?.title || '',
+        isFreePreview: Boolean(lessonById[f.lesson_id]?.is_free_preview),
+      }))
+    } else {
+      const { data: freeLessons } = await supabase
+        .from('lesson_public_outline')
+        .select('id, title')
+        .eq('is_free_preview', true)
+      if (freeLessons && freeLessons.length > 0) {
+        const freeLessonById: Record<string, any> = {}
+        freeLessons.forEach((l: any) => { freeLessonById[l.id] = l })
+        const { data: freeFiles } = await supabase
+          .from('lesson_files')
+          .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at')
+          .in('lesson_id', freeLessons.map((l: any) => l.id))
+          .order('order_index', { ascending: true })
+        fetchedFiles = (freeFiles || []).map((f: any) => ({
+          ...f,
+          lessonTitle: freeLessonById[f.lesson_id]?.title || '',
+          isFreePreview: true,
+        }))
+      }
+    }
+    setStudentFiles(fetchedFiles)
+    setGoldenLessons(visibleLessons.filter((l: any) => l.course_id === QUESTION_BANK_COURSE_ID))
+
     const chapterMap: Record<string, any> = {}
     ;(allChapters || []).forEach((ch: any) => { chapterMap[ch.id] = ch })
     setChaptersById(chapterMap)
@@ -246,7 +305,7 @@ export default function Dashboard() {
 
     const courseRows = enrollments.map((e: any) => {
       const contentIds = contentCourseIdsByEnrollment[e.course_id] || [e.course_id]
-      const lessons = (allLessons || []).filter((l: any) => contentIds.includes(l.course_id))
+      const lessons = visibleLessons.filter((l: any) => contentIds.includes(l.course_id))
       const completedIds = new Set(lessons.filter((l: any) => progressByLesson[l.id]?.completed).map((l: any) => l.id))
       const completedCount = completedIds.size
       const pct = lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0
@@ -261,13 +320,60 @@ export default function Dashboard() {
     courseRows.sort((a: any, b: any) => b.lastActivity - a.lastActivity)
     setCourses(courseRows)
 
-    // upcoming (unpassed) quiz across enrolled courses
+    // فصل اختبارات «الأقسام الذهبية» عن اختبارات «دورة التأسيس» مع إثراء حالة كل اختبار
     const passedQuizIds = new Set(results.filter((r: any) => r.passed).map((r: any) => r.quiz_id))
+    const resultsByQuiz: Record<string, any[]> = {}
+    results.forEach((r: any) => {
+      if (!resultsByQuiz[r.quiz_id]) resultsByQuiz[r.quiz_id] = []
+      resultsByQuiz[r.quiz_id].push(r)
+    })
+
     const courseTitleById: Record<string, string> = {}
     enrollments.forEach((e: any) => { courseTitleById[e.course_id] = e.courses?.title })
     ;(childCourses || []).forEach((c: any) => { courseTitleById[c.id] = c.title })
-    const nextQuiz = (allQuizzes || []).find((q: any) => !passedQuizIds.has(q.id))
-    setUpcomingQuiz(nextQuiz ? { ...nextQuiz, courseTitle: courseTitleById[nextQuiz.course_id] } : null)
+
+    const quizMap = new Map<string, any>()
+    ;(allQuizzes || []).forEach((q: any) => quizMap.set(q.id, q))
+    Object.values(rpcQuizById).forEach((rq: any) => {
+      if (!quizMap.has(rq.id) && quizCourseIds.includes(rq.course_id)) {
+        quizMap.set(rq.id, rq)
+      }
+    })
+
+    const enrichedQuizzes = Array.from(quizMap.values()).map((q: any) => {
+      const rpc = rpcQuizById[q.id]
+      const attempts = resultsByQuiz[q.id] || []
+      const latest = attempts[0] || null
+      const bestPct = rpc?.best_percentage ?? (
+        attempts.length > 0
+          ? Math.max(...attempts.map((a: any) => {
+              const total = a.total_marks || q.total_marks || 1
+              return Math.round((a.score / total) * 100)
+            }))
+          : null
+      )
+      return {
+        ...q,
+        courseTitle: rpc?.course_title || courseTitleById[q.course_id] || '',
+        questionCount: rpc?.question_count ?? null,
+        attemptCount: rpc?.attempt_count ?? attempts.length,
+        bestPercentage: bestPct,
+        lastResultId: rpc?.last_result_id || latest?.id || null,
+        lastPassed: rpc?.last_passed ?? Boolean(latest?.passed),
+        passed: passedQuizIds.has(q.id) || Boolean(rpc?.last_passed),
+      }
+    })
+
+    const goldenList = enrichedQuizzes.filter((q: any) => q.course_id !== FOUNDATION_COURSE_ID)
+    const foundationList = enrichedQuizzes.filter((q: any) => q.course_id === FOUNDATION_COURSE_ID)
+    setGoldenQuizzes(goldenList)
+    setFoundationQuizzes(foundationList)
+
+    const nextQuiz =
+      goldenList.find((q: any) => !q.passed)
+      || foundationList.find((q: any) => !q.passed)
+      || null
+    setUpcomingQuiz(nextQuiz)
 
     // learning days (distinct calendar days with any watched lesson)
     const activityDates = new Set<string>()
@@ -358,8 +464,6 @@ export default function Dashboard() {
     return allLessonIds.size > 0 ? Math.round((doneLessonIds.size / allLessonIds.size) * 100) : 0
   }, [courses])
   const primary = courses[0] || null
-  const lastResult = quizResults[0] || null
-  const lastResultPct = lastResult ? Math.round((lastResult.score / (lastResult.quizzes?.total_marks || 1)) * 100) : null
 
   const nearestExpiry = useMemo(() => {
     const dates = courses.map((c) => c.enrollment.expires_at).filter(Boolean).map((d: string) => new Date(d))
@@ -553,7 +657,13 @@ export default function Dashboard() {
                       <>
                         <h2>{upcomingQuiz.title}</h2>
                         <p><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> {upcomingQuiz.time_limit_minutes ? `${upcomingQuiz.time_limit_minutes} دقيقة` : upcomingQuiz.courseTitle}</p>
-                        <button type="button" onClick={() => setPanel('tests')} className="text-button">عرض التفاصيل <svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5" /></svg></button>
+                        <button
+                          type="button"
+                          onClick={() => setPanel(upcomingQuiz.course_id === FOUNDATION_COURSE_ID ? 'learning' : 'tests')}
+                          className="text-button"
+                        >
+                          عرض التفاصيل <svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5" /></svg>
+                        </button>
                       </>
                     ) : (
                       <>
@@ -574,6 +684,61 @@ export default function Dashboard() {
           ) : (
             <BundleShowcase bundles={bundles} chapterId={foundationChapterId} />
           )}
+        </section>
+
+        {/* ===== الملفات ===== */}
+        <section className={`student-panel simple-view${panel === 'files' ? ' active' : ''}`} data-panel="files">
+          <div className="simple-view-head">
+            <div>
+              <h2>الملفات</h2>
+              <p>كتاب التأسيس وملفات الاختبارات والملخصات في مكان واحد.</p>
+            </div>
+            <span className="simple-view-icon">
+              <svg viewBox="0 0 24 24"><path d="M14 3.5H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2V8.5Zm0 0v5h5M8.8 13h6.4M8.8 16.5h4.2" /></svg>
+            </span>
+          </div>
+
+          {studentFiles.length > 0 && (
+            <div className="student-files-grid">
+              {studentFiles.map((file: any) => {
+                const href = file.storage_path ? `/lesson-files/${file.id}` : file.file_url
+                return (
+                  <article className="student-file-card" key={file.id}>
+                    <span className="student-file-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M14 3.5H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2V8.5Zm0 0v5h5M8.8 13h6.4M8.8 16.5h4.2" /></svg>
+                    </span>
+                    <div className="student-file-info">
+                      <h3>{file.title}</h3>
+                      <p>
+                        {file.size_label ? file.size_label : 'ملف جاهز للتحميل'}
+                        {file.isFreePreview ? ' · مجاني' : ''}
+                      </p>
+                    </div>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="student-file-download"
+                    >
+                      تحميل الملف
+                    </a>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+
+          {courses.length === 0 ? (
+            <article className="files-locked-callout">
+              <div>
+                <h3>مكتبة الملفات الكاملة للمشتركين</h3>
+                <p>اشترك الآن لتحميل كتاب التأسيس وملفات الاختبارات والملخصات مباشرة.</p>
+              </div>
+              <Link to={PRICING_PATH} className="primary-study-button compact">اشترك الآن</Link>
+            </article>
+          ) : studentFiles.length === 0 ? (
+            <EmptyPanel text="لا توجد ملفات مرفوعة حاليًا — ستظهر هنا فور إضافتها." />
+          ) : null}
         </section>
 
         {/* ===== دورة التأسيس ===== */}
@@ -611,7 +776,10 @@ export default function Dashboard() {
                           // الدروس تُعرض داخل أبوابها: عنوان الباب ورقمه وعدد دروسه،
                           // والباب الذي فيه الدرس الحالي يُفتح تلقائيًا.
                           <div className="chapter-stack">
-                            {groupLessonsByChapter(c.lessons, chaptersById).map((group: any) => {
+                            {groupLessonsByChapter(
+                              c.lessons.filter((l: any) => l.course_id !== QUESTION_BANK_COURSE_ID),
+                              chaptersById,
+                            ).map((group: any) => {
                               const hasCurrent = group.lessons.some((l: any) => l.id === c.currentLesson?.id)
                               const isOpen = openChapterIds[group.key] ?? hasCurrent
                               const doneInChapter = group.lessons.filter((l: any) => lessonPct(l) === 100).length
@@ -667,47 +835,159 @@ export default function Dashboard() {
                   </article>
                 )
               })}
+
+              {foundationQuizzes.length > 0 && (
+                <section className="foundation-quizzes-box">
+                  <div className="foundation-quizzes-head">
+                    <h3>اختبارات دورة التأسيس</h3>
+                    <span>{foundationQuizzes.length} {foundationQuizzes.length === 1 ? 'اختبار' : 'اختبارات'}</span>
+                  </div>
+                  <div className="quiz-catalog-grid">
+                    {foundationQuizzes.map((q: any, idx: number) => (
+                      <article className="quiz-catalog-card" key={q.id}>
+                        <div className="quiz-catalog-top">
+                          <span className="quiz-index-badge">{String(idx + 1).padStart(2, '0')}</span>
+                          <span className={`quiz-status-pill${q.passed ? ' passed' : q.attemptCount > 0 ? ' tried' : ''}`}>
+                            {q.passed
+                              ? `مجتاز · ${q.bestPercentage ?? 100}%`
+                              : q.attemptCount > 0
+                                ? `أعد المحاولة · ${q.bestPercentage ?? 0}%`
+                                : 'جديد'}
+                          </span>
+                        </div>
+                        <h4>{q.title}</h4>
+                        {q.description && <p className="quiz-catalog-desc">{q.description}</p>}
+                        <div className="quiz-catalog-meta">
+                          {q.questionCount !== null && <span>{q.questionCount} سؤال</span>}
+                          {q.time_limit_minutes ? <span>{q.time_limit_minutes} دقيقة</span> : null}
+                          {q.total_marks ? <span>الدرجة: {q.total_marks}</span> : null}
+                        </div>
+                        <div className="quiz-catalog-actions">
+                          <Link to={`/quiz/${q.id}`} className="primary-study-button compact">
+                            {q.attemptCount > 0 ? 'إعادة الاختبار' : 'ابدأ الاختبار'}
+                          </Link>
+                          {q.lastResultId && (
+                            <Link to={`/quiz/${q.id}/result/${q.lastResultId}`} className="secondary-button">
+                              مراجعة النتيجة
+                            </Link>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </section>
 
-        {/* ===== بنوك الأسئلة ===== */}
+        {/* ===== الأقسام الذهبية ===== */}
         <section className={`student-panel simple-view${panel === 'tests' ? ' active' : ''}`} data-panel="tests">
-          <div className="simple-view-head"><div><h2>بنوك الأسئلة</h2><p>اختبارك القادم ونتيجتك الأخيرة، بدون تشتيت.</p></div><span className="simple-view-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg></span></div>
+          <div className="simple-view-head">
+            <div>
+              <h2>الأقسام الذهبية</h2>
+              <p>جميع اختبارات وبنوك الأقسام الذهبية في مكان واحد، بدون خلط مع دورة التأسيس.</p>
+            </div>
+            <span className="simple-view-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg></span>
+          </div>
           {courses.length === 0 ? (
             <BundleShowcase bundles={bundles} chapterId={foundationChapterId} only={QUESTION_BANK_COURSE_ID} />
           ) : (
-          <div className="test-focus-row">
-            <article>
-              <small>القادم</small>
-              {upcomingQuiz ? (
-                <>
-                  <h3>{upcomingQuiz.title}</h3>
-                  <p>{upcomingQuiz.courseTitle}{upcomingQuiz.time_limit_minutes ? ` · ${upcomingQuiz.time_limit_minutes} دقيقة` : ''}</p>
-                  <Link to={`/quiz/${upcomingQuiz.id}`} className="primary-study-button compact">الاستعداد للاختبار</Link>
-                </>
-              ) : (
-                <>
-                  <h3>لا يوجد اختبار قادم</h3>
-                  <p>أنجزت جميع الاختبارات المتاحة حاليًا 🎉</p>
-                </>
+            <>
+              {goldenQuizzes.length > 0 && (() => {
+                const goldenIds = new Set(goldenQuizzes.map((q: any) => q.id))
+                const goldenResults = quizResults.filter((r: any) => goldenIds.has(r.quiz_id))
+                const lastGolden = goldenResults[0] || null
+                const lastGoldenPct = lastGolden
+                  ? Math.round((lastGolden.score / (lastGolden.quizzes?.total_marks || lastGolden.total_marks || 1)) * 100)
+                  : null
+                const passedCount = goldenQuizzes.filter((q: any) => q.passed).length
+                return (
+                  <div className="quiz-catalog-summary">
+                    <div>
+                      <small>الاختبارات المتاحة</small>
+                      <strong>{goldenQuizzes.length}</strong>
+                    </div>
+                    <div>
+                      <small>اختبارات مجتازة</small>
+                      <strong>{passedCount}</strong>
+                    </div>
+                    <div>
+                      <small>آخر نتيجة</small>
+                      <strong>{lastGoldenPct !== null ? `${lastGoldenPct}%` : '—'}</strong>
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {goldenQuizzes.length > 0 ? (
+                <div className="quiz-catalog-grid">
+                  {goldenQuizzes.map((q: any, idx: number) => (
+                    <article className="quiz-catalog-card" key={q.id}>
+                      <div className="quiz-catalog-top">
+                        <span className="quiz-index-badge">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className={`quiz-status-pill${q.passed ? ' passed' : q.attemptCount > 0 ? ' tried' : ''}`}>
+                          {q.passed
+                            ? `مجتاز · ${q.bestPercentage ?? 100}%`
+                            : q.attemptCount > 0
+                              ? `أعد المحاولة · ${q.bestPercentage ?? 0}%`
+                              : 'جديد'}
+                        </span>
+                      </div>
+                      <h4>{q.title}</h4>
+                      {q.description && <p className="quiz-catalog-desc">{q.description}</p>}
+                      <div className="quiz-catalog-meta">
+                        {q.questionCount !== null && <span>{q.questionCount} سؤال</span>}
+                        {q.time_limit_minutes ? <span>{q.time_limit_minutes} دقيقة</span> : null}
+                        {q.total_marks ? <span>الدرجة: {q.total_marks}</span> : null}
+                      </div>
+                      <div className="quiz-catalog-actions">
+                        <Link to={`/quiz/${q.id}`} className="primary-study-button compact">
+                          {q.attemptCount > 0 ? 'إعادة الاختبار' : 'ابدأ الاختبار'}
+                        </Link>
+                        {q.lastResultId && (
+                          <Link to={`/quiz/${q.id}/result/${q.lastResultId}`} className="secondary-button">
+                            مراجعة النتيجة
+                          </Link>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : goldenLessons.length === 0 ? (
+                <EmptyPanel text="لا توجد اختبارات منشورة في الأقسام الذهبية حاليًا" />
+              ) : null}
+
+              {goldenLessons.length > 0 && (
+                <section className="foundation-quizzes-box" style={{ marginTop: 22 }}>
+                  <div className="foundation-quizzes-head">
+                    <h3>دروس الأقسام الذهبية</h3>
+                    <span>{goldenLessons.length} دروس</span>
+                  </div>
+                  <ul className="lesson-progress-list">
+                    {goldenLessons.map((lesson: any, index: number) => {
+                      const pct = lessonPct(lesson)
+                      return (
+                        <li key={lesson.id}>
+                          <Link to={lessonPath(lesson)}>
+                            <span
+                              className="lesson-progress-ring"
+                              style={{ background: `conic-gradient(#7c35df 0 ${pct}%, #ece5f1 ${pct}%)` }}
+                            >
+                              <strong>{pct}%</strong>
+                            </span>
+                            <span className="lesson-progress-info">
+                              <b>{lesson.title}</b>
+                              <small>الدرس {index + 1}{pct === 100 ? ' · مكتمل' : pct > 0 ? ' · قيد المتابعة' : ''}</small>
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
               )}
-            </article>
-            <article className="last-result">
-              <small>آخر نتيجة</small>
-              {lastResult ? (
-                <>
-                  <strong>{lastResultPct}%</strong>
-                  <p>{lastResult.passed ? 'أداء ممتاز، استمر.' : 'حاول مجددًا، أنت أقرب من قبل.'}</p>
-                </>
-              ) : (
-                <>
-                  <strong>—</strong>
-                  <p>لا توجد نتائج اختبارات بعد.</p>
-                </>
-              )}
-            </article>
-          </div>
+            </>
           )}
         </section>
 

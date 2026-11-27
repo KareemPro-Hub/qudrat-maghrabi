@@ -5,9 +5,18 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { avatarClass } from './admin/lightKit'
 
-const navDefs = [
+const navDefs: {
+  to: string
+  exact?: boolean
+  label: string
+  icon: JSX.Element
+  adminOnly?: boolean
+  contentStaffOnly?: boolean
+  badgeKey?: 'notifications'
+}[] = [
   { to: '/admin', exact: true, label: 'نظرة عامة', icon: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></> },
   { to: '/admin/courses', label: 'الكورسات', icon: <path d="M4 5.5c3.1-.8 5.8-.1 8 1.7v12c-2.2-1.8-4.9-2.5-8-1.7v-12Zm16 0c-3.1-.8-5.8-.1-8 1.7v12c2.2-1.8 4.9-2.5 8-1.7v-12Z" /> },
+  { to: '/admin/files', label: 'الملفات', contentStaffOnly: true, icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4" /> },
   { to: '/admin/quizzes', label: 'الاختبارات', icon: <><path d="M8 4h8M9 3v3h6V3M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 5-5M8 17h7" /></> },
   { to: '/admin/students', label: 'الطلاب', icon: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.5-4 2.5-6 6-6s5.5 2 6 6M15 14c3.4-.4 5.5 1.4 6 5" /></> },
   { to: '/admin/enrollments', label: 'الاشتراكات', icon: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" /></> },
@@ -20,6 +29,7 @@ const navDefs = [
 const PANEL_META: Record<string, { title: string; subtitle: string; action?: { label: string; to: string } }> = {
   '/admin': { title: 'نظرة عامة', subtitle: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', action: { label: 'طالب جديد', to: '/admin/students' } },
   '/admin/courses': { title: 'الكورسات', subtitle: 'إدارة المحتوى التعليمي ومتابعة أداء الكورسات' },
+  '/admin/files': { title: 'الملفات', subtitle: 'رفع وإدارة كتاب التأسيس وملفات الاختبارات للطلاب' },
   '/admin/quizzes': { title: 'الاختبارات', subtitle: 'إنشاء الاختبارات وتحليل نتائج الطلاب' },
   '/admin/students': { title: 'الطلاب', subtitle: 'متابعة الطلاب ودرجاتهم وتقدمهم الدراسي' },
   '/admin/enrollments': { title: 'الاشتراكات والإيرادات', subtitle: 'إدارة الباقات والمدفوعات وتجديدات الطلاب' },
@@ -102,11 +112,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (location.pathname.startsWith('/admin/coupons') && profile.role !== 'admin') {
     return <Navigate to="/admin" replace />
   }
+  const canManageFiles = ['admin', 'teacher', 'content_manager'].includes(profile.role)
+  if (location.pathname.startsWith('/admin/files') && !canManageFiles) {
+    return <Navigate to="/admin" replace />
+  }
 
   const meta = metaFor(location.pathname)
   const visibleNavDefs = isQuizManager
     ? navDefs.filter((item) => item.to === QUIZ_MANAGER_ALLOWED_PATH)
-    : navDefs.filter((item) => !item.adminOnly || profile.role === 'admin')
+    : navDefs.filter((item) => (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
   return (
     <div className="admin-app" dir="rtl">

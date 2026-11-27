@@ -68,6 +68,7 @@ const AdminTeam = lazyWithReload(() => import('./pages/admin/AdminTeam'))
 const AdminCoupons = lazyWithReload(() => import('./pages/admin/AdminCoupons'))
 const AdminSettings = lazyWithReload(() => import('./pages/admin/AdminSettings'))
 const AdminLessons = lazyWithReload(() => import('./pages/admin/AdminLessons'))
+const AdminFiles = lazyWithReload(() => import('./pages/admin/AdminFiles'))
 const LessonFileDownload = lazyWithReload(() => import('./pages/LessonFileDownload'))
 
 function AdminFallback() {
@@ -174,6 +175,7 @@ export default function App() {
         {/* Admin (محمّلة كسوليًا) */}
         <Route path="/admin" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminOverview /></AdminLayout></Suspense>} />
         <Route path="/admin/courses" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminCourses /></AdminLayout></Suspense>} />
+        <Route path="/admin/files" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminFiles /></AdminLayout></Suspense>} />
         <Route path="/admin/lessons/:courseId" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminLessons /></AdminLayout></Suspense>} />
         <Route path="/admin/students" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminStudents /></AdminLayout></Suspense>} />
         <Route path="/admin/enrollments" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminEnrollments /></AdminLayout></Suspense>} />
