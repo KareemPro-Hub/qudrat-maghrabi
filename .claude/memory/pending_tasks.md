@@ -10,9 +10,10 @@
   - `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، و`swiftc -typecheck` (0).
   - تم تفعيل **Push Notifications** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer.
   - نجح بناء Xcode Cloud #15 (`3120e108-bd97-45d1-be09-356dd674215e`) وأُرفق بنسخة `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`) مع «ما الجديد» بالعربية (`f9946078-0ab5-44a8-960d-2d3feba1b895`)، وأُرسل للمراجعة (`69273d51-8e4f-447c-bbe9-8d5e3477fe12`) بحالة **`WAITING_FOR_REVIEW`** مع **`AFTER_APPROVAL`** ✅.
-- **المتبقي الوحيد لتفعيل الإرسال الخارجي (أسرار يضيفها كريم بنفسه):**
-  1. إنشاء مفتاح **APNs (`.p8`)** من https://developer.apple.com/account/resources/authkeys/list وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (Production).
-  2. لأندرويد (اختياري): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
+- **إشعارات الآيفون الخارجية (APNs) — مفعّلة بالكامل في Vercel Production ✅:**
+  - أُضيف `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` (مشفّرين) في مشروع Vercel `qudrat-maghrabi` وتمت إعادة النشر والتحقق الحي.
+- **إشعارات أندرويد الخارجية (FCM) — اختيارية لاحقًا:**
+  - عند الرغبة بتفعيلها لأندرويد: وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
 
 ## حالة إصدار التطبيق 1.1.8 — 2026-11-27
 
