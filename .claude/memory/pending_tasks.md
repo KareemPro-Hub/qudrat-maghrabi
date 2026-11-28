@@ -6,14 +6,13 @@
   - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية» ✅.
 - **أندرويد `1.1.9 (21)` — منشور حي على الموقع ✅:**
   - `qudrat-maghrabi.apk` (`MD5 3e3fb114d8380ffcfb268bd2513580b3`, موقّع `CN=Qudrat Maghrabi`) + `android-version.json` (`1.1.9 / 21`) منشوران ومتحققان حيًّا على `www.qudratmaghrabi.com`.
-- **آيفون `1.1.9` (`flutter-app`, `e750393`) — الكود مدفوع والبناء 14 أُطلق:**
+- **آيفون `1.1.9 (15)` (`flutter-app`, `fc748eb`) — أُرسل لمراجعة أبل ✅:**
   - `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، و`swiftc -typecheck` (0).
-  - نسخة `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`) أُنشئت على App Store Connect مع «ما الجديد» بالعربية (`f9946078-0ab5-44a8-960d-2d3feba1b895`) و`AFTER_APPROVAL`.
-  - بناء Xcode Cloud #14 (`0f1712cc-db56-486d-9241-fa960d3d842f`) أُطلق على `e750393`.
-- **المتبقي:**
-  1. فتح تبويب App Store Connect للتحقق من بناء #14 وربطه بنسخة `1.1.9` وتقديمها لمراجعة أبل.
-  2. في Apple Developer (`com.alimaghrabi.qudrat.ios`, فريق `ZJ9N48228T`): التأكد من تفعيل **Push Notifications** + إنشاء مفتاح **APNs (`.p8`)** وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (سري).
-  3. لأندرويد (اختياري): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
+  - تم تفعيل **Push Notifications** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer.
+  - نجح بناء Xcode Cloud #15 (`3120e108-bd97-45d1-be09-356dd674215e`) وأُرفق بنسخة `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`) مع «ما الجديد» بالعربية (`f9946078-0ab5-44a8-960d-2d3feba1b895`)، وأُرسل للمراجعة (`69273d51-8e4f-447c-bbe9-8d5e3477fe12`) بحالة **`WAITING_FOR_REVIEW`** مع **`AFTER_APPROVAL`** ✅.
+- **المتبقي الوحيد لتفعيل الإرسال الخارجي (أسرار يضيفها كريم بنفسه):**
+  1. إنشاء مفتاح **APNs (`.p8`)** من https://developer.apple.com/account/resources/authkeys/list وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (Production).
+  2. لأندرويد (اختياري): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
 
 ## حالة إصدار التطبيق 1.1.8 — 2026-11-27
 
