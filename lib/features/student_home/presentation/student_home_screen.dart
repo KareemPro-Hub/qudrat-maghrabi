@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:qudrat_maghrabi_app/features/account/data/account_repository.dar
 import 'package:qudrat_maghrabi_app/features/account/presentation/account_screen.dart';
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
+import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/presentation/notification_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
@@ -34,6 +36,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onAccountDeleted,
     required this.onSignOut,
     this.whatsNewService = const WhatsNewService(),
+    this.pushNotificationService,
     super.key,
   });
 
@@ -48,6 +51,7 @@ class StudentHomeScreen extends StatefulWidget {
   final Future<void> Function() onAccountDeleted;
   final Future<void> Function() onSignOut;
   final WhatsNewService whatsNewService;
+  final PushNotificationService? pushNotificationService;
 
   @override
   State<StudentHomeScreen> createState() => _StudentHomeScreenState();
@@ -58,14 +62,40 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late Future<StudentHomeSnapshot> _snapshotFuture;
   int _selectedNavigationIndex = 0;
   bool _paymentReminderDismissed = false;
+  late final PushNotificationService _pushNotifications =
+      widget.pushNotificationService ?? PushNotificationService();
 
   @override
   void initState() {
     super.initState();
     _snapshotFuture = _load();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _showWhatsNewIfNeeded(),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showWhatsNewIfNeeded();
+      unawaited(_syncPushNotifications());
+    });
+  }
+
+  Future<void> _syncPushNotifications() async {
+    await _pushNotifications.syncForStudent(
+      repository: widget.notificationRepository,
+      onNotificationTap: () {
+        if (!mounted) return;
+        unawaited(_openNotifications());
+      },
     );
+  }
+
+  Future<void> _openNotifications() async {
+    unawaited(_pushNotifications.clearBadge());
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NotificationScreen(
+          userId: widget.profile.id,
+          repository: widget.notificationRepository,
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
   }
 
   /// بعد التحديث، مرة واحدة لكل إصدار: شاشة مزايا الإصدار الجديد.
@@ -201,17 +231,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 _HomeHeader(
                   firstName: firstName,
                   unreadNotifications: snapshot.unreadNotifications,
-                  onNotificationTap: () async {
-                    await Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => NotificationScreen(
-                          userId: widget.profile.id,
-                          repository: widget.notificationRepository,
-                        ),
-                      ),
-                    );
-                    if (mounted) await _refresh();
-                  },
+                  onNotificationTap: _openNotifications,
                 ),
                 const SizedBox(height: 24),
                 if (snapshot.shouldRemindPayment &&
@@ -1164,7 +1184,7 @@ class _GlassNavigationBar extends StatelessWidget {
   static const _items = [
     (Icons.home_rounded, 'الرئيسية'),
     (Icons.grid_view_rounded, 'الكورسات'),
-    (Icons.track_changes_rounded, 'التدريب'),
+    (Icons.track_changes_rounded, 'الأقسام الذهبية'),
     (Icons.person_rounded, 'حسابي'),
   ];
 
@@ -1218,16 +1238,24 @@ class _GlassNavigationBar extends StatelessWidget {
                             size: 24,
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            item.$2,
-                            style: TextStyle(
-                              color: selected
-                                  ? QmColors.accent
-                                  : QmColors.textSecondary,
-                              fontSize: 11,
-                              fontWeight: selected
-                                  ? FontWeight.w900
-                                  : FontWeight.w700,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                item.$2,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: selected
+                                      ? QmColors.accent
+                                      : QmColors.textSecondary,
+                                  fontSize: 11,
+                                  fontWeight: selected
+                                      ? FontWeight.w900
+                                      : FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
                         ],

@@ -19,6 +19,19 @@ class _FakeNotificationRepository implements NotificationRepository {
 
   @override
   Future<void> markAllRead({required String userId}) async {}
+
+  @override
+  Future<void> registerDevicePushToken({
+    required String platform,
+    required String token,
+    String? appVersion,
+  }) async {}
+
+  @override
+  Future<void> unregisterDevicePushToken({
+    required String platform,
+    required String token,
+  }) async {}
 }
 
 void main() {

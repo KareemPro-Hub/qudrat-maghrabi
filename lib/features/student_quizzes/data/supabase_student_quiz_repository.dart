@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:qudrat_maghrabi_app/core/config/app_environment.dart';
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/domain/course_learning_content.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
@@ -107,7 +108,10 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
       title: _text(row['title']) ?? '',
       description: _text(row['description']) ?? '',
       courseId: row['course_id'] as String,
-      courseTitle: _text(row['course_title']) ?? '',
+      courseTitle: CourseLabels.normalizeTitle(
+        _text(row['course_title']) ?? '',
+        courseId: row['course_id'] as String?,
+      ),
       lessonId: _text(row['lesson_id']),
       lessonTitle: _text(row['lesson_title']),
       timeLimitMinutes: row['time_limit_minutes'] == null
@@ -231,7 +235,9 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
     return QuizAttemptHistoryEntry(
       result: _resultFromRow(row),
       quizTitle: _text(row['quiz_title']) ?? 'اختبار',
-      courseTitle: _text(row['course_title']) ?? '',
+      courseTitle: CourseLabels.normalizeTitle(
+        _text(row['course_title']) ?? '',
+      ),
       lessonTitle: _text(row['lesson_title']),
     );
   }

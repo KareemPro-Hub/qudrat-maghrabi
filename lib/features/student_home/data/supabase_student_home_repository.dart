@@ -1,3 +1,4 @@
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_snapshot.dart';
@@ -174,7 +175,10 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
 
       return StudentCourse(
         id: id,
-        title: (row['title'] as String?)?.trim() ?? '',
+        title: CourseLabels.normalizeTitle(
+          (row['title'] as String?) ?? '',
+          courseId: id,
+        ),
         description: (row['description'] as String?)?.trim() ?? '',
         thumbnailUrl: _cleanNullableText(row['thumbnail_url']),
         price: price,

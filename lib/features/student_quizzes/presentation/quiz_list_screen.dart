@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -28,6 +29,15 @@ class QuizListScreen extends StatefulWidget {
 
 class _QuizListScreenState extends State<QuizListScreen> {
   late Future<List<StudentQuiz>> _quizzesFuture;
+
+  /// شاشة «الأقسام الذهبية» تعرض اختبارات الأقسام الذهبية فقط (مثل القسم الأول
+  /// وما بعده)، وتُخفي واجبات دروس التأسيس لأنها متاحة داخل كل درس بالفعل.
+  static bool _isGoldenSectionQuiz(StudentQuiz quiz) {
+    final hasLesson = quiz.lessonId != null && quiz.lessonId!.trim().isNotEmpty;
+    if (hasLesson) return false;
+    if (quiz.courseId == CourseLabels.foundationCourseId) return false;
+    return true;
+  }
 
   @override
   void initState() {
@@ -87,7 +97,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text(
-          'التدريب والاختبارات',
+          'الأقسام الذهبية',
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         leading: IconButton(
@@ -111,7 +121,10 @@ class _QuizListScreenState extends State<QuizListScreen> {
               onRetry: _refresh,
             );
           }
-          return _buildContent(snapshot.data ?? const []);
+          final visibleQuizzes = (snapshot.data ?? const [])
+              .where(_isGoldenSectionQuiz)
+              .toList(growable: false);
+          return _buildContent(visibleQuizzes);
         },
       ),
     );

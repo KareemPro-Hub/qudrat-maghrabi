@@ -17,6 +17,18 @@ class FakeStudentQuizRepository implements StudentQuizRepository {
     attemptCount: 0,
   );
 
+  static const goldenSectionQuiz = StudentQuiz(
+    id: 'golden-quiz-1',
+    title: 'القسم الأول',
+    description: '',
+    courseId: 'question-bank-course',
+    courseTitle: 'بنوك الأسئلة والاختبارات',
+    totalMarks: 2,
+    passMarks: 1,
+    questionCount: 2,
+    attemptCount: 0,
+  );
+
   static const sampleQuestions = [
     QuizQuestion(
       id: 'question-1',
@@ -34,9 +46,25 @@ class FakeStudentQuizRepository implements StudentQuizRepository {
       marks: 1,
       orderIndex: 2,
     ),
+    QuizQuestion(
+      id: 'question-1',
+      quizId: 'golden-quiz-1',
+      text: 'ما الصورة العشرية للنصف ؟',
+      options: {'a': '0.5', 'b': '0.2', 'c': '1.5', 'd': '2.0'},
+      marks: 1,
+      orderIndex: 1,
+    ),
+    QuizQuestion(
+      id: 'question-2',
+      quizId: 'golden-quiz-1',
+      text: 'أي عدد هو الأكبر ؟',
+      options: {'a': '0.09', 'b': '0.9', 'c': '0.19', 'd': '0.29'},
+      marks: 1,
+      orderIndex: 2,
+    ),
   ];
 
-  List<StudentQuiz> quizzes = const [sampleQuiz];
+  List<StudentQuiz> quizzes = const [sampleQuiz, goldenSectionQuiz];
   int loadCalls = 0;
   int submitCalls = 0;
   int explanationVideoCalls = 0;

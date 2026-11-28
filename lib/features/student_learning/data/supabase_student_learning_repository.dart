@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:qudrat_maghrabi_app/core/config/app_environment.dart';
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/domain/course_learning_content.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -197,7 +198,10 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
 
     return CourseLearningContent(
       courseId: courseId,
-      title: (course['title'] as String?)?.trim() ?? '',
+      title: CourseLabels.normalizeTitle(
+        (course['title'] as String?) ?? '',
+        courseId: courseId,
+      ),
       description: (course['description'] as String?)?.trim() ?? '',
       thumbnailUrl: _cleanText(course['thumbnail_url']),
       price: price,
@@ -248,7 +252,9 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
     try {
       final rows = await _client
           .from('lesson_videos')
-          .select('id, lesson_id, title, video_id, order_index, duration_minutes')
+          .select(
+            'id, lesson_id, title, video_id, order_index, duration_minutes',
+          )
           .eq('lesson_id', lessonId)
           .order('order_index', ascending: true);
       final list = (rows as List).cast<Map<String, dynamic>>();
@@ -321,8 +327,10 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
     try {
       final rows = await _client
           .from('lesson_files')
-          .select('id, lesson_id, title, file_url, size_label, file_type, '
-              'order_index')
+          .select(
+            'id, lesson_id, title, file_url, size_label, file_type, '
+            'order_index',
+          )
           .eq('lesson_id', lessonId)
           .order('order_index', ascending: true);
       final files = <LessonFile>[];
@@ -373,7 +381,9 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
           )
           .timeout(const Duration(seconds: 20));
     } on TimeoutException {
-      throw const LearningFailure('الاتصال بطيء. تأكد من الإنترنت وحاول مرة أخرى');
+      throw const LearningFailure(
+        'الاتصال بطيء. تأكد من الإنترنت وحاول مرة أخرى',
+      );
     } catch (_) {
       throw const LearningFailure('تعذّر الاتصال بالخادم. تأكد من الإنترنت');
     }

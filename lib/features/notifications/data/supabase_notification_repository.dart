@@ -38,4 +38,31 @@ class SupabaseNotificationRepository implements NotificationRepository {
         .eq('user_id', userId)
         .eq('is_read', false);
   }
+
+  @override
+  Future<void> registerDevicePushToken({
+    required String platform,
+    required String token,
+    String? appVersion,
+  }) async {
+    await _client.rpc(
+      'register_my_push_token',
+      params: {
+        'p_platform': platform,
+        'p_token': token,
+        'p_app_version': appVersion,
+      },
+    );
+  }
+
+  @override
+  Future<void> unregisterDevicePushToken({
+    required String platform,
+    required String token,
+  }) async {
+    await _client.rpc(
+      'unregister_my_push_token',
+      params: {'p_platform': platform, 'p_token': token},
+    );
+  }
 }

@@ -1,19 +1,23 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UNUserNotificationCenterDelegate {
   // أبل ما بتتيحش منع تسجيل الشاشة، فأقصى المتاح إننا نكشفه ونغطّي المحتوى
   // فورًا لحد ما التسجيل يقف. الغطاء بيتحط فوق النافذة نفسها عشان يشمل كل
   // الشاشات من غير أي تعديل في كود Flutter.
   private var captureOverlay: UIView?
   private var overlayRetries = 0
   private var screenCaptureChannel: FlutterMethodChannel?
+  private var pushChannel: FlutterMethodChannel?
+  private var currentApnsToken: String?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    UNUserNotificationCenter.current().delegate = self
     NotificationCenter.default.addObserver(
       self,
       selector: #selector(handleScreenCaptureChange),
@@ -31,6 +35,89 @@ import UIKit
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     handleScreenCaptureChange()
     return result
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+    currentApnsToken = token
+    pushChannel?.invokeMethod("onToken", arguments: [
+      "platform": "ios",
+      "token": token,
+    ])
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list, .sound, .badge])
+    } else {
+      completionHandler([.alert, .sound, .badge])
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    clearApplicationBadge()
+    let userInfo = response.notification.request.content.userInfo
+    let route = userInfo["route"] as? String ?? "notifications"
+    pushChannel?.invokeMethod("onNotificationTap", arguments: ["route": route])
+    completionHandler()
+  }
+
+  private func clearApplicationBadge() {
+    DispatchQueue.main.async {
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = 0
+      }
+    }
+  }
+
+  private func handlePushChannelCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "registerForPush":
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { [weak self] granted, _ in
+        DispatchQueue.main.async {
+          if granted {
+            UIApplication.shared.registerForRemoteNotifications()
+          }
+          if let token = self?.currentApnsToken {
+            result(["platform": "ios", "token": token, "granted": granted])
+          } else {
+            result(["platform": "ios", "granted": granted])
+          }
+        }
+      }
+    case "getCurrentToken":
+      if let token = currentApnsToken {
+        result(["platform": "ios", "token": token])
+      } else {
+        result(nil)
+      }
+    case "clearBadge":
+      clearApplicationBadge()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 
   @objc private func handleScreenCaptureChange() {
@@ -117,6 +204,24 @@ import UIKit
         name: "qudrat/screen_capture",
         binaryMessenger: registrar.messenger()
       )
+    }
+    if let pushRegistrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "QudratPushNotifications"
+    ) {
+      let channel = FlutterMethodChannel(
+        name: "qudrat/push_notifications",
+        binaryMessenger: pushRegistrar.messenger()
+      )
+      channel.setMethodCallHandler { [weak self] call, result in
+        self?.handlePushChannelCall(call, result: result)
+      }
+      pushChannel = channel
+      if let token = currentApnsToken {
+        channel.invokeMethod("onToken", arguments: [
+          "platform": "ios",
+          "token": token,
+        ])
+      }
     }
   }
 }

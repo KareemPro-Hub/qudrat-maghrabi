@@ -20,6 +20,20 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.9': [
+      ReleaseHighlight(
+        icon: Icons.notifications_active_rounded,
+        title: 'إشعارات فورية على جوالك',
+        description:
+            'يصلك تنبيه مباشر فور نزول أي اختبار أو قسم أو درس جديد حتى والتطبيق مغلق.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.auto_awesome_rounded,
+        title: 'الأقسام الذهبية في الواجهة',
+        description:
+            'ادخل إلى الأقسام الذهبية مباشرة من الشريط السفلي بدءًا من القسم الأول دون بحث.',
+      ),
+    ],
     '1.1.8': [
       ReleaseHighlight(
         icon: Icons.quiz_rounded,

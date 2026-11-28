@@ -385,10 +385,10 @@ void main() {
     await tester.pumpWidget(createTestApp(repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('التدريب'));
+    await tester.tap(find.text('الأقسام الذهبية'));
     await tester.pumpAndSettle();
 
-    expect(find.text('التدريب والاختبارات'), findsOneWidget);
+    expect(find.text('الأقسام الذهبية'), findsNWidgets(2));
     expect(find.text('نتيجة فورية لتحديد مستواك'), findsOneWidget);
     expect(find.text('اختبر قدراتك .. واصنع تفوقك.'), findsOneWidget);
     expect(
@@ -399,11 +399,11 @@ void main() {
       find.text('تابع نتائجك فورًا، وتعرّف على نقاط القوة والضعف لديك !'),
       findsOneWidget,
     );
-    expect(find.text('اختبار الأعداد العشرية'), findsOneWidget);
+    expect(find.text('القسم الأول'), findsOneWidget);
+    expect(find.text('اختبار الأعداد العشرية'), findsNothing);
     expect(find.text('ابدأ الاختبار'), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الكورسات'), findsOneWidget);
-    expect(find.text('التدريب'), findsOneWidget);
     expect(find.text('حسابي'), findsOneWidget);
   });
 
@@ -414,7 +414,7 @@ void main() {
     await tester.pumpWidget(createTestApp(repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('التدريب'));
+    await tester.tap(find.text('الأقسام الذهبية'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('quiz-history-button')));
     await tester.pumpAndSettle();
@@ -457,11 +457,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('التدريب'));
+    await tester.tap(find.text('الأقسام الذهبية'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('اختبار الأعداد العشرية'));
+    await tester.ensureVisible(find.text('القسم الأول'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('اختبار الأعداد العشرية'));
+    await tester.tap(find.text('القسم الأول'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('ما الصورة العشرية للنصف ؟'), findsOneWidget);
@@ -503,7 +503,7 @@ void main() {
 
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الكورسات'), findsOneWidget);
-    expect(find.text('التدريب'), findsOneWidget);
+    expect(find.text('الأقسام الذهبية'), findsOneWidget);
     expect(find.text('حسابي'), findsWidgets);
     expect(find.byKey(const Key('account-brand-logo')), findsOneWidget);
     expect(find.text('إدارة الحساب'), findsOneWidget);

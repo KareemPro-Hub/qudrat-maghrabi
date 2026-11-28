@@ -11,6 +11,7 @@ import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/login_screen.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
+import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/presentation/student_home_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
@@ -28,6 +29,7 @@ class AuthGate extends StatefulWidget {
     required this.notificationRepository,
     this.biometricLock,
     this.rememberMe,
+    this.pushNotificationService,
     super.key,
   });
 
@@ -40,6 +42,7 @@ class AuthGate extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
   final RememberMeService? rememberMe;
+  final PushNotificationService? pushNotificationService;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -58,6 +61,8 @@ class _AuthGateState extends State<AuthGate> {
       widget.biometricLock ?? BiometricLockService();
   late final RememberMeService _rememberMe =
       widget.rememberMe ?? RememberMeService();
+  late final PushNotificationService _pushNotifications =
+      widget.pushNotificationService ?? PushNotificationService();
 
   @override
   void initState() {
@@ -151,6 +156,11 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _signOut() async {
     // فشل نداء الخروج (نت مقطوع) مكانش المفروض يمنع الخروج من الواجهة نفسها.
     try {
+      await _pushNotifications.unregisterCurrentDevice(
+        repository: widget.notificationRepository,
+      );
+    } catch (_) {}
+    try {
       await widget.authRepository.signOut();
     } catch (_) {}
     if (!mounted) return;
@@ -220,6 +230,7 @@ class _AuthGateState extends State<AuthGate> {
         quizRepository: widget.studentQuizRepository,
         subscriptionRepository: widget.subscriptionRepository,
         notificationRepository: widget.notificationRepository,
+        pushNotificationService: _pushNotifications,
         accountRepository: widget.accountRepository,
         onProfileUpdated: (updatedProfile) {
           setState(() => _profile = updatedProfile);
@@ -258,11 +269,7 @@ class _BiometricLockScreen extends StatelessWidget {
             children: [
               Image.asset('assets/brand/qudrat_maghrabi_logo.png', width: 128),
               const SizedBox(height: 28),
-              Icon(
-                Icons.fingerprint_rounded,
-                color: QmColors.accent,
-                size: 58,
-              ),
+              Icon(Icons.fingerprint_rounded, color: QmColors.accent, size: 58),
               const SizedBox(height: 14),
               const Text(
                 'التطبيق مقفول',
