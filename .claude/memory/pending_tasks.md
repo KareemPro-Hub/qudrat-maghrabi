@@ -1,19 +1,19 @@
 ## حالة تحديث التطبيق 1.1.9 + الإشعارات الخارجية — 2026-11-28
 
-- **المنصة (`main`) — جاهزة ومنشورة ✅:**
-  - هجرة قاعدة البيانات `supabase/migrations/20261128203000_device_push_tokens.sql` (جدول `device_push_tokens` + دوال `register_my_push_token` و`unregister_my_push_token`).
-  - خدمة الإرسال `server/push-delivery.ts` + `api/send-push.ts` (APNs HTTP/2 لآيفون + FCM HTTP v1 لأندرويد) مع 24 اختبارًا ناجحًا (`node --test`).
-  - تفعيل الإرسال الخارجي في `AdminNotifications.tsx` (مفعّل افتراضيًا) وإشعار الطلاب عند نشر اختبار في `AdminQuizzes.tsx` أو إضافة درس في `AdminLessons.tsx`.
-  - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية».
-- **التطبيق (`App`, `1.1.9+21`) — جاهز ومفحوص محليًا (لم يُدفع لـ`flutter-app` بعد):**
-  - تغيير «التدريب» و«التدريب والاختبارات» و«بنوك الأسئلة والاختبارات» إلى «الأقسام الذهبية» والبدء بالقسم الأول مباشرة.
-  - دعم الإشعارات الخارجية على iOS (`AppDelegate.swift` + `Runner.entitlements` + `Info.plist`) وAndroid (`MainActivity.kt` + `QudratFirebaseMessagingService.kt` + `AndroidManifest.xml`) + `PushNotificationService` في Dart + شاشة «الجديد في التحديث» لـ`1.1.9`.
-  - نجحت الفحوص: `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، وفحص iOS Swift/plist.
-- **المتبقي لتشغيل الإشعارات الخارجية حيًّا قبل رفع 1.1.9:**
-  1. تطبيق ملف SQL `Platform/supabase/migrations/20261128203000_device_push_tokens.sql` في Supabase SQL Editor (مطلوب فتح Supabase).
-  2. في Apple Developer (`com.alimaghrabi.qudrat.ios`, فريق `ZJ9N48228T`): تفعيل خاصية **Push Notifications** + إنشاء مفتاح **APNs (`.p8`)** وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (لأن المفتاح سري).
-  3. لأندرويد (اختياري ويمكن لاحقًا): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في متغيرات Vercel.
-  4. بعد الخطوة 2: دفع `flutter-app` لبناء Xcode Cloud وإرسال iOS `1.1.9` للمراجعة + بناء ونشر APK `1.1.9+21` على الموقع.
+- **المنصة وقاعدة البيانات (`main`, `b3b41cf` + `9ac0698`) — حية ✅:**
+  - طُبّقت هجرة `20261128203000_device_push_tokens.sql` حيًّا في Supabase (`device_push_tokens` + `register_my_push_token` + `unregister_my_push_token` متحققة ✅).
+  - واجهة `/api/send-push` حية (HTTP 200) + ربط مركز الإشعارات (`AdminNotifications.tsx`) والاختبارات (`AdminQuizzes.tsx`) والدروس (`AdminLessons.tsx`) + 24 اختبارًا ناجحًا (`node --test`).
+  - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية» ✅.
+- **أندرويد `1.1.9 (21)` — منشور حي على الموقع ✅:**
+  - `qudrat-maghrabi.apk` (`MD5 3e3fb114d8380ffcfb268bd2513580b3`, موقّع `CN=Qudrat Maghrabi`) + `android-version.json` (`1.1.9 / 21`) منشوران ومتحققان حيًّا على `www.qudratmaghrabi.com`.
+- **آيفون `1.1.9` (`flutter-app`, `e750393`) — الكود مدفوع والبناء 14 أُطلق:**
+  - `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، و`swiftc -typecheck` (0).
+  - نسخة `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`) أُنشئت على App Store Connect مع «ما الجديد» بالعربية (`f9946078-0ab5-44a8-960d-2d3feba1b895`) و`AFTER_APPROVAL`.
+  - بناء Xcode Cloud #14 (`0f1712cc-db56-486d-9241-fa960d3d842f`) أُطلق على `e750393`.
+- **المتبقي:**
+  1. فتح تبويب App Store Connect للتحقق من بناء #14 وربطه بنسخة `1.1.9` وتقديمها لمراجعة أبل.
+  2. في Apple Developer (`com.alimaghrabi.qudrat.ios`, فريق `ZJ9N48228T`): التأكد من تفعيل **Push Notifications** + إنشاء مفتاح **APNs (`.p8`)** وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (سري).
+  3. لأندرويد (اختياري): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
 
 ## حالة إصدار التطبيق 1.1.8 — 2026-11-27
 
