@@ -20,7 +20,47 @@ export type VerifiedStoreSubscription = {
   periodEnd: string
   autoRenew: boolean
   appAccountToken?: string
+  applePrice?: { milliunits: number; currency: string }
   rawState: string
+}
+
+export function readApplePurchasePrice(transaction: Record<string, unknown>) {
+  const { price, currency, environment, inAppOwnershipType } = transaction
+  if (
+    environment !== 'Production' || inAppOwnershipType !== 'PURCHASED' ||
+    typeof price !== 'number' || !Number.isSafeInteger(price) || price <= 0 ||
+    typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)
+  ) return undefined
+
+  return { milliunits: price, currency }
+}
+
+export function storeSubscriptionRecord(studentId: string, subscription: VerifiedStoreSubscription) {
+  const args = {
+    p_student_id: studentId,
+    p_product_id: subscription.productId,
+    p_original_transaction_id: subscription.originalTransactionId,
+    p_latest_transaction_id: subscription.latestTransactionId,
+    p_status: subscription.status,
+    p_purchased_at: subscription.purchasedAt,
+    p_period_start: subscription.periodStart,
+    p_period_end: subscription.periodEnd,
+    p_auto_renew: subscription.autoRenew,
+  }
+  if (subscription.platform === 'apple' && subscription.applePrice) {
+    return {
+      name: 'record_priced_apple_subscription',
+      args: {
+        ...args,
+        p_price_milliunits: subscription.applePrice.milliunits,
+        p_currency: subscription.applePrice.currency,
+      },
+    }
+  }
+  return {
+    name: 'record_verified_store_subscription',
+    args: { ...args, p_platform: subscription.platform },
+  }
 }
 
 export class StoreConfigurationError extends Error {}
@@ -233,6 +273,7 @@ export async function verifyAppleSubscription(
     appAccountToken: selected.transaction.appAccountToken
       ? String(selected.transaction.appAccountToken)
       : undefined,
+    applePrice: readApplePurchasePrice(selected.transaction),
     rawState: String(rawStatus),
   }
 }

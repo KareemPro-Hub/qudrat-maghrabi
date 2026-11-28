@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.106.2'
 import {
   decodeJwtPayload,
+  storeSubscriptionRecord,
   StoreConfigurationError,
   StoreVerificationError,
   verifyAppleSubscription,
@@ -102,21 +103,8 @@ Deno.serve(async (req: Request) => {
       return json({ accepted: true, bound: false }, 202)
     }
 
-    const { error: recordError } = await admin.rpc(
-      'record_verified_store_subscription',
-      {
-        p_student_id: existing.student_id,
-        p_platform: verified.platform,
-        p_product_id: verified.productId,
-        p_original_transaction_id: verified.originalTransactionId,
-        p_latest_transaction_id: verified.latestTransactionId,
-        p_status: verified.status,
-        p_purchased_at: verified.purchasedAt,
-        p_period_start: verified.periodStart,
-        p_period_end: verified.periodEnd,
-        p_auto_renew: verified.autoRenew,
-      },
-    )
+    const record = storeSubscriptionRecord(existing.student_id, verified)
+    const { error: recordError } = await admin.rpc(record.name, record.args)
     if (recordError) {
       console.error('Could not synchronize store notification', recordError)
       return json({ error: 'Could not synchronize subscription' }, 500)

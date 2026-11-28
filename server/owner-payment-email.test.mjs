@@ -32,7 +32,28 @@ test('delivery status never sends another email',async()=>{const f=fixture({row:
 test('invalid actions are rejected without sending',async()=>{const f=fixture();assert.equal((await processOwnerPaymentEmail({...input,action:'arbitrary'},f.dependencies)).status,400);assert.equal(f.calls.length,1)})
 test('HTML escapes student and course data',()=>{const message=buildOwnerPaymentMessage({...base,student_name:'<script>alert(1)</script>',course_name:'<img src=x onerror=alert(1)>'});assert.equal(message.html.includes('<script>'),false);assert.equal(message.html.includes('<img src=x'),false);assert.ok(message.html.includes('&lt;script&gt;'))})
 test('gateway amount uses actual processing currency without claiming it is SAR',()=>{const message=buildOwnerPaymentMessage(base);assert.ok(message.text.includes('257.45 EGP'));assert.equal(message.text.includes('257.45 SAR'),false)})
-for(const source of ['apple','google'])test(`${source} does not invent a store charge amount`,()=>{const message=buildOwnerPaymentMessage({...base,source,amount_minor:null,currency:null});assert.ok(message.text.includes('المبلغ غير متاح'));assert.equal(message.text.includes('257.45'),false)})
+test('Apple without a verified price omits the amount and refers the owner to Apple', () => {
+  const message = buildOwnerPaymentMessage({ ...base, source: 'apple', amount_minor: null, currency: null })
+  assert.doesNotMatch(message.text, /القيمة:|المبلغ غير متاح/)
+  assert.match(message.text, /إيصال Apple/)
+})
+test('Google without a verified price keeps the existing owner notice', () => {
+  const message = buildOwnerPaymentMessage({ ...base, source: 'google', amount_minor: null, currency: null })
+  assert.match(message.text, /المبلغ غير متاح/)
+})
+test('Apple uses transaction milliunits and original currency for both recipients', () => {
+  const row = { ...base, source: 'apple', amount_minor: null, apple_price_milliunits: 19990, currency: 'SAR' }
+  const owner = buildOwnerPaymentMessage(row)
+  const student = buildOwnerPaymentMessage({ ...row, audience: 'student' })
+  assert.match(owner.text, /19\.99 SAR/)
+  assert.match(student.text, /19\.99 SAR/)
+  assert.deepEqual(owner.to, [OWNER_PAYMENT_RECIPIENT])
+  assert.deepEqual(student.to, [base.student_email])
+  assert.doesNotMatch(student.html, /\/admin\/|بريد الطالب|مرجع العملية/)
+  assert.match(student.text, /إيصال الشراء الرسمي من Apple/)
+  assert.match(buildOwnerPaymentMessage({ ...row, apple_price_milliunits: 1234, currency: 'KWD' }).text, /1\.234 KWD/)
+  assert.throws(() => buildOwnerPaymentMessage({ ...row, audience: 'student', apple_price_milliunits: null }))
+})
 test('test email is clearly labelled and cannot be mistaken for a real charge',()=>{const message=buildOwnerPaymentMessage({...base,is_test:true});assert.ok(message.subject.startsWith('اختبار'));assert.ok(message.text.includes('لم يتم خصم أو تسجيل أي دفعة حقيقية'))})
 
 test('delivery status permission failure is explicit without sending another email',async()=>{const f=fixture({row:{status:'sent',provider_email_id:'provider-test-id'},deliveryEvent:'status_http_403'});const response=await processOwnerPaymentEmail({...input,action:'status'},f.dependencies);assert.equal(response.body.delivery,'status_http_403');assert.equal(f.calls.some(x=>Array.isArray(x)&&x[0]==='send'),false)})

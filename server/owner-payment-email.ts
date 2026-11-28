@@ -3,6 +3,8 @@ export type OwnerPaymentEmail = {
   id: string; event_key: string; source: 'paymob' | 'apple' | 'google';
   student_name: string; student_email: string; course_name: string;
   amount_minor: number | null; currency: string | null; paid_at: string;
+  audience?: 'owner' | 'student';
+  apple_price_milliunits?: number | null;
   status: string; attempts: number; provider_email_id: string | null; is_test: boolean;
 }
 
@@ -12,20 +14,35 @@ const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c
 
 export function buildOwnerPaymentMessage(row: OwnerPaymentEmail) {
   const source = { paymob: 'الموقع — Paymob', apple: 'التطبيق — App Store', google: 'التطبيق — Google Play' }[row.source]
-  const amount = row.amount_minor !== null && row.currency
-    ? `${(Number(row.amount_minor) / 100).toFixed(2)} ${row.currency}`
-    : 'المبلغ غير متاح في بيانات المتجر؛ راجع تقرير المعاملة في المتجر'
-  const fields = [
-    ['الطالب', row.student_name || 'طالب'], ['بريد الطالب', row.student_email],
-    ['الكورس / الباقة', row.course_name], ['القيمة', amount], ['طريقة الدفع', source],
-    ['تاريخ الدفع', row.paid_at], ['مرجع العملية', row.event_key],
-  ]
+  const applePrice = row.apple_price_milliunits
+  const hasApplePrice = row.source === 'apple' && typeof applePrice === 'number'
+    && Number.isSafeInteger(applePrice) && applePrice > 0 && /^[A-Z]{3}$/.test(row.currency ?? '')
+  const forStudent = row.audience === 'student'
+  if (forStudent && (!hasApplePrice || !row.student_email || row.is_test)) {
+    throw new Error('Invalid student purchase confirmation')
+  }
+  const amount = hasApplePrice
+    ? `${(applePrice / 1000).toFixed(applePrice % 10 === 0 ? 2 : 3)} ${row.currency}`
+    : row.source === 'apple'
+      ? null
+      : row.amount_minor !== null && row.currency
+        ? `${(Number(row.amount_minor) / 100).toFixed(2)} ${row.currency}`
+        : 'المبلغ غير متاح في بيانات المتجر؛ راجع تقرير المعاملة في المتجر'
+  const fields: [string, string][] = []
+  if (!forStudent) fields.push(['الطالب', row.student_name || 'طالب'], ['بريد الطالب', row.student_email])
+  fields.push(['الكورس / الباقة', row.course_name])
+  if (amount !== null) fields.push(['القيمة', amount])
+  fields.push(['طريقة الدفع', source], ['تاريخ الدفع', row.paid_at])
+  if (!forStudent) fields.push(['مرجع العملية', row.event_key])
   const subject = row.is_test ? 'اختبار إشعارات الدفع — قدرات المغربي' : 'تأكيد اشتراك مدفوع — قدرات المغربي'
-  const note = row.is_test ? 'هذه رسالة اختبار للإشعارات فقط؛ لم يتم خصم أو تسجيل أي دفعة حقيقية.' : 'تم تأكيد الدفع وتفعيل الاشتراك. هذا إشعار للإدارة وليس فاتورة ضريبية.'
+  let note = row.is_test ? 'هذه رسالة اختبار للإشعارات فقط؛ لم يتم خصم أو تسجيل أي دفعة حقيقية.' : 'تم تأكيد الدفع وتفعيل الاشتراك. هذا إشعار للإدارة وليس فاتورة ضريبية.'
+  if (forStudent) note = 'تم تأكيد شرائك عبر App Store وتفعيل اشتراكك. يصدر إيصال الشراء الرسمي من Apple.'
+  else if (row.source === 'apple' && amount === null && !row.is_test) note += ' تفاصيل المبلغ في إيصال Apple.'
+  const footer = forStudent ? '' : '<p><a href="https://www.qudratmaghrabi.com/admin/enrollments">عرض الاشتراكات في لوحة التحكم</a></p>'
   return {
-    to: [OWNER_PAYMENT_RECIPIENT], subject,
+    to: [forStudent ? row.student_email : OWNER_PAYMENT_RECIPIENT], subject,
     text: `${subject}\n${note}\n` + fields.map(([key, value]) => `${key}: ${value}`).join('\n'),
-    html: `<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;max-width:620px;margin:auto;background:#f7f3fc;padding:24px;color:#261638"><h1 style="color:#7428af;font-size:24px">${escapeHtml(subject)}</h1><p>${escapeHtml(note)}</p><table style="width:100%;background:white;border-radius:16px;padding:16px">${fields.map(([key, value]) => `<tr><th style="text-align:right;vertical-align:top;padding:10px">${escapeHtml(key)}</th><td style="padding:10px;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`).join('')}</table><p><a href="https://www.qudratmaghrabi.com/admin/enrollments">عرض الاشتراكات في لوحة التحكم</a></p></div>`,
+    html: `<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;max-width:620px;margin:auto;background:#f7f3fc;padding:24px;color:#261638"><h1 style="color:#7428af;font-size:24px">${escapeHtml(subject)}</h1><p>${escapeHtml(note)}</p><table style="width:100%;background:white;border-radius:16px;padding:16px">${fields.map(([key, value]) => `<tr><th style="text-align:right;vertical-align:top;padding:10px">${escapeHtml(key)}</th><td style="padding:10px;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`).join('')}</table>${footer}</div>`,
   }
 }
 
