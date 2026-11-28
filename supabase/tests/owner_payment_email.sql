@@ -56,7 +56,8 @@ begin
   insert into owner_payment_email_checks values('Google nonrenewing payment and safe identifiers');
 
   insert into public.store_subscriptions(id,student_id,platform,product_id,original_transaction_id,latest_transaction_id,status,purchased_at,current_period_start,current_period_end,auto_renew)
-  values(restore_id,student,'apple',product,apple_tx||'-old',apple_tx||'-old','active',now()-interval '1 month',now()-interval '1 month',now()+interval '1 day',true);
+  -- The trigger compares the purchase date to its October 2026 rollout.
+  values(restore_id,student,'apple',product,apple_tx||'-old',apple_tx||'-old','active','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z',now()+interval '1 day',true);
   assert not exists(select 1 from public.owner_payment_email_outbox where event_key='apple:'||encode(sha256(convert_to(apple_tx||'-old','UTF8')),'hex')),'Old restore treated as new payment';
   update public.store_subscriptions set status='revoked',latest_transaction_id=google_tx||'-revoked' where id=google_id;
   assert not exists(select 1 from public.owner_payment_email_outbox where event_key='google:'||encode(sha256(convert_to(google_tx||'-revoked','UTF8')),'hex')),'Revocation treated as payment';
