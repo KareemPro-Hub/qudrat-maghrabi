@@ -14,6 +14,9 @@
   "functions": {
     "api/notify-owner-payment.ts": {
       "maxDuration": 30
+    },
+    "api/send-push.ts": {
+      "maxDuration": 30
     }
   }
 }

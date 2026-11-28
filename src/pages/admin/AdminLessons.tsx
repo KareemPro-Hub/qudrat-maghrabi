@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Plus, Trash2, Edit, ArrowRight, Video, Eye, EyeOff, FileText, Upload, Layers, LayoutGrid, Rows3, Table2, ListVideo } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { sendMobilePush } from '../../lib/pushNotifications'
 import { assertLessonFileAvailable, LESSON_FILES_BUCKET, MAX_LESSON_FILE_BYTES, lessonFileStoragePath } from '../../lib/lessonFileDelivery'
 import toast from 'react-hot-toast'
 import { SectionToolbar, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
@@ -41,6 +42,7 @@ export default function AdminLessons() {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<any>(null)
   const [form, setForm] = useState(emptyForm)
+  const [notifyStudentsOnAdd, setNotifyStudentsOnAdd] = useState(false)
   const [saving, setSaving] = useState(false)
   const [fetchingBunny, setFetchingBunny] = useState(false)
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false)
@@ -177,6 +179,7 @@ export default function AdminLessons() {
   function openAdd() {
     setEditing(null)
     setForm({ ...emptyForm, order_index: currentLessons.length + 1 })
+    setNotifyStudentsOnAdd(false)
     setDraftParts([])
     setShowModal(true)
   }
@@ -235,7 +238,22 @@ export default function AdminLessons() {
       if (error) toast.error('حدث خطأ')
       else {
         if (inserted?.id) await syncDraftParts(inserted.id)
-        toast.success('تمت الإضافة ✅'); fetchData(); setShowModal(false)
+        toast.success('تمت الإضافة ✅')
+        if (notifyStudentsOnAdd) {
+          const courseName = course?.title || 'المنصة'
+          void sendMobilePush({
+            audience: 'students',
+            title: `درس جديد: ${form.title}`,
+            body: `تمت إضافة درس «${form.title}» في ${courseName}. افتح التطبيق لمشاهدته الآن.`,
+            type: 'info',
+            route: 'courses',
+            createInApp: true,
+          }).then((res) => {
+            if (res.sent > 0) toast.success(`تم إرسال إشعار الدرس إلى ${res.sent} جهاز ✅`)
+            else toast.success('تم إرسال إشعار الدرس للطلاب داخل المنصة ✅')
+          }).catch(() => {})
+        }
+        fetchData(); setShowModal(false)
       }
     }
     setSaving(false)
@@ -820,6 +838,17 @@ export default function AdminLessons() {
                 </span>
               </label>
             </div>
+            {!editing && (
+              <div className="form-row" style={{ padding: '10px 12px', borderRadius: 12, background: '#f5f0ff', border: '1px solid #dfd3f7' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <input type="checkbox" checked={notifyStudentsOnAdd} onChange={e => setNotifyStudentsOnAdd(e.target.checked)} style={{ width: 16, height: 16 }} />
+                  <span>
+                    <b style={{ display: 'block', fontSize: 12, color: '#5b28b5' }}>إشعار الطلاب بنزول الدرس الآن</b>
+                    <small style={{ display: 'block', color: '#7a6894', fontSize: 10 }}>يرسل إشعارًا فوريًا على شاشة الجوال وداخل المنصة فور الحفظ.</small>
+                  </span>
+                </label>
+              </div>
+            )}
             <div className="form-row">
               <button type="submit" className="primary-admin" disabled={saving}>{saving ? 'جاري الحفظ...' : editing ? 'حفظ التعديلات' : 'إضافة الدرس'}</button>
               <button type="button" className="ghost-button" onClick={() => setShowModal(false)}>إلغاء</button>

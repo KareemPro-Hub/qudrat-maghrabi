@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { fetchPushStatus, sendMobilePush, type PushStatusResult } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
 import { SectionToolbar, Spinner, EmptyState } from '../../components/admin/lightKit'
 
@@ -21,6 +22,8 @@ export default function AdminNotifications() {
   const [type, setType] = useState('info')
   const [sendEmail, setSendEmail] = useState(true)
   const [sendInApp, setSendInApp] = useState(true)
+  const [sendPush, setSendPush] = useState(true)
+  const [pushStatus, setPushStatus] = useState<PushStatusResult | null>(null)
   const [sendWhatsApp, setSendWhatsApp] = useState(false)
   const [whatsAppPreview, setWhatsAppPreview] = useState<WhatsAppPreview | null>(null)
   const [previewingWhatsApp, setPreviewingWhatsApp] = useState(false)
@@ -34,6 +37,19 @@ export default function AdminNotifications() {
     supabase.from('courses').select('id, title').order('title').then(({ data }) => setCourses(data || []))
     fetchLog()
   }, [])
+
+  useEffect(() => {
+    if (!sendPush || (audience === 'course' && !courseId)) {
+      setPushStatus(null)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      fetchPushStatus(audience, courseId || undefined)
+        .then((res) => setPushStatus(res))
+        .catch(() => setPushStatus(null))
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [sendPush, audience, courseId])
 
   useEffect(() => {
     if (!sendWhatsApp || (audience === 'course' && !courseId) || audience === 'team') {
@@ -107,7 +123,7 @@ export default function AdminNotifications() {
     e.preventDefault()
     if (!title || !body) return toast.error('العنوان والرسالة مطلوبان')
     if (audience === 'course' && !courseId) return toast.error('اختر الكورس المستهدف')
-    if (!sendInApp && !sendEmail && !sendWhatsApp) return toast.error('اختر وسيلة إرسال واحدة على الأقل')
+    if (!sendInApp && !sendEmail && !sendPush && !sendWhatsApp) return toast.error('اختر وسيلة إرسال واحدة على الأقل')
     if (sendWhatsApp && audience === 'team') return toast.error('إرسال واتساب متاح للطلاب فقط')
     if (sendWhatsApp && !whatsAppPreview?.configured) return toast.error('أكمل ربط واتساب للأعمال أولًا')
     if (sendWhatsApp && !window.confirm(`سيتم إرسال الرسالة عبر واتساب إلى ${whatsAppPreview?.eligible || 0} طالب. هل تؤكد أن هؤلاء الطلاب وافقوا على استقبال الرسائل ؟`)) return
@@ -148,6 +164,27 @@ export default function AdminNotifications() {
           )
       )
       if (emailsOk > 0) toast.success(`تم إرسال إيميل فعلي لـ ${emailsOk} مستلم ✅`)
+    }
+
+    if (sendPush) {
+      try {
+        const pushRes = await sendMobilePush({
+          userIds: recipients.map((r) => r.id),
+          title,
+          body,
+          type,
+          route: 'notifications',
+        })
+        if (pushRes.sent > 0) {
+          toast.success(`تم إرسال إشعار الجوال الخارجي إلى ${pushRes.sent} جهاز ✅`)
+        } else if (!pushRes.configured) {
+          toast('مفاتيح إشعارات الجوال الخارجية لم تُفعل بعد — تم حفظ الإشعار داخل المنصة.')
+        } else if (pushRes.targetedDevices === 0) {
+          toast('لا توجد أجهزة جوال مفعّلة للإشعارات ضمن هذه الفئة بعد.')
+        }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'تعذّر إرسال إشعار الجوال الخارجي')
+      }
     }
 
     if (sendWhatsApp) {
@@ -206,6 +243,19 @@ export default function AdminNotifications() {
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: '#faf8fd', border: '1px solid #e9e2ef' }}>
                 <input type="checkbox" checked={sendInApp} onChange={(e) => setSendInApp(e.target.checked)} style={{ width: 16, height: 16 }} />
                 <span><b style={{ display: 'block', fontSize: 12 }}>داخل المنصة</b><small style={{ color: '#8a7d91', fontSize: 10 }}>يظهر في مركز إشعارات الطالب</small></span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: '#f5f0ff', border: '1px solid #dfd3f7' }}>
+                <input type="checkbox" checked={sendPush} onChange={(e) => setSendPush(e.target.checked)} style={{ width: 16, height: 16 }} />
+                <span>
+                  <b style={{ display: 'block', fontSize: 12, color: '#5b28b5' }}>إشعار خارجي على شاشة الجوال</b>
+                  <small style={{ display: 'block', color: '#7a6894', fontSize: 10 }}>
+                    {pushStatus
+                      ? pushStatus.configured
+                        ? `يصل للطالب حتى والتطبيق مغلق · ${pushStatus.devicesCount} جهاز مسجّل`
+                        : 'جاهز في التطبيق — بانتظار إضافة مفاتيح الإشعارات'
+                      : 'يصل للطالب على شاشة القفل حتى والتطبيق مغلق'}
+                  </small>
+                </span>
               </label>
             <div className="form-row" style={{ padding: '10px 12px', borderRadius: 12, background: '#f2fbf6', border: '1px solid #d9f1e7' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

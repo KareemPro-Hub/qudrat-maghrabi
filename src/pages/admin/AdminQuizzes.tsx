@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronUp, Upload, X, ExternalLink, Clock, CheckCircle2, PlayCircle, Pencil } from 'lucide-react'
+import { Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronUp, Upload, X, ExternalLink, Clock, CheckCircle2, PlayCircle, Pencil, Bell } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { sendMobilePush } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../hooks/useAuth'
 import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
@@ -347,10 +348,37 @@ export default function AdminQuizzes() {
     setSaving(false)
   }
 
+  async function notifyStudentsAboutQuiz(quiz: any) {
+    const courseTitle = quiz.courses?.title || 'الأقسام الذهبية'
+    const title = `قسم واختبار جديد: ${quiz.title}`
+    const body = `تمت إضافة «${quiz.title}» في ${courseTitle}. افتح التطبيق وابدأ التدريب الآن.`
+    try {
+      const result = await sendMobilePush({
+        audience: 'students',
+        title,
+        body,
+        type: 'info',
+        route: 'quizzes',
+        createInApp: true,
+      })
+      if (result.sent > 0) {
+        toast.success(`تم إرسال الإشعار للطلاب (${result.sent} جهاز) ✅`)
+      } else {
+        toast.success('تم إرسال الإشعار للطلاب داخل المنصة ✅')
+      }
+    } catch {
+      toast.error('تعذّر إرسال إشعار الطلاب')
+    }
+  }
+
   async function togglePublish(quiz: any) {
-    await supabase.from('quizzes').update({ is_published: !quiz.is_published }).eq('id', quiz.id)
-    toast.success(quiz.is_published ? 'تم إخفاء الاختبار' : 'تم نشر الاختبار ✅')
+    const publishing = !quiz.is_published
+    await supabase.from('quizzes').update({ is_published: publishing }).eq('id', quiz.id)
+    toast.success(publishing ? 'تم نشر الاختبار ✅' : 'تم إخفاء الاختبار')
     fetchAll()
+    if (publishing && window.confirm(`تم نشر «${quiz.title}». هل تريد إرسال إشعار فوري للطلاب على الجوال والمنصة الآن؟`)) {
+      await notifyStudentsAboutQuiz(quiz)
+    }
   }
 
   async function deleteQuiz(id: string) {
@@ -438,6 +466,20 @@ export default function AdminQuizzes() {
                             <PlayCircle size={13} /> {previewLoadingId === quiz.id ? 'جاري التحميل' : 'معاينة الاختبار'}
                           </button>
                           <button className="row-action" onClick={() => togglePublish(quiz)}>{quiz.is_published ? <EyeOff size={12} /> : <Eye size={12} />}</button>
+                          {quiz.is_published && (
+                            <button
+                              type="button"
+                              className="row-action"
+                              title="إرسال إشعار للطلاب بنزول هذا الاختبار"
+                              onClick={() => {
+                                if (window.confirm(`إرسال إشعار فوري لجميع الطلاب بنزول «${quiz.title}»؟`)) {
+                                  void notifyStudentsAboutQuiz(quiz)
+                                }
+                              }}
+                            >
+                              <Bell size={12} /> إشعار
+                            </button>
+                          )}
                           <button className="row-action" onClick={() => openEditQuiz(quiz)}><Pencil size={12} /> تعديل</button>
                           <button className="row-action" onClick={() => deleteQuiz(quiz.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
                           <button className="row-action" onClick={() => { setExpanded(expanded === quiz.id ? null : quiz.id); if (!questions[quiz.id]) fetchQuestions(quiz.id) }}>

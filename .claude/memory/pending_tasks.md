@@ -1,8 +1,24 @@
+## حالة تحديث التطبيق 1.1.9 + الإشعارات الخارجية — 2026-11-28
+
+- **المنصة (`main`) — جاهزة ومنشورة ✅:**
+  - هجرة قاعدة البيانات `supabase/migrations/20261128203000_device_push_tokens.sql` (جدول `device_push_tokens` + دوال `register_my_push_token` و`unregister_my_push_token`).
+  - خدمة الإرسال `server/push-delivery.ts` + `api/send-push.ts` (APNs HTTP/2 لآيفون + FCM HTTP v1 لأندرويد) مع 24 اختبارًا ناجحًا (`node --test`).
+  - تفعيل الإرسال الخارجي في `AdminNotifications.tsx` (مفعّل افتراضيًا) وإشعار الطلاب عند نشر اختبار في `AdminQuizzes.tsx` أو إضافة درس في `AdminLessons.tsx`.
+  - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية».
+- **التطبيق (`App`, `1.1.9+21`) — جاهز ومفحوص محليًا (لم يُدفع لـ`flutter-app` بعد):**
+  - تغيير «التدريب» و«التدريب والاختبارات» و«بنوك الأسئلة والاختبارات» إلى «الأقسام الذهبية» والبدء بالقسم الأول مباشرة.
+  - دعم الإشعارات الخارجية على iOS (`AppDelegate.swift` + `Runner.entitlements` + `Info.plist`) وAndroid (`MainActivity.kt` + `QudratFirebaseMessagingService.kt` + `AndroidManifest.xml`) + `PushNotificationService` في Dart + شاشة «الجديد في التحديث» لـ`1.1.9`.
+  - نجحت الفحوص: `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، وفحص iOS Swift/plist.
+- **المتبقي لتشغيل الإشعارات الخارجية حيًّا قبل رفع 1.1.9:**
+  1. تطبيق ملف SQL `Platform/supabase/migrations/20261128203000_device_push_tokens.sql` في Supabase SQL Editor (مطلوب فتح Supabase).
+  2. في Apple Developer (`com.alimaghrabi.qudrat.ios`, فريق `ZJ9N48228T`): تفعيل خاصية **Push Notifications** + إنشاء مفتاح **APNs (`.p8`)** وإضافة `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` في متغيرات Vercel (لأن المفتاح سري).
+  3. لأندرويد (اختياري ويمكن لاحقًا): وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في متغيرات Vercel.
+  4. بعد الخطوة 2: دفع `flutter-app` لبناء Xcode Cloud وإرسال iOS `1.1.9` للمراجعة + بناء ونشر APK `1.1.9+21` على الموقع.
+
 ## حالة إصدار التطبيق 1.1.8 — 2026-11-27
 
-- **نُفِّذ ودُفع على `flutter-app` (`84ddbd8`) ✅:** تصفّح بنوك الأسئلة المقفولة لغير المشترك + شاشة كروت «الجديد في التحديث» (مع تحديث محتواها لكل إصدار لاحق). نجحت جميع الفحوص (`dart analyze` 0، `flutter test` 82/82، `test_verify_release_config.py` 13/13).
+- **تمت الموافقة ونُشر على App Store ✅** (أكّده كريم 2026-11-28).
 - **أندرويد 1.1.8 (20) منشور حي على الموقع ✅:** commit `5bc48c8` على `main` (`qudrat-maghrabi.apk` MD5 `42b8af71589ea547157592835147f21f` + `android-version.json` متطابقان على `www.qudratmaghrabi.com`).
-- **آيفون 1.1.8 (12) أُرسل للمراجعة ✅:** الحالة الحية `WAITING_FOR_REVIEW` مع `AFTER_APPROVAL` (version `b0282313-7986-451d-b034-a920b6906373`, build `ac2d0459-265b-4455-9f43-616bfd87fc51`, submission `2d84b842-6649-47db-b287-e5e1e613df80`). المتبقي فقط: انتظار موافقة أبل ونشرها تلقائيًا.
 
 ## اقتراحات المستخدمين للمستقبل — 2026-11-09
 
