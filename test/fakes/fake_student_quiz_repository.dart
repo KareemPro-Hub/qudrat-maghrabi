@@ -27,7 +27,11 @@ class FakeStudentQuizRepository implements StudentQuizRepository {
     passMarks: 1,
     questionCount: 2,
     attemptCount: 0,
+    isFree: true,
   );
+
+  @override
+  Future<List<StudentQuiz>> loadGoldenSections() async => [goldenSectionQuiz];
 
   static const sampleQuestions = [
     QuizQuestion(

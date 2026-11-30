@@ -27,6 +27,31 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
   }
 
   @override
+  Future<List<StudentQuiz>> loadGoldenSections() async {
+    try {
+      final responses = await Future.wait([
+        _client.rpc('get_golden_section_catalog'),
+        _client.rpc('get_available_quizzes_for_student'),
+      ]);
+      final available = {for (final row in _rows(responses[1])) row['id']: row};
+      return _rows(responses[0]).map((section) {
+        final details = available[section['id']];
+        return _quizFromRow({
+          ...?details,
+          'id': section['id'],
+          'title': section['title'],
+          'course_id': CourseLabels.goldenSectionsCourseId,
+          'course_title': CourseLabels.goldenSectionsTitle,
+          'is_free': section['is_free'],
+          'is_locked': section['can_access'] != true,
+        });
+      }).toList();
+    } on PostgrestException catch (error) {
+      throw QuizFailure(_messageFor(error));
+    }
+  }
+
+  @override
   Future<List<QuizAttemptHistoryEntry>> loadAttemptHistory() async {
     try {
       final response = await _client.rpc(
@@ -125,6 +150,8 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
           ? null
           : _int(row['best_percentage']).clamp(0, 100),
       lastResult: result,
+      isFree: row['is_free'] == true,
+      isLocked: row['is_locked'] == true,
     );
   }
 

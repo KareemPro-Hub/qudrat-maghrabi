@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -13,6 +12,7 @@ class QuizListScreen extends StatefulWidget {
   const QuizListScreen({
     required this.repository,
     required this.watermark,
+    required this.onSubscribe,
     this.onBack,
     super.key,
   });
@@ -21,6 +21,7 @@ class QuizListScreen extends StatefulWidget {
 
   /// هوية الطالب — تُمرَّر لفيديو شرح الإجابة داخل شاشة النتيجة.
   final String watermark;
+  final Future<void> Function() onSubscribe;
   final VoidCallback? onBack;
 
   @override
@@ -30,15 +31,6 @@ class QuizListScreen extends StatefulWidget {
 class _QuizListScreenState extends State<QuizListScreen> {
   late Future<List<StudentQuiz>> _quizzesFuture;
 
-  /// شاشة «الأقسام الذهبية» تعرض اختبارات الأقسام الذهبية فقط (مثل القسم الأول
-  /// وما بعده)، وتُخفي واجبات دروس التأسيس لأنها متاحة داخل كل درس بالفعل.
-  static bool _isGoldenSectionQuiz(StudentQuiz quiz) {
-    final hasLesson = quiz.lessonId != null && quiz.lessonId!.trim().isNotEmpty;
-    if (hasLesson) return false;
-    if (quiz.courseId == CourseLabels.foundationCourseId) return false;
-    return true;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -46,7 +38,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
   }
 
   Future<List<StudentQuiz>> _load() {
-    return widget.repository.loadAvailableQuizzes();
+    return widget.repository.loadGoldenSections();
   }
 
   Future<void> _refresh() async {
@@ -58,6 +50,11 @@ class _QuizListScreenState extends State<QuizListScreen> {
   }
 
   Future<void> _openQuiz(StudentQuiz quiz) async {
+    if (quiz.isLocked) {
+      await widget.onSubscribe();
+      if (mounted) await _refresh();
+      return;
+    }
     if (!quiz.isReady) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -121,10 +118,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
               onRetry: _refresh,
             );
           }
-          final visibleQuizzes = (snapshot.data ?? const [])
-              .where(_isGoldenSectionQuiz)
-              .toList(growable: false);
-          return _buildContent(visibleQuizzes);
+          return _buildContent(snapshot.data ?? const []);
         },
       ),
     );
@@ -154,14 +148,14 @@ class _QuizListScreenState extends State<QuizListScreen> {
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 38),
         children: [
           _QuizHero(
-            quizzesCount: quizzes.length,
+            quizzesCount: quizzes.where((quiz) => !quiz.isLocked).length,
             attemptsCount: attempts,
             average: average,
             onTap: _openHistory,
           ),
           const SizedBox(height: 28),
           Text(
-            'اختباراتك المتاحة',
+            'اختبارات الأقسام الذهبية',
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
@@ -401,7 +395,10 @@ class _QuizCard extends StatelessWidget {
                       gradient: QmGradients.brand,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.quiz_rounded, color: Colors.white),
+                    child: Icon(
+                      quiz.isLocked ? Icons.lock_outline : Icons.quiz_rounded,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -419,7 +416,11 @@ class _QuizCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          quiz.lessonTitle ?? quiz.courseTitle,
+                          quiz.isFree
+                              ? 'مجاني'
+                              : quiz.isLocked
+                              ? 'يتطلب اشتراكًا'
+                              : quiz.courseTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -455,32 +456,34 @@ class _QuizCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _QuizMeta(
-                    icon: Icons.help_outline_rounded,
-                    label: '${quiz.questionCount} أسئلة',
-                  ),
-                  const SizedBox(width: 12),
-                  _QuizMeta(
-                    icon: Icons.timer_outlined,
-                    label: quiz.hasTimer
-                        ? '${quiz.timeLimitMinutes} دقيقة'
-                        : 'بدون مؤقت',
-                  ),
-                  const Spacer(),
-                  if (quiz.bestPercentage != null)
-                    Text(
-                      'أفضل نتيجة ${quiz.bestPercentage}%',
-                      style: const TextStyle(
-                        color: QmColors.pink,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                      ),
+              if (!quiz.isLocked) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _QuizMeta(
+                      icon: Icons.help_outline_rounded,
+                      label: '${quiz.questionCount} أسئلة',
                     ),
-                ],
-              ),
+                    const SizedBox(width: 12),
+                    _QuizMeta(
+                      icon: Icons.timer_outlined,
+                      label: quiz.hasTimer
+                          ? '${quiz.timeLimitMinutes} دقيقة'
+                          : 'بدون مؤقت',
+                    ),
+                    const Spacer(),
+                    if (quiz.bestPercentage != null)
+                      Text(
+                        'أفضل نتيجة ${quiz.bestPercentage}%',
+                        style: const TextStyle(
+                          color: QmColors.pink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 15),
               Container(
                 height: 48,
@@ -491,7 +494,9 @@ class _QuizCard extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  quiz.isReady
+                  quiz.isLocked
+                      ? 'عرض الاشتراكات'
+                      : quiz.isReady
                       ? quiz.attemptCount > 0
                             ? 'أعد الاختبار'
                             : 'ابدأ الاختبار'

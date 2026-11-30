@@ -161,6 +161,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       return QuizListScreen(
         repository: widget.quizRepository,
         watermark: _watermarkLabel,
+        onSubscribe: _showSubscriptions,
         onBack: () => _onNavigationTap(0),
       );
     }

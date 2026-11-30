@@ -14,6 +14,8 @@ class StudentQuiz {
     this.timeLimitMinutes,
     this.bestPercentage,
     this.lastResult,
+    this.isFree = false,
+    this.isLocked = false,
   });
 
   final String id;
@@ -30,8 +32,10 @@ class StudentQuiz {
   final int attemptCount;
   final int? bestPercentage;
   final QuizAttemptResult? lastResult;
+  final bool isFree;
+  final bool isLocked;
 
-  bool get isReady => questionCount > 0;
+  bool get isReady => !isLocked && questionCount > 0;
   bool get hasTimer => timeLimitMinutes != null && timeLimitMinutes! > 0;
 }
 

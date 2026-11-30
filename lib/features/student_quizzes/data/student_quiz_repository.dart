@@ -3,6 +3,7 @@ import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz
 
 abstract interface class StudentQuizRepository {
   Future<List<StudentQuiz>> loadAvailableQuizzes();
+  Future<List<StudentQuiz>> loadGoldenSections();
 
   Future<List<QuizAttemptHistoryEntry>> loadAttemptHistory();
 
