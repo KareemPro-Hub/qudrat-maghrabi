@@ -33,6 +33,10 @@ export default defineConfig({
     // مطلوبة عشان الخرائط تتولّد أصلًا
     sourcemap: Boolean(sentryAuthToken),
     rollupOptions: {
+      input: {
+        main: 'index.html',
+        goldenLive: 'golden-sections/live/index.html',
+      },
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],

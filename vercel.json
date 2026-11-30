@@ -7,6 +7,10 @@
   },
   "rewrites": [
     {
+      "source": "/golden-sections/live",
+      "destination": "/golden-sections/live/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
