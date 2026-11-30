@@ -1,3 +1,5 @@
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
+
 class StudentCourse {
   const StudentCourse({
     required this.id,
@@ -41,4 +43,5 @@ class StudentCourse {
   bool get isFree =>
       lessonsCount > 0 && freePreviewLessonsCount >= lessonsCount;
   bool get isBundle => childCoursesCount > 0;
+  bool get isGoldenSections => id == CourseLabels.goldenSectionsCourseId;
 }

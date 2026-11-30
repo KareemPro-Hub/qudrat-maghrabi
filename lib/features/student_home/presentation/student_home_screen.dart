@@ -402,14 +402,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   /// الباقة المجمّعة والكورس اللي لسه مالوش دروس يفتحوا الاشتراك زي الأول.
   Future<void> _openCourse(StudentCourse course) {
     final canPreviewLockedContent = !course.isBundle && course.lessonsCount > 0;
-    if (course.hasAccess || course.hasFreePreview || canPreviewLockedContent) {
+    if (course.isGoldenSections ||
+        course.hasAccess ||
+        course.hasFreePreview ||
+        canPreviewLockedContent) {
       return _showCourseDetails(course);
     }
     return _showSubscriptions();
   }
 
-  Future<void> _showCourseDetails(StudentCourse course) {
-    return Navigator.of(context).push<void>(
+  Future<void> _showCourseDetails(StudentCourse course) async {
+    if (course.isGoldenSections) {
+      _onNavigationTap(2);
+      return;
+    }
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => CourseOverviewScreen(
           courseId: course.id,
@@ -939,6 +946,12 @@ class _CourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isGolden = course.isGoldenSections;
+    final actionLabel = isGolden
+        ? 'عرض الأقسام'
+        : course.hasAccess
+        ? 'ابدأ التعلّم'
+        : 'ضمن الباقات';
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = constraints.maxWidth.isFinite
@@ -997,40 +1010,57 @@ class _CourseCard extends StatelessWidget {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                Icon(
-                                  Icons.menu_book_rounded,
-                                  color: QmColors.accent,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${course.lessonsCount} دروس',
-                                  style: TextStyle(
-                                    color: QmColors.textSecondary,
-                                    fontSize: 13,
+                                if (isGolden) ...[
+                                  const Icon(
+                                    Icons.card_giftcard_rounded,
+                                    color: QmColors.success,
+                                    size: 17,
                                   ),
-                                ),
-                                const Spacer(),
-                                Icon(
-                                  course.isFree
-                                      ? Icons.card_giftcard_rounded
-                                      : Icons.workspace_premium_rounded,
-                                  color: course.isFree
-                                      ? QmColors.success
-                                      : QmColors.pink,
-                                  size: 17,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  course.isFree ? 'مجاني' : 'مدفوع',
-                                  style: TextStyle(
+                                  const SizedBox(width: 5),
+                                  const Text(
+                                    'أول ٣ أقسام مجانًا',
+                                    style: TextStyle(
+                                      color: QmColors.success,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  Icon(
+                                    Icons.menu_book_rounded,
+                                    color: QmColors.accent,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${course.lessonsCount} دروس',
+                                    style: TextStyle(
+                                      color: QmColors.textSecondary,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Icon(
+                                    course.isFree
+                                        ? Icons.card_giftcard_rounded
+                                        : Icons.workspace_premium_rounded,
                                     color: course.isFree
                                         ? QmColors.success
                                         : QmColors.pink,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                    size: 17,
                                   ),
-                                ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    course.isFree ? 'مجاني' : 'مدفوع',
+                                    style: TextStyle(
+                                      color: course.isFree
+                                          ? QmColors.success
+                                          : QmColors.pink,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                             const Spacer(),
@@ -1038,9 +1068,7 @@ class _CourseCard extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    course.hasAccess
-                                        ? 'ابدأ التعلّم'
-                                        : 'ضمن الباقات',
+                                    actionLabel,
                                     maxLines: 1,
                                     style: TextStyle(
                                       color: course.hasAccess
@@ -1059,7 +1087,7 @@ class _CourseCard extends StatelessWidget {
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
-                                    course.hasAccess
+                                    course.hasAccess && !isGolden
                                         ? Icons.play_arrow_rounded
                                         : Icons.arrow_back_rounded,
                                     color: Colors.white,
@@ -1091,7 +1119,11 @@ class _CourseTypeLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFree = course.isFree;
-    final label = isFree ? 'كورس مجاني' : 'كورس مدفوع';
+    final label = course.isGoldenSections
+        ? 'اختبارات'
+        : isFree
+        ? 'كورس مجاني'
+        : 'كورس مدفوع';
     final background = isFree ? QmColors.successTint : QmColors.pinkTint;
     final foreground = isFree ? QmColors.success : QmColors.pink;
 

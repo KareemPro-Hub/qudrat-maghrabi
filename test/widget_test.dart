@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qudrat_maghrabi_app/app/qudrat_maghrabi_app.dart';
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_snapshot.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/domain/student_subscription.dart';
@@ -406,6 +407,66 @@ void main() {
     expect(find.text('الكورسات'), findsOneWidget);
     expect(find.text('حسابي'), findsOneWidget);
   });
+
+  for (final hasAccess in [false, true]) {
+    testWidgets(
+      'Golden Sections covers open the quiz tab (access: $hasAccess)',
+      (tester) async {
+        final auth = FakeAuthRepository(
+          restoredProfile: FakeAuthRepository.studentProfile,
+        );
+        final goldenCourse = StudentCourse(
+          id: CourseLabels.goldenSectionsCourseId,
+          title: CourseLabels.goldenSectionsTitle,
+          description: '',
+          price: 249,
+          currency: 'SAR',
+          level: 'beginner',
+          lessonsCount: 0,
+          enrolledCount: 0,
+          childCoursesCount: 0,
+          hasAccess: hasAccess,
+          progressPercent: 0,
+          completedLessons: 0,
+        );
+        final home = FakeStudentHomeRepository(
+          snapshot: StudentHomeSnapshot(
+            bundles: const [],
+            availableCourses: [
+              FakeStudentHomeRepository.previewCourse,
+              goldenCourse,
+            ],
+            myCourses: [if (hasAccess) goldenCourse],
+            unreadNotifications: 0,
+          ),
+        );
+        final learning = FakeStudentLearningRepository();
+        await tester.pumpWidget(createTestApp(auth, home, learning));
+        await tester.pumpAndSettle();
+
+        final homeCover = find.byKey(ValueKey(goldenCourse.id));
+        await tester.scrollUntilVisible(homeCover, 230);
+        await tester.tapAt(tester.getTopLeft(homeCover) + const Offset(40, 48));
+        await tester.pumpAndSettle();
+
+        expect(find.text('القسم الأول'), findsOneWidget);
+        expect(find.text('الرئيسية'), findsOneWidget);
+        expect(learning.loadCalls, 0);
+
+        await tester.tap(find.text('الكورسات'));
+        await tester.pumpAndSettle();
+        final catalogCover = find.byKey(ValueKey('catalog-${goldenCourse.id}'));
+        await tester.scrollUntilVisible(catalogCover, 230);
+        await tester.tapAt(
+          tester.getTopLeft(catalogCover) + const Offset(40, 48),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('القسم الأول'), findsOneWidget);
+        expect(learning.loadCalls, 0);
+      },
+    );
+  }
 
   testWidgets('quiz grade history is permanent and read only', (tester) async {
     final repository = FakeAuthRepository(
