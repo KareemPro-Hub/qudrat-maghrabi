@@ -77,7 +77,9 @@ flutter test --no-pub test/auth_flow_test.dart \
 # (ios/Flutter/ephemeral/Packages/...) اللي مشروع Xcode بيعتمد عليها.
 # من غيرها البناء بيفشل بـ"Could not resolve package dependencies".
 echo "▸ تجهيز مشروع iOS"
+: "${CI_BUILD_NUMBER:?Cloud build number is required}"
 flutter build ios --release --no-codesign --config-only \
+  --build-number="$CI_BUILD_NUMBER" \
   --dart-define-from-file="$CONFIG_FILE"
 
 echo "▸ التحقق من تطابق Secrets.xcconfig وGenerated.xcconfig"
