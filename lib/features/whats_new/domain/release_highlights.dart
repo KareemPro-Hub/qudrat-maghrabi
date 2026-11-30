@@ -20,6 +20,20 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.10': [
+      ReleaseHighlight(
+        icon: Icons.videocam_rounded,
+        title: 'دورة الأقسام الذهبية المباشرة',
+        description:
+            'سجّل مجانًا من التطبيق، وتابع مواعيد الحصص وانضم إليها على زوم.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.quiz_rounded,
+        title: 'أول ثلاثة أقسام مجانًا',
+        description:
+            'افتح اختبارات الأقسام من الغلاف في الرئيسية أو من التبويب السفلي.',
+      ),
+    ],
     '1.1.9': [
       ReleaseHighlight(
         icon: Icons.notifications_active_rounded,
