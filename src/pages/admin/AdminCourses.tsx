@@ -6,6 +6,8 @@ import { Course } from '../../types'
 import toast from 'react-hot-toast'
 import { SectionToolbar, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
 import CurrencySymbol from '../../components/CurrencySymbol'
+import { useAuth } from '../../hooks/useAuth'
+import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../../lib/goldenSections'
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
 const CLOUDINARY_PRESET = 'qudrat_thumbnails'
@@ -19,6 +21,8 @@ type CourseStats = { lessons: number; students: number; completion: number }
 
 export default function AdminCourses() {
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const canManageGoldenQuizzes = profile?.role === 'admin' || profile?.role === 'teacher'
   const [courses, setCourses] = useState<Course[]>([])
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({})
   const [loading, setLoading] = useState(true)
@@ -153,6 +157,7 @@ export default function AdminCourses() {
 
   function handleCardClick(c: Course) {
     if (!viewParentId && childrenCountByParent[c.id] > 0) setViewParentId(c.id)
+    else if (c.id === GOLDEN_SECTIONS_COURSE_ID && canManageGoldenQuizzes) navigate(GOLDEN_SECTIONS_ADMIN_PATH)
     else navigate(`/admin/lessons/${c.id}`)
   }
 
@@ -163,6 +168,11 @@ export default function AdminCourses() {
         subtitle="نظّم المحتوى وتابع أداء كل مسار تعليمي."
         action={<button className="primary-admin" onClick={openAdd}><Plus size={16} /> إضافة كورس جديد</button>}
       />
+      {profile?.role === 'admin' && (
+        <button className="row-action" onClick={() => navigate(GOLDEN_LIVE_ADMIN_PATH)}>
+          <Video size={14} /> إدارة دورة الأقسام الذهبية على زوم
+        </button>
+      )}
 
       <div className="mini-metrics">
         <article><span>{loading ? '…' : courses.length}</span><p>إجمالي الكورسات<small>{courses.filter((c) => c.is_published).length} منشورة · {courses.filter((c) => !c.is_published).length} مسودة</small></p></article>
@@ -212,6 +222,9 @@ export default function AdminCourses() {
                           <b className={`status ${c.is_published ? 'success' : 'neutral'}`}>{c.is_published ? 'منشور' : 'مسودة'}</b>
                         </footer>
                         <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+                          {c.id === GOLDEN_SECTIONS_COURSE_ID && canManageGoldenQuizzes && (
+                            <button className="row-action" onClick={() => navigate(GOLDEN_SECTIONS_ADMIN_PATH)}>اختبارات الأقسام</button>
+                          )}
                           {!isBundle && (
                             <button className="row-action" onClick={() => navigate(`/admin/lessons/${c.id}`)}><Video size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />الدروس</button>
                           )}

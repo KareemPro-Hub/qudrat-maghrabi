@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../lib/goldenSections'
 
 type PanelKey = 'home' | 'files' | 'learning' | 'tests' | 'account'
 const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'learning', 'tests', 'account'])
@@ -51,7 +52,7 @@ const ROLE_LABEL: Record<string, string> = {
 }
 
 const FOUNDATION_COURSE_ID = '40176e62-f9e8-4a85-82ce-5cfb8e65c15c'
-const QUESTION_BANK_COURSE_ID = '6aab68b7-eab2-401f-b98e-8f7e9689835e'
+const QUESTION_BANK_COURSE_ID = GOLDEN_SECTIONS_COURSE_ID
 
 // سطر ثابت تحت عنوان كل كورس داخل الباقة، بنص محدّد من صاحب المنصة.
 const BUNDLE_CHILD_NOTES: Record<string, JSX.Element> = {
@@ -239,11 +240,12 @@ export default function Dashboard() {
     const contentCourseIds = Array.from(new Set(Object.values(contentCourseIdsByEnrollment).flat()))
     const quizCourseIds = Array.from(new Set([...courseIds, ...contentCourseIds]))
 
-    const [{ data: allLessons }, { data: allProgress }, { data: allQuizzes }, { data: allChapters }] = await Promise.all([
+    const [{ data: allLessons }, { data: allProgress }, { data: allQuizzes }, { data: allChapters }, { data: goldenCatalog, error: catalogError }] = await Promise.all([
       contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).eq('is_published', true).order('order_index') : Promise.resolve({ data: [] as any[] }),
       supabase.from('lesson_progress').select('*').eq('student_id', user!.id),
       quizCourseIds.length ? supabase.from('quizzes').select('*').in('course_id', quizCourseIds).eq('is_published', true).order('created_at', { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       contentCourseIds.length ? supabase.from('chapters').select('id, title, order_index, course_id').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[] }),
+      supabase.rpc('get_golden_section_catalog'),
     ])
 
     // جلب إحصائيات الأسئلة والمحاولات للطلاب من الدالة المحمية (بلا كسر لو لم تتوفر)
@@ -335,7 +337,7 @@ export default function Dashboard() {
     const quizMap = new Map<string, any>()
     ;(allQuizzes || []).forEach((q: any) => quizMap.set(q.id, q))
     Object.values(rpcQuizById).forEach((rq: any) => {
-      if (!quizMap.has(rq.id) && quizCourseIds.includes(rq.course_id)) {
+      if (!quizMap.has(rq.id) && (quizCourseIds.includes(rq.course_id) || (rq.course_id === GOLDEN_SECTIONS_COURSE_ID && !rq.lesson_id))) {
         quizMap.set(rq.id, rq)
       }
     })
@@ -364,13 +366,20 @@ export default function Dashboard() {
       }
     })
 
-    const goldenList = enrichedQuizzes.filter((q: any) => q.course_id !== FOUNDATION_COURSE_ID)
+    const goldenAvailable = enrichedQuizzes.filter((q: any) => q.course_id === GOLDEN_SECTIONS_COURSE_ID && !q.lesson_id)
+    const goldenById = new Map(goldenAvailable.map((quiz: any) => [quiz.id, quiz]))
+    const goldenList = catalogError ? goldenAvailable : (goldenCatalog || []).map(
+      (entry: { id: string; title: string; is_free: boolean; can_access: boolean }) => ({
+        ...goldenById.get(entry.id), id: entry.id, title: entry.title, isFree: entry.is_free,
+        locked: !entry.can_access, questionCount: goldenById.get(entry.id)?.questionCount ?? null,
+      }),
+    )
     const foundationList = enrichedQuizzes.filter((q: any) => q.course_id === FOUNDATION_COURSE_ID)
     setGoldenQuizzes(goldenList)
     setFoundationQuizzes(foundationList)
 
     const nextQuiz =
-      goldenList.find((q: any) => !q.passed)
+      goldenList.find((q: any) => !q.locked && !q.passed)
       || foundationList.find((q: any) => !q.passed)
       || null
     setUpcomingQuiz(nextQuiz)
@@ -890,10 +899,8 @@ export default function Dashboard() {
             </div>
             <span className="simple-view-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg></span>
           </div>
-          {courses.length === 0 ? (
-            <BundleShowcase bundles={bundles} chapterId={foundationChapterId} only={QUESTION_BANK_COURSE_ID} />
-          ) : (
-            <>
+          <Link to={GOLDEN_LIVE_PATH} className="secondary-button">دورة الأقسام الذهبية المجانية على زوم</Link>
+          <>
               {goldenQuizzes.length > 0 && (() => {
                 const goldenIds = new Set(goldenQuizzes.map((q: any) => q.id))
                 const goldenResults = quizResults.filter((r: any) => goldenIds.has(r.quiz_id))
@@ -901,12 +908,13 @@ export default function Dashboard() {
                 const lastGoldenPct = lastGolden
                   ? Math.round((lastGolden.score / (lastGolden.quizzes?.total_marks || lastGolden.total_marks || 1)) * 100)
                   : null
+                const availableCount = goldenQuizzes.filter((q: any) => !q.locked).length
                 const passedCount = goldenQuizzes.filter((q: any) => q.passed).length
                 return (
                   <div className="quiz-catalog-summary">
                     <div>
                       <small>الاختبارات المتاحة</small>
-                      <strong>{goldenQuizzes.length}</strong>
+                      <strong>{availableCount}</strong>
                     </div>
                     <div>
                       <small>اختبارات مجتازة</small>
@@ -927,7 +935,7 @@ export default function Dashboard() {
                       <div className="quiz-catalog-top">
                         <span className="quiz-index-badge">{String(idx + 1).padStart(2, '0')}</span>
                         <span className={`quiz-status-pill${q.passed ? ' passed' : q.attemptCount > 0 ? ' tried' : ''}`}>
-                          {q.passed
+                          {q.locked ? 'يتطلب اشتراكًا' : q.passed
                             ? `مجتاز · ${q.bestPercentage ?? 100}%`
                             : q.attemptCount > 0
                               ? `أعد المحاولة · ${q.bestPercentage ?? 0}%`
@@ -937,14 +945,19 @@ export default function Dashboard() {
                       <h4>{q.title}</h4>
                       {q.description && <p className="quiz-catalog-desc">{q.description}</p>}
                       <div className="quiz-catalog-meta">
+                        {q.isFree && <span>مجاني</span>}
                         {q.questionCount !== null && <span>{q.questionCount} سؤال</span>}
                         {q.time_limit_minutes ? <span>{q.time_limit_minutes} دقيقة</span> : null}
                         {q.total_marks ? <span>الدرجة: {q.total_marks}</span> : null}
                       </div>
                       <div className="quiz-catalog-actions">
-                        <Link to={`/quiz/${q.id}`} className="primary-study-button compact">
-                          {q.attemptCount > 0 ? 'إعادة الاختبار' : 'ابدأ الاختبار'}
-                        </Link>
+                        {q.locked ? (
+                          <Link to={PRICING_PATH} className="secondary-button">عرض الاشتراكات</Link>
+                        ) : (
+                          <Link to={`/quiz/${q.id}`} className="primary-study-button compact">
+                            {q.attemptCount > 0 ? 'إعادة الاختبار' : 'ابدأ الاختبار'}
+                          </Link>
+                        )}
                         {q.lastResultId && (
                           <Link to={`/quiz/${q.id}/result/${q.lastResultId}`} className="secondary-button">
                             مراجعة النتيجة
@@ -987,8 +1000,7 @@ export default function Dashboard() {
                   </ul>
                 </section>
               )}
-            </>
-          )}
+          </>
         </section>
 
         {/* ===== حسابي ===== */}

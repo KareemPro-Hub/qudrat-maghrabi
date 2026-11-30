@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, User, Phone, LogIn, UserPlus, Fingerprint } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { GOLDEN_LIVE_PATH } from '../lib/goldenSections'
 import { isPasskeySupported, passkeyErrorMessage } from '../lib/passkeys'
 import toast from 'react-hot-toast'
 
@@ -277,7 +278,7 @@ export default function Auth() {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}${returnTo || '/dashboard'}`,
+          redirectTo: `${window.location.origin}${returnTo === GOLDEN_LIVE_PATH ? `/auth/callback${returnQuery}` : returnTo || '/dashboard'}`,
         },
       })
 

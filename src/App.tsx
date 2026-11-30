@@ -12,6 +12,7 @@ import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailed from './pages/PaymentFailed'
 import Dashboard from './pages/Dashboard'
+import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from './lib/goldenSections'
 import Quiz from './pages/Quiz'
 import QuizResult from './pages/QuizResult'
 import Learn from './pages/Learn'
@@ -63,6 +64,8 @@ const AdminCourses = lazyWithReload(() => import('./pages/admin/AdminCourses'))
 const AdminStudents = lazyWithReload(() => import('./pages/admin/AdminStudents'))
 const AdminEnrollments = lazyWithReload(() => import('./pages/admin/AdminEnrollments'))
 const AdminQuizzes = lazyWithReload(() => import('./pages/admin/AdminQuizzes'))
+const AdminGoldenLive = lazyWithReload(() => import('./pages/admin/AdminGoldenLive'))
+const GoldenLive = lazyWithReload(() => import('./pages/GoldenLive'))
 const AdminNotifications = lazyWithReload(() => import('./pages/admin/AdminNotifications'))
 const AdminTeam = lazyWithReload(() => import('./pages/admin/AdminTeam'))
 const AdminCoupons = lazyWithReload(() => import('./pages/admin/AdminCoupons'))
@@ -149,6 +152,7 @@ export default function App() {
         {/* Public */}
         <Route path="/" element={<Layout><Home /></Layout>} />
         <Route path="/courses" element={<Layout><Courses /></Layout>} />
+        <Route path={GOLDEN_LIVE_PATH} element={<Layout><Suspense fallback={<AdminFallback />}><GoldenLive /></Suspense></Layout>} />
         {/* صفحة تفاصيل الكورس اتشالت — أي رابط قديم بيروح لباقات الاشتراك مباشرة */}
         <Route path="/courses/:id" element={<Navigate to="/#qm-prices" replace />} />
 
@@ -180,6 +184,8 @@ export default function App() {
         <Route path="/admin/students" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminStudents /></AdminLayout></Suspense>} />
         <Route path="/admin/enrollments" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminEnrollments /></AdminLayout></Suspense>} />
         <Route path="/admin/quizzes" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminQuizzes /></AdminLayout></Suspense>} />
+        <Route path={GOLDEN_SECTIONS_ADMIN_PATH} element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminQuizzes golden /></AdminLayout></Suspense>} />
+        <Route path={GOLDEN_LIVE_ADMIN_PATH} element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminGoldenLive /></AdminLayout></Suspense>} />
         <Route path="/admin/notifications" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminNotifications /></AdminLayout></Suspense>} />
         <Route path="/admin/team" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminTeam /></AdminLayout></Suspense>} />
         <Route path="/admin/coupons" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminCoupons /></AdminLayout></Suspense>} />

@@ -4,6 +4,7 @@ import { UserPlus } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { avatarClass } from './admin/lightKit'
+import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from '../lib/goldenSections'
 
 const navDefs: {
   to: string
@@ -31,6 +32,8 @@ const PANEL_META: Record<string, { title: string; subtitle: string; action?: { l
   '/admin/courses': { title: 'الكورسات', subtitle: 'إدارة المحتوى التعليمي ومتابعة أداء الكورسات' },
   '/admin/files': { title: 'الملفات', subtitle: 'رفع وإدارة كتاب التأسيس وملفات الاختبارات للطلاب' },
   '/admin/quizzes': { title: 'الاختبارات', subtitle: 'إنشاء الاختبارات وتحليل نتائج الطلاب' },
+  [GOLDEN_SECTIONS_ADMIN_PATH]: { title: 'الأقسام الذهبية', subtitle: 'إدارة اختبارات الأقسام الذهبية' },
+  [GOLDEN_LIVE_ADMIN_PATH]: { title: 'دورة الأقسام الذهبية', subtitle: 'إدارة لقاءات زوم المباشرة' },
   '/admin/students': { title: 'الطلاب', subtitle: 'متابعة الطلاب ودرجاتهم وتقدمهم الدراسي' },
   '/admin/enrollments': { title: 'الاشتراكات والإيرادات', subtitle: 'إدارة الباقات والمدفوعات وتجديدات الطلاب' },
   '/admin/notifications': { title: 'الإشعارات', subtitle: 'إرسال التنبيهات ومراجعة سجل التواصل' },
@@ -112,6 +115,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (location.pathname.startsWith('/admin/coupons') && profile.role !== 'admin') {
     return <Navigate to="/admin" replace />
   }
+  if (location.pathname === GOLDEN_LIVE_ADMIN_PATH && profile.role !== 'admin') return <Navigate to="/admin/courses" replace />
+  if (location.pathname === GOLDEN_SECTIONS_ADMIN_PATH && !['admin', 'teacher', 'quiz_manager'].includes(profile.role)) {
+    return <Navigate to="/admin/courses" replace />
+  }
   const canManageFiles = ['admin', 'teacher', 'content_manager'].includes(profile.role)
   if (location.pathname.startsWith('/admin/files') && !canManageFiles) {
     return <Navigate to="/admin" replace />
@@ -131,7 +138,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="admin-nav" aria-label="التنقل داخل لوحة الإدارة">
           {visibleNavDefs.map((item) => {
-            const active = isNavActive(location.pathname, item.to, item.exact)
+            const navPath = location.pathname === GOLDEN_SECTIONS_ADMIN_PATH && !isQuizManager ? '/admin/courses' : location.pathname
+            const active = isNavActive(navPath, item.to, item.exact)
             return (
               <Link key={item.to} to={item.to} className={`admin-nav-item${active ? ' active' : ''}`}>
                 <span className="nav-glyph"><svg viewBox="0 0 24 24">{item.icon}</svg></span>

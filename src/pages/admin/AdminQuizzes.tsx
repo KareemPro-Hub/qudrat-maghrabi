@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { sendMobilePush } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../hooks/useAuth'
+import { Link } from 'react-router-dom'
+import { GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../../lib/goldenSections'
 import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
@@ -145,7 +147,7 @@ function QuizPreview({ quiz, questions, onClose }: { quiz: any; questions: any[]
   )
 }
 
-export default function AdminQuizzes() {
+export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const { user, profile } = useAuth()
   const isQuizManager = profile?.role === 'quiz_manager'
   const [quizzes, setQuizzes] = useState<any[]>([])
@@ -157,7 +159,8 @@ export default function AdminQuizzes() {
   const [showQModal, setShowQModal] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [questions, setQuestions] = useState<Record<string, any[]>>({})
-  const [quizForm, setQuizForm] = useState(emptyQuiz)
+  const initialQuiz = golden ? { ...emptyQuiz, course_id: GOLDEN_SECTIONS_COURSE_ID } : emptyQuiz
+  const [quizForm, setQuizForm] = useState(initialQuiz)
   const [qForm, setQForm] = useState(emptyQ)
   const [saving, setSaving] = useState(false)
   const [uploadingQImage, setUploadingQImage] = useState(false)
@@ -167,14 +170,24 @@ export default function AdminQuizzes() {
   const [editQuizId, setEditQuizId] = useState<string | null>(null)
   const [editQuestion, setEditQuestion] = useState<any | null>(null)
 
-  useEffect(() => { fetchAll() }, [])
+  useEffect(() => { fetchAll() }, [golden])
+
+  function openNewQuiz() {
+    setQuizForm(initialQuiz)
+    setLessons([])
+    setQForm(emptyQ)
+    setShowQuizModal(true)
+  }
 
   async function fetchAll() {
     setLoading(true)
-    const [{ data: q }, { data: allCourses }] = await Promise.all([
-      supabase.from('quizzes').select('*, courses(title)').order('created_at', { ascending: false }),
+    const quizQuery = supabase.from('quizzes').select('*, courses(title)')
+    const scopedQuery = golden ? quizQuery.eq('course_id', GOLDEN_SECTIONS_COURSE_ID) : quizQuery.neq('course_id', GOLDEN_SECTIONS_COURSE_ID)
+    const [{ data: q, error }, { data: allCourses }] = await Promise.all([
+      scopedQuery.order('created_at', { ascending: golden }).order('id'),
       supabase.from('courses').select('id, title, parent_course_id').order('title'),
     ])
+    if (error) toast.error('تعذّر تحميل قائمة الاختبارات')
     setQuizzes(q || [])
     // الكورس الأب (زي «دورة القدرات») مجرد حاوية للكورسات المتفرّعة منه، والاختبار
     // لازم يترتبط بكورس فيه محتوى فعلي — فبنشيله من قائمة الاختيار.
@@ -182,7 +195,8 @@ export default function AdminQuizzes() {
     const parentIds = new Set(
       courseList.map((c: any) => c.parent_course_id).filter(Boolean) as string[],
     )
-    setCourses(courseList.filter((c: any) => !parentIds.has(c.id)))
+    setCourses(courseList.filter((c: any) => !parentIds.has(c.id) && ((c.id === GOLDEN_SECTIONS_COURSE_ID) === golden)))
+    setAttempts({})
 
     if (q && q.length) {
       const { data: results } = await supabase.from('quiz_results').select('quiz_id, score, total_marks').in('quiz_id', q.map((x: any) => x.id))
@@ -412,10 +426,11 @@ export default function AdminQuizzes() {
   return (
     <>
       <SectionToolbar
-        title="الاختبارات والمحاكاة"
-        subtitle="اختبارات ذكية تقيس المستوى وتحاكي تجربة يوم الاختبار."
-        action={<button className="primary-admin" onClick={() => setShowQuizModal(true)}><Plus size={16} /> إنشاء اختبار</button>}
+        title={golden ? 'إدارة الأقسام الذهبية' : 'الاختبارات والمحاكاة'}
+        subtitle={golden ? 'أدر اختبارات الأقسام وأسئلتها بترتيبها من الأول فصاعدًا.' : 'اختبارات ذكية تقيس المستوى وتحاكي تجربة يوم الاختبار.'}
+        action={<button className="primary-admin" onClick={openNewQuiz}><Plus size={16} /> {golden ? 'إضافة قسم' : 'إنشاء اختبار'}</button>}
       />
+      {isQuizManager && !golden && <Link className="row-action" to={GOLDEN_SECTIONS_ADMIN_PATH}>إدارة الأقسام الذهبية</Link>}
 
       {!isQuizManager && !loading && quizzes.length > 0 && (
         <div className="insight-banner tests-banner">
@@ -437,7 +452,7 @@ export default function AdminQuizzes() {
       )}
 
       {loading ? <Spinner /> : quizzes.length === 0 ? (
-        <EmptyState text="لا توجد اختبارات بعد" action={<button className="primary-admin" onClick={() => setShowQuizModal(true)}>أضف أول اختبار</button>} />
+        <EmptyState text="لا توجد اختبارات بعد" action={<button className="primary-admin" onClick={openNewQuiz}>أضف أول اختبار</button>} />
       ) : (
         <article className="admin-card data-card" data-searchable>
           <header className="card-head"><div><h3>قائمة الاختبارات</h3><p>الاختبارات المنشورة والمسودات</p></div></header>
@@ -535,12 +550,12 @@ export default function AdminQuizzes() {
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select>
             </label>
-            <label>الدرس المرتبط (اختياري)
+            {!golden && <label>الدرس المرتبط (اختياري)
               <select value={quizForm.lesson_id} onChange={(e) => setQuizForm({ ...quizForm, lesson_id: e.target.value })} disabled={!quizForm.course_id}>
                 <option value="">بدون درس (اختبار عام للكورس)</option>
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
               </select>
-            </label>
+            </label>}
             <label>الوصف<textarea rows={2} value={quizForm.description} onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })} placeholder="وصف مختصر..." /></label>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
               <label>الدرجة الكاملة<input type="number" value={quizForm.total_marks} onChange={(e) => setQuizForm({ ...quizForm, total_marks: Number(e.target.value) })} /></label>
@@ -601,12 +616,12 @@ export default function AdminQuizzes() {
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select>
             </label>
-            <label>الدرس المرتبط (اختياري)
+            {!golden && <label>الدرس المرتبط (اختياري)
               <select value={quizForm.lesson_id} onChange={(e) => setQuizForm({ ...quizForm, lesson_id: e.target.value })} disabled={!quizForm.course_id}>
                 <option value="">بدون درس (اختبار عام للكورس)</option>
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
               </select>
-            </label>
+            </label>}
             <label>الوصف<textarea rows={2} value={quizForm.description} onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })} placeholder="وصف مختصر..." /></label>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
               <label>الدرجة الكاملة<input type="number" value={quizForm.total_marks} onChange={(e) => setQuizForm({ ...quizForm, total_marks: Number(e.target.value) })} /></label>

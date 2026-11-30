@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { GOLDEN_SECTIONS_COURSE_ID } from '../src/lib/goldenSections.js'
 
 type ApiRequest = {
   method?: string
@@ -94,6 +95,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   // عليه في أسئلة اختبارات نفس الكورس قبل ما نرفض التوقيع.
   let isExplanationVideo = false
   let explanationBelongsToFreeLesson = false
+  let explanationBelongsToFreeSection = false
   if (!lesson) {
     const { data: courseQuizzes } = await supabase
       .from('quizzes')
@@ -112,6 +114,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .limit(1)
         .maybeSingle()
       isExplanationVideo = Boolean(question)
+      if (question && safeCourseId === GOLDEN_SECTIONS_COURSE_ID) {
+        const { data: isFree } = await supabase.rpc('quiz_is_free_golden_section', { p_quiz_id: question.quiz_id })
+        explanationBelongsToFreeSection = isFree === true
+      }
 
       // واجب الدرس المجاني مفتوح لغير المشترك، فشرح إجابته يتبع نفس القاعدة.
       const owningLessonId = question
@@ -145,7 +151,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   // فيديو الشرح بياخد نفس صلاحية الدرس اللي واجبه تابع له.
-  const isFreePreview = lesson?.is_free_preview === true || explanationBelongsToFreeLesson
+  const isFreePreview = lesson?.is_free_preview === true || explanationBelongsToFreeLesson || explanationBelongsToFreeSection
   if (hasCourseAccess !== true && !isFreePreview) {
     return res.status(403).json({ error: 'Not enrolled in this course' })
   }
