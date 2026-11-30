@@ -11,6 +11,7 @@ import 'package:qudrat_maghrabi_app/features/account/data/account_repository.dar
 import 'package:qudrat_maghrabi_app/features/auth/data/auth_repository.dart';
 import 'package:qudrat_maghrabi_app/features/auth/data/biometric_lock_service.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/auth_gate.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
@@ -25,6 +26,7 @@ class QudratMaghrabiApp extends StatefulWidget {
     required this.studentHomeRepository,
     required this.studentLearningRepository,
     required this.studentQuizRepository,
+    this.goldenLiveRepository,
     this.subscriptionRepository = const UnavailableSubscriptionRepository(),
     this.notificationRepository = const EmptyNotificationRepository(),
     this.biometricLock,
@@ -37,6 +39,7 @@ class QudratMaghrabiApp extends StatefulWidget {
   final StudentHomeRepository studentHomeRepository;
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
+  final GoldenLiveRepository? goldenLiveRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
@@ -115,6 +118,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
                 studentHomeRepository: widget.studentHomeRepository,
                 studentLearningRepository: widget.studentLearningRepository,
                 studentQuizRepository: widget.studentQuizRepository,
+                goldenLiveRepository: widget.goldenLiveRepository,
                 subscriptionRepository: widget.subscriptionRepository,
                 notificationRepository: widget.notificationRepository,
                 biometricLock: widget.biometricLock,

@@ -7,6 +7,8 @@ import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/account/data/account_repository.dart';
 import 'package:qudrat_maghrabi_app/features/account/presentation/account_screen.dart';
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/presentation/golden_live_screen.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/presentation/notification_screen.dart';
@@ -29,6 +31,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.repository,
     required this.learningRepository,
     required this.quizRepository,
+    required this.goldenLiveRepository,
     required this.subscriptionRepository,
     required this.notificationRepository,
     required this.accountRepository,
@@ -44,6 +47,7 @@ class StudentHomeScreen extends StatefulWidget {
   final StudentHomeRepository repository;
   final StudentLearningRepository learningRepository;
   final StudentQuizRepository quizRepository;
+  final GoldenLiveRepository? goldenLiveRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final AccountRepository accountRepository;
@@ -158,11 +162,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
   Widget _buildSelectedSection() {
     if (_selectedNavigationIndex == 2) {
+      final liveRepository = widget.goldenLiveRepository;
       return QuizListScreen(
         repository: widget.quizRepository,
         watermark: _watermarkLabel,
         onSubscribe: _showSubscriptions,
         onBack: () => _onNavigationTap(0),
+        onOpenLiveCourse: liveRepository == null
+            ? null
+            : () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => GoldenLiveScreen(repository: liveRepository),
+                ),
+              ),
       );
     }
     if (_selectedNavigationIndex == 3) {

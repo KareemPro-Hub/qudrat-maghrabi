@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/presentation/golden_live_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_screen.dart';
@@ -13,6 +14,7 @@ class QuizListScreen extends StatefulWidget {
     required this.repository,
     required this.watermark,
     required this.onSubscribe,
+    this.onOpenLiveCourse,
     this.onBack,
     super.key,
   });
@@ -22,6 +24,7 @@ class QuizListScreen extends StatefulWidget {
   /// هوية الطالب — تُمرَّر لفيديو شرح الإجابة داخل شاشة النتيجة.
   final String watermark;
   final Future<void> Function() onSubscribe;
+  final VoidCallback? onOpenLiveCourse;
   final VoidCallback? onBack;
 
   @override
@@ -106,17 +109,24 @@ class _QuizListScreenState extends State<QuizListScreen> {
         future: _quizzesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: QmColors.pink),
-            );
+            return _buildList(const [
+              SizedBox(
+                height: 210,
+                child: Center(
+                  child: CircularProgressIndicator(color: QmColors.pink),
+                ),
+              ),
+            ]);
           }
           if (snapshot.hasError) {
-            return _QuizListError(
-              message: snapshot.error is QuizFailure
-                  ? snapshot.error.toString()
-                  : 'تعذّر تحميل الاختبارات',
-              onRetry: _refresh,
-            );
+            return _buildList([
+              _QuizListError(
+                message: snapshot.error is QuizFailure
+                    ? snapshot.error.toString()
+                    : 'تعذّر تحميل الاختبارات',
+                onRetry: _refresh,
+              ),
+            ]);
           }
           return _buildContent(snapshot.data ?? const []);
         },
@@ -138,6 +148,39 @@ class _QuizListScreenState extends State<QuizListScreen> {
                   scored.length)
               .round();
 
+    return _buildList([
+      _QuizHero(
+        quizzesCount: quizzes.where((quiz) => !quiz.isLocked).length,
+        attemptsCount: attempts,
+        average: average,
+        onTap: _openHistory,
+      ),
+      const SizedBox(height: 28),
+      Text(
+        'اختبارات الأقسام الذهبية',
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'نتيجة فورية لتحديد مستواك',
+        style: TextStyle(color: QmColors.textSecondary),
+      ),
+      const SizedBox(height: 16),
+      if (quizzes.isEmpty)
+        const _EmptyQuizzesCard()
+      else
+        for (final quiz in quizzes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _QuizCard(quiz: quiz, onTap: () => _openQuiz(quiz)),
+          ),
+    ]);
+  }
+
+  Widget _buildList(List<Widget> content) {
+    final openLive = widget.onOpenLiveCourse;
     return RefreshIndicator(
       color: QmColors.pink,
       onRefresh: _refresh,
@@ -147,33 +190,11 @@ class _QuizListScreenState extends State<QuizListScreen> {
         ),
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 38),
         children: [
-          _QuizHero(
-            quizzesCount: quizzes.where((quiz) => !quiz.isLocked).length,
-            attemptsCount: attempts,
-            average: average,
-            onTap: _openHistory,
-          ),
-          const SizedBox(height: 28),
-          Text(
-            'اختبارات الأقسام الذهبية',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'نتيجة فورية لتحديد مستواك',
-            style: TextStyle(color: QmColors.textSecondary),
-          ),
-          const SizedBox(height: 16),
-          if (quizzes.isEmpty)
-            const _EmptyQuizzesCard()
-          else
-            for (final quiz in quizzes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: _QuizCard(quiz: quiz, onTap: () => _openQuiz(quiz)),
-              ),
+          if (openLive != null) ...[
+            GoldenLiveCourseCard(onTap: openLive),
+            const SizedBox(height: 14),
+          ],
+          ...content,
         ],
       ),
     );
@@ -458,20 +479,21 @@ class _QuizCard extends StatelessWidget {
               ),
               if (!quiz.isLocked) ...[
                 const SizedBox(height: 16),
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _QuizMeta(
                       icon: Icons.help_outline_rounded,
                       label: '${quiz.questionCount} أسئلة',
                     ),
-                    const SizedBox(width: 12),
                     _QuizMeta(
                       icon: Icons.timer_outlined,
                       label: quiz.hasTimer
                           ? '${quiz.timeLimitMinutes} دقيقة'
                           : 'بدون مؤقت',
                     ),
-                    const Spacer(),
                     if (quiz.bestPercentage != null)
                       Text(
                         'أفضل نتيجة ${quiz.bestPercentage}%',

@@ -10,6 +10,7 @@ import 'package:qudrat_maghrabi_app/features/auth/domain/account_role.dart';
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/login_screen.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/reset_password_screen.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
@@ -25,6 +26,7 @@ class AuthGate extends StatefulWidget {
     required this.studentHomeRepository,
     required this.studentLearningRepository,
     required this.studentQuizRepository,
+    required this.goldenLiveRepository,
     required this.subscriptionRepository,
     required this.notificationRepository,
     this.biometricLock,
@@ -38,6 +40,7 @@ class AuthGate extends StatefulWidget {
   final StudentHomeRepository studentHomeRepository;
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
+  final GoldenLiveRepository? goldenLiveRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
@@ -228,6 +231,7 @@ class _AuthGateState extends State<AuthGate> {
         repository: widget.studentHomeRepository,
         learningRepository: widget.studentLearningRepository,
         quizRepository: widget.studentQuizRepository,
+        goldenLiveRepository: widget.goldenLiveRepository,
         subscriptionRepository: widget.subscriptionRepository,
         notificationRepository: widget.notificationRepository,
         pushNotificationService: _pushNotifications,

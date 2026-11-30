@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qudrat_maghrabi_app/app/qudrat_maghrabi_app.dart';
 import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
+import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_snapshot.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/domain/student_subscription.dart';
@@ -18,6 +19,7 @@ QudratMaghrabiApp createTestApp([
   FakeStudentLearningRepository? learningRepository,
   FakeStudentQuizRepository? quizRepository,
   FakeAccountRepository? accountRepository,
+  GoldenLiveRepository? goldenLiveRepository,
 ]) {
   return QudratMaghrabiApp(
     authRepository: repository ?? FakeAuthRepository(),
@@ -26,7 +28,30 @@ QudratMaghrabiApp createTestApp([
     studentLearningRepository:
         learningRepository ?? FakeStudentLearningRepository(),
     studentQuizRepository: quizRepository ?? FakeStudentQuizRepository(),
+    goldenLiveRepository: goldenLiveRepository,
   );
+}
+
+class _GoldenLiveTestRepository implements GoldenLiveRepository {
+  var registered = false;
+  var registerCalls = 0;
+
+  @override
+  Future<GoldenLiveRegistration> load() async => registered
+      ? GoldenLiveRegistration.registered([
+          GoldenLiveSession(
+            title: 'الحصة الأولى',
+            startsAt: DateTime.utc(2026, 12, 3, 17),
+            zoomUrl: 'https://zoom.us/j/123456789?pwd=example',
+          ),
+        ])
+      : const GoldenLiveRegistration.unregistered();
+
+  @override
+  Future<void> register() async {
+    registerCalls++;
+    registered = true;
+  }
 }
 
 void main() {
@@ -487,6 +512,67 @@ void main() {
     expect(find.text('24/8/2026'), findsOneWidget);
     expect(find.byIcon(Icons.delete_outline), findsNothing);
     expect(find.textContaining('حذف'), findsNothing);
+  });
+
+  testWidgets(
+    'Golden Sections tab opens the free live course and its schedule',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final auth = FakeAuthRepository(
+        restoredProfile: FakeAuthRepository.studentProfile,
+      );
+      final live = _GoldenLiveTestRepository();
+      await tester.pumpWidget(
+        createTestApp(auth, null, null, null, null, live),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الأقسام الذهبية'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('دورة الأقسام الذهبية'));
+      await tester.pumpAndSettle();
+
+      final register = find.text('سجّل في الدورة مجانًا');
+      final join = find.text('انضم للحصة على زوم');
+      expect(register, findsOneWidget);
+      expect(join, findsNothing);
+      await tester.tap(register);
+      await tester.pumpAndSettle();
+      expect(live.registerCalls, 1);
+      expect(find.text('تم تسجيلك في الدورة.'), findsOneWidget);
+      await tester.scrollUntilVisible(join, 150);
+      expect(join, findsOneWidget);
+      expect(find.textContaining('بتوقيت السعودية'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('دورة الأقسام الذهبية'));
+      await tester.pumpAndSettle();
+      expect(find.text('تم تسجيلك في الدورة.'), findsOneWidget);
+      expect(register, findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('القسم الأول'), 150);
+      expect(find.text('القسم الأول'), findsOneWidget);
+    },
+  );
+
+  test('live sessions only open HTTPS Zoom joining links', () {
+    Uri? check(String link) => GoldenLiveSession(
+      title: 'الحصة',
+      startsAt: DateTime.utc(2026),
+      zoomUrl: link,
+    ).zoomJoinUri;
+    expect(
+      check('https://us06web.zoom.us/meeting/register/example'),
+      isNotNull,
+    );
+    expect(check('https://zoom.us/j/123?pwd=example'), isNotNull);
+    expect(check('http://zoom.us/j/123'), isNull);
+    expect(check('https://zoom.us.example.test/j/123'), isNull);
+    expect(check('https://zoom.us/signin'), isNull);
   });
 
   testWidgets('student can open the courses tab from bottom navigation', (
