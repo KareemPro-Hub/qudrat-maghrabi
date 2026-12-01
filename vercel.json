@@ -11,7 +11,51 @@
       "destination": "/golden-sections/live/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/:page(courses|about|contact|privacy|terms|refund|account-deletion)",
+      "destination": "/page-meta/:page.html"
+    },
+    {
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|profile|checkout|payment/success|payment/failed|admin)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/courses/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/checkout/:courseId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lesson-files/:fileId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/learn/:courseId/:chapterId?/:lessonId?",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quiz/:quizId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quiz/:quizId/result/:resultId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/(courses|files|students|enrollments|quizzes|notifications|team|coupons|settings)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/lessons/:courseId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/courses/golden-live",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/quizzes/golden-sections",
       "destination": "/index.html"
     }
   ],
@@ -22,5 +66,16 @@
     "api/send-push.ts": {
       "maxDuration": 30
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|profile|checkout|payment/success|payment/failed)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ]
 }

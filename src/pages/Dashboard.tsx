@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarCheck, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
 import ExamPlanPanel from '../components/ExamPlanPanel'
@@ -98,6 +98,8 @@ function groupLessonsByChapter(lessons: any[], chaptersById: Record<string, any>
 export default function Dashboard() {
   const { user, profile, loading, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const loginPath = `/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`
   // التبويب متسجّل في الرابط عشان الرجوع من صفحة الدروس يرجّع الطالب لنفس التبويب
   const [searchParams, setSearchParams] = useSearchParams()
   const panelParam = searchParams.get('tab') as PanelKey | null
@@ -542,14 +544,14 @@ export default function Dashboard() {
   }, [courses])
 
   // نفس السبب: من غير الفحص ده الزائر غير المسجّل كان بيعلق على شاشة تحميل دائمة.
-  if (!loading && !user) return <Navigate to="/login" />
+  if (!loading && !user) return <Navigate to={loginPath} replace />
   if (loading || fetching) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="w-12 h-12 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" />
     </div>
   )
 
-  if (!user) return <Navigate to="/login" />
+  if (!user) return <Navigate to={loginPath} replace />
   if (profile?.role === 'parent') return <Navigate to="/login" />
   if (profile && ['admin', 'teacher', 'content_manager', 'student_manager'].includes(profile.role)) {
     return <Navigate to="/admin" />

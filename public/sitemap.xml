@@ -4,9 +4,9 @@
   <url><loc>https://www.qudratmaghrabi.com/courses</loc><priority>0.9</priority></url>
   <url><loc>https://www.qudratmaghrabi.com/about</loc><priority>0.6</priority></url>
   <url><loc>https://www.qudratmaghrabi.com/contact</loc><priority>0.6</priority></url>
-  <url><loc>https://www.qudratmaghrabi.com/login</loc><priority>0.5</priority></url>
-  <url><loc>https://www.qudratmaghrabi.com/register</loc><priority>0.5</priority></url>
   <url><loc>https://www.qudratmaghrabi.com/terms</loc><priority>0.3</priority></url>
   <url><loc>https://www.qudratmaghrabi.com/privacy</loc><priority>0.3</priority></url>
   <url><loc>https://www.qudratmaghrabi.com/refund</loc><priority>0.3</priority></url>
+  <url><loc>https://www.qudratmaghrabi.com/golden-sections/live</loc><priority>0.8</priority></url>
+  <url><loc>https://www.qudratmaghrabi.com/account-deletion</loc><priority>0.3</priority></url>
 </urlset>

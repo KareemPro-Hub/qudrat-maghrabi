@@ -150,8 +150,9 @@ export default function AdminStudents() {
   async function toggleBan(s: StudentRow) {
     const willBan = s.is_active
     if (!confirm(willBan ? `هل تريد حظر الطالب "${s.full_name}" ؟ لن يستطيع تسجيل الدخول أو مشاهدة أي درس.` : `هل تريد إلغاء حظر "${s.full_name}" ؟`)) return
-    const { error } = await supabase.from('profiles').update({ is_active: !willBan }).eq('id', s.id)
-    if (error) { toast.error('حدث خطأ'); return }
+    const { data, error } = await supabase.from('profiles').update({ is_active: !willBan })
+      .eq('id', s.id).select('id').maybeSingle()
+    if (error || !data) { toast.error('تعذّر تغيير حالة الطالب'); return }
     toast.success(willBan ? 'تم حظر الطالب' : 'تم إلغاء الحظر ✅')
     setStudents((prev) => prev.map((p) => (p.id === s.id ? { ...p, is_active: !willBan } : p)))
   }

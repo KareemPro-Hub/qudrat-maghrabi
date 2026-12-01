@@ -1,6 +1,14 @@
+import { useEffect, useState } from 'react'
+import { fetchPlatformDetails, PLATFORM_DETAILS_DEFAULT } from '../lib/platformSettings'
 import { Link } from 'react-router-dom'
 
 export default function Footer() {
+  const [details, setDetails] = useState(PLATFORM_DETAILS_DEFAULT)
+  useEffect(() => {
+    let active = true
+    void fetchPlatformDetails().then(({ data }) => { if (active && data) setDetails(data) })
+    return () => { active = false }
+  }, [])
   return (
     <footer className="qm-site-footer qm-home">
       <div className="qm-footer-orb qm-footer-orb-one" />
@@ -18,15 +26,6 @@ export default function Footer() {
         <div className="qm-footer-brand">
           <p>نـصنع لـك بـدايـةً أقـوى نـحـو حـلمـك المنـشـود<br />ونمضي معك بثقة حتى الدرجة التي تستحقها</p>
           <div className="qm-social-links">
-            <a href="#" aria-label="إكس">
-              <span className="qm-social-icon qm-social-icon-x" />
-            </a>
-            <a href="#" aria-label="تيك توك">
-              <span className="qm-social-icon qm-social-icon-tiktok" />
-            </a>
-            <a href="#" aria-label="سناب شات">
-              <span className="qm-social-icon qm-social-icon-snapchat" />
-            </a>
             <a href="https://www.youtube.com/@QudratAlmaghrabi" target="_blank" rel="noopener noreferrer" aria-label="يوتيوب">
               <span className="qm-social-icon qm-social-icon-youtube" />
             </a>
@@ -60,13 +59,9 @@ export default function Footer() {
         </div>
 
         <div className="qm-footer-news">
-          <h3>ابقَ على اطلاع</h3>
-          <p>نصائح أسبوعية ونماذج مجانية تساعدك في الاستعداد.</p>
-          <form onSubmit={(e) => e.preventDefault()}>
-            <input type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
-            <button type="submit" aria-label="اشتراك">←</button>
-          </form>
-          <small>بالاشتراك أنت توافق على سياسة الخصوصية.</small>
+          <h3>تحتاج مساعدة ؟</h3>
+          <p>{details.site_description}</p>
+          <Link to="/contact">تواصل مع الدعم</Link>
         </div>
       </div>
 
@@ -88,7 +83,7 @@ export default function Footer() {
 
       <div className="qm-wrap">
         <div className="qm-footer-bottom">
-          <p>© {new Date().getFullYear()} قدرات المغربي. جميع الحقوق محفوظة.</p>
+          <p>© {new Date().getFullYear()} {details.site_name}. جميع الحقوق محفوظة.</p>
           <div><span>المملكة العربية السعودية</span></div>
         </div>
         <div className="qm-footer-credit">

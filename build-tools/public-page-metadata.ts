@@ -1,0 +1,35 @@
+import type { Plugin } from 'vite'
+
+const pages = {
+  courses: ['الكورسات المتاحة', 'تصفّح دورات القدرات الكمي والتأسيس والأقسام الذهبية.'],
+  about: ['عن المنصة', 'تعرّف على منصة قدرات المغربي وطريقتها في تعليم القدرات الكمي.'],
+  contact: ['تواصل معنا', 'تواصل مع الدعم في منصة قدرات المغربي عبر البريد أو واتساب.'],
+  privacy: ['سياسة الخصوصية', 'اطّلع على سياسة خصوصية منصة قدرات المغربي.'],
+  terms: ['الشروط والأحكام', 'اطّلع على شروط استخدام منصة قدرات المغربي.'],
+  refund: ['سياسة الاسترداد', 'اطّلع على سياسة استرداد المدفوعات في منصة قدرات المغربي.'],
+  'account-deletion': ['حذف الحساب', 'تعرّف على طريقة حذف حساب قدرات المغربي من الموقع أو التطبيق.'],
+} as const
+
+export function publicPageMetadata(): Plugin {
+  return {
+    name: 'public-page-metadata',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const home = bundle['index.html']
+      if (!home || home.type !== 'asset') this.error('Vite did not generate index.html for the public pages')
+      const html = String(home.source)
+      for (const [route, [heading, description]] of Object.entries(pages)) {
+        const url = `https://www.qudratmaghrabi.com/${route}`
+        const title = `${heading} | قدرات المغربي`
+        const source = html
+          .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+          .replace(/(<link rel="canonical" href=")[^"]*/, `$1${url}`)
+          .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g, `$1${description}`)
+          .replace(/(<meta (?:name|property)="(?:og:title|twitter:title)" content=")[^"]*/g, `$1${title}`)
+          .replace(/(<meta property="og:url" content=")[^"]*/, `$1${url}`)
+        this.emitFile({ type: 'asset', fileName: `page-meta/${route}.html`, source })
+      }
+    },
+  }
+}

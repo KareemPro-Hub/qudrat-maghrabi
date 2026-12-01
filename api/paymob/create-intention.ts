@@ -233,7 +233,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     console.error('Enrollment lookup failed', enrollmentReadError)
     return res.status(500).json({ error: 'PAYMENT_SETUP_FAILED' })
   }
-  if (!plan && existingEnrollment?.payment_status === 'paid') {
+  if (!plan && existingEnrollment?.payment_status === 'paid' &&
+    (!existingEnrollment.expires_at || Date.parse(existingEnrollment.expires_at) > Date.now())) {
     return res.status(409).json({ error: 'ALREADY_ENROLLED', courseId: course.id })
   }
 

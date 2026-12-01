@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
+import { publicPageMetadata } from './build-tools/public-page-metadata'
 
 // رفع خرائط الكود (sourcemaps) لـ Sentry عشان تقارير الأخطاء تحدد الملف
 // والسطر الحقيقي بدل أسماء مشفّرة. بيشتغل بس لما SENTRY_AUTH_TOKEN موجود
@@ -10,6 +11,7 @@ const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
 export default defineConfig({
   plugins: [
     react(),
+    publicPageMetadata(),
     ...(sentryAuthToken
       ? [
           sentryVitePlugin({

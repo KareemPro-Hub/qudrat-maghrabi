@@ -1,11 +1,21 @@
-const contactChannels = [
-  { icon: '/contact-icons/email.webp', title: 'البريد الإلكتروني', value: 'Qudrat.Maghrabi.Pro@gmail.com', sub: 'نرد خلال 24 ساعة', href: 'mailto:Qudrat.Maghrabi.Pro@gmail.com' },
-  { icon: '/contact-icons/whatsapp.webp', title: 'واتساب', value: '+966 54 806 6321', sub: 'السبت – الخميس، ٩ص – ١٠م', href: 'https://wa.me/966548066321' },
+import { useEffect, useState } from 'react'
+import { fetchPlatformDetails, PLATFORM_DETAILS_DEFAULT } from '../lib/platformSettings'
+
+function contactChannels(details: typeof PLATFORM_DETAILS_DEFAULT) {
+  return [
+  { icon: '/contact-icons/email.webp', title: 'البريد الإلكتروني', value: details.support_email, sub: 'نرد خلال 24 ساعة', href: `mailto:${details.support_email}` },
+  { icon: '/contact-icons/whatsapp.webp', title: 'واتساب', value: `+${details.support_whatsapp}`, sub: 'السبت – الخميس، ٩ص – ١٠م', href: `https://wa.me/${details.support_whatsapp}` },
   { icon: '/contact-icons/youtube.webp', title: 'يوتيوب', value: 'قدرات المغربي', sub: 'محتوى مجاني ومتجدد', href: 'https://www.youtube.com/@QudratAlmaghrabi' },
-  { icon: '/contact-icons/x.webp', title: 'تويتر / X', value: '@QudratMaghrabi', sub: 'تابعنا للأخبار والتحديثات', href: '' },
-]
+  ]
+}
 
 export default function Contact() {
+  const [details, setDetails] = useState(PLATFORM_DETAILS_DEFAULT)
+  useEffect(() => {
+    let active = true
+    void fetchPlatformDetails().then(({ data }) => { if (active && data) setDetails(data) })
+    return () => { active = false }
+  }, [])
   return (
     <div className="qm-home qm-info">
       <section className="qm-info-hero">
@@ -18,7 +28,7 @@ export default function Contact() {
 
       <div className="qm-info-body">
         <div className="qm-info-contact-grid">
-          {contactChannels.map((item, i) => {
+          {contactChannels(details).map((item, i) => {
             const content = (
               <>
                 <div className="qm-info-contact-icon"><img src={item.icon} alt="" loading="lazy" /></div>
@@ -27,14 +37,10 @@ export default function Contact() {
                 <p className="qm-info-contact-sub">{item.sub}</p>
               </>
             )
-            return item.href ? (
+            return (
               <a key={i} href={item.href} target="_blank" rel="noopener noreferrer" className="qm-info-contact-card">
                 {content}
               </a>
-            ) : (
-              <div key={i} className="qm-info-contact-card">
-                {content}
-              </div>
             )
           })}
         </div>

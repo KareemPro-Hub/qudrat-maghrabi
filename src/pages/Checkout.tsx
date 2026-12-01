@@ -150,7 +150,8 @@ export default function Checkout() {
         .eq('course_id', courseId)
         .maybeSingle()
 
-      if (!selectedPlan && existing?.payment_status === 'paid') {
+      if (!selectedPlan && existing?.payment_status === 'paid' &&
+        (!existing.expires_at || Date.parse(existing.expires_at) > Date.now())) {
         toast('أنت مشترك بالفعل في هذا الكورس')
         navigate(`/learn/${courseId}`, { replace: true })
         return
@@ -187,7 +188,8 @@ export default function Checkout() {
 
     if (!plan && data?.success && Number(data.discount_percent) === 100 && data.redeemed === true) {
       toast.success('تم تفعيل اشتراكك مجانًا ✅')
-      navigate(`/payment/success?source=coupon&courseId=${course.id}`)
+      const query = new URLSearchParams({ source: 'coupon', courseId: course.id, enrollmentId: data.enrollment_id })
+      navigate(`/payment/success?${query}`)
       return
     }
 

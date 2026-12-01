@@ -1,98 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
 import { SectionToolbar } from '../../components/admin/lightKit'
-import { fetchMaintenanceMode, setMaintenanceMode } from '../../lib/platformSettings'
-
-const TABS = ['الملف العام', 'الهوية البصرية', 'الإشعارات', 'الأمان والدخول', 'الدفع والفواتير']
+import { fetchMaintenanceMode, fetchPlatformDetails, savePlatformDetails, setMaintenanceMode, type PlatformDetails } from '../../lib/platformSettings'
 
 export default function AdminSettings() {
-  const [tab, setTab] = useState(0)
-  const [form, setForm] = useState({
-    name: 'قدرات المغربي',
-    email: 'hello@qudratmaghrabi.sa',
-    phone: '+966 50 000 0000',
-    description: 'منصة تعليمية متخصصة في إعداد طلاب الثانوية لاختبار القدرات الكمي بأسلوب بسيط وفعّال.',
-  })
-  const [switches, setSwitches] = useState({ registration: true, emailAlerts: true, maintenance: false })
+  const [form, setForm] = useState<PlatformDetails | null>(null)
+  const [error, setError] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [maintenance, setMaintenance] = useState<boolean | null>(null)
   const [savingMaintenance, setSavingMaintenance] = useState(false)
 
-  // وضع الصيانة هو المفتاح الوحيد المربوط فعليًا بقاعدة البيانات دلوقتي،
-  // فبنقرأ حالته الحقيقية عند فتح الصفحة وبنحفظ أي تغيير فيه على طول.
   useEffect(() => {
     let alive = true
-    fetchMaintenanceMode().then((value) => {
-      if (alive) setSwitches((prev) => ({ ...prev, maintenance: value }))
+    void fetchPlatformDetails().then(({ data, error }) => {
+      if (!alive) return
+      if (error || !data) setError(true)
+      else setForm(data)
     })
+    void fetchMaintenanceMode().then(value => { if (alive) setMaintenance(value) })
     return () => { alive = false }
   }, [])
 
   async function toggleMaintenance(enabled: boolean) {
     if (savingMaintenance) return
     setSavingMaintenance(true)
-    const previous = switches.maintenance
-    setSwitches((prev) => ({ ...prev, maintenance: enabled }))
-    const { error } = await setMaintenanceMode(enabled)
-    setSavingMaintenance(false)
-    if (error) {
-      setSwitches((prev) => ({ ...prev, maintenance: previous }))
+    try {
+      const { error } = await setMaintenanceMode(enabled)
+      if (error) throw error
+      setMaintenance(enabled)
+      toast.success(enabled ? 'تم تفعيل وضع الصيانة' : 'تم إيقاف وضع الصيانة')
+    } catch {
       toast.error('تعذّر تغيير وضع الصيانة. حاول مرة أخرى')
-      return
+    } finally {
+      setSavingMaintenance(false)
     }
-    toast.success(enabled ? 'تم تفعيل وضع الصيانة' : 'تم إيقاف وضع الصيانة')
   }
 
-  function save() {
-    toast.success('تم حفظ إعدادات المنصة بنجاح')
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!form || saving) return
+    setSaving(true)
+    try {
+      const { data, error } = await savePlatformDetails({
+        site_name: form.site_name.trim(),
+        site_description: form.site_description.trim(),
+        support_email: form.support_email.trim(),
+        support_whatsapp: form.support_whatsapp.trim().replace(/[+\s()-]/g, ''),
+      })
+      if (error || !data) throw error
+      setForm(data)
+      toast.success('تم حفظ إعدادات المنصة بنجاح')
+    } catch {
+      toast.error('تعذّر حفظ الإعدادات. راجع البيانات وحاول مرة أخرى')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <>
-      <SectionToolbar
-        title="إعدادات المنصة"
-        subtitle="خصص الهوية والحساب والأمان والإشعارات."
-        action={<button className="primary-admin" onClick={save}>حفظ التغييرات</button>}
-      />
-
-      <div className="settings-grid">
-        <article className="admin-card settings-nav">
-          {TABS.map((t, i) => (
-            <button key={t} className={i === tab ? 'active' : ''} onClick={() => setTab(i)}>{t}</button>
-          ))}
-        </article>
-
-        <article className="admin-card settings-form">
-          <header className="card-head"><div><h3>بيانات المنصة</h3><p>المعلومات الأساسية التي تظهر للطلاب</p></div></header>
-          <form className="admin-form" onSubmit={(e) => e.preventDefault()}>
-            <div className="logo-upload">
-              <img src="/admin/logo.png" alt="شعار قدرات المغربي" />
-              <button type="button" onClick={() => toast('رفع الشعار سيتم ربطه لاحقًا', { icon: '📁' })}>تغيير الشعار</button>
-            </div>
+      <SectionToolbar title="إعدادات المنصة" subtitle="بيانات الدعم العامة ووضع الصيانة."
+        action={<button className="primary-admin" form="platform-details" disabled={!form || saving}>{saving ? 'جاري الحفظ…' : 'حفظ التغييرات'}</button>} />
+      <article className="admin-card settings-form">
+        <header className="card-head"><div><h3>بيانات المنصة</h3><p>تظهر في صفحة التواصل وأسفل الموقع.</p></div></header>
+        {error && <p role="alert">تعذّر تحميل الإعدادات. حدّث الصفحة للمحاولة مرة أخرى.</p>}
+        {!form && !error && <p role="status">جاري تحميل الإعدادات…</p>}
+        {form && (
+          <form className="admin-form" id="platform-details" onSubmit={save}>
             <div className="form-grid">
-              <label>اسم المنصة<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-              <label>البريد الإلكتروني<input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} dir="ltr" /></label>
-              <label>رقم التواصل<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} dir="ltr" /></label>
-              <label>المنطقة الزمنية
-                <select defaultValue="riyadh"><option value="riyadh">الرياض (GMT+3)</option></select>
-              </label>
+              <label>اسم المنصة<input required maxLength={80} value={form.site_name} onChange={e => setForm({ ...form, site_name: e.target.value })} /></label>
+              <label>البريد الإلكتروني<input type="email" required maxLength={254} value={form.support_email} onChange={e => setForm({ ...form, support_email: e.target.value })} dir="ltr" /></label>
+              <label>رقم واتساب الدولي<input type="tel" required maxLength={18} value={form.support_whatsapp} onChange={e => setForm({ ...form, support_whatsapp: e.target.value })} dir="ltr" /></label>
             </div>
-            <label>وصف مختصر<textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
-            <div className="setting-switches">
-              <div>
-                <span><b>إتاحة التسجيل الجديد</b><small>السماح للطلاب بإنشاء حسابات جديدة</small></span>
-                <label className="switch"><input type="checkbox" checked={switches.registration} onChange={(e) => setSwitches({ ...switches, registration: e.target.checked })} /><i /></label>
-              </div>
-              <div>
-                <span><b>التنبيهات البريدية</b><small>إرسال التقارير الأسبوعية إلى بريد الإدارة</small></span>
-                <label className="switch"><input type="checkbox" checked={switches.emailAlerts} onChange={(e) => setSwitches({ ...switches, emailAlerts: e.target.checked })} /><i /></label>
-              </div>
-              <div>
-                <span><b>وضع الصيانة</b><small>إيقاف المنصة مؤقتًا أمام الطلاب — لوحة الإدارة تفضل شغالة</small></span>
-                <label className="switch"><input type="checkbox" checked={switches.maintenance} disabled={savingMaintenance} onChange={(e) => toggleMaintenance(e.target.checked)} /><i /></label>
-              </div>
-            </div>
+            <label>وصف مختصر<textarea required rows={4} maxLength={300} value={form.site_description} onChange={e => setForm({ ...form, site_description: e.target.value })} /></label>
           </form>
-        </article>
-      </div>
+        )}
+        <div className="setting-switches">
+          <label>
+            <span><b>وضع الصيانة</b><small>إيقاف الموقع مؤقتًا أمام الطلاب والزوار.</small></span>
+            <span className="switch"><input type="checkbox" checked={maintenance === true} disabled={maintenance === null || savingMaintenance}
+              onChange={e => void toggleMaintenance(e.target.checked)} /><i /></span>
+          </label>
+        </div>
+      </article>
     </>
   )
 }

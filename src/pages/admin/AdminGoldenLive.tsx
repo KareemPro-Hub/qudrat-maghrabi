@@ -64,10 +64,19 @@ export default function AdminGoldenLive() {
     }
   }
 
+  const awaitingLinks = sessions.filter(session => session.is_published &&
+    Date.parse(session.starts_at) >= Date.now() && !isZoomJoinUrl(session.zoom_url)).length
+
   return (
     <>
       <SectionToolbar title="حصص دورة الأقسام الذهبية" subtitle="المواعيد بتوقيت السعودية. أضف رابط زوم من «تعديل الحصة» ليظهر للطلاب المسجلين."
         action={<Link to={GOLDEN_LIVE_PATH} className="row-action">صفحة التسجيل للطلاب</Link>} />
+      {awaitingLinks > 0 && (
+        <div className="admin-card p-4" role="status">
+          <strong>{awaitingLinks} من الحصص القادمة تحتاج رابط زوم.</strong>
+          <p>افتح «تعديل الحصة» وأضف رابط الانضمام قبل موعدها.</p>
+        </div>
+      )}
       <section className="admin-card p-5">
         <form ref={formRef} className="admin-form scroll-mt-28" onSubmit={save}>
           <h3>{editing ? 'تعديل الحصة' : 'إضافة حصة'}</h3>
@@ -96,7 +105,7 @@ export default function AdminGoldenLive() {
                   <tr key={session.id}>
                     <td>{session.title}</td>
                     <td>{formatGoldenSessionTime(session.starts_at)}</td>
-                    <td>{session.is_published ? (session.zoom_url ? 'منشورة' : 'منشورة · بانتظار رابط زوم') : 'مسودة'}</td>
+                    <td>{session.is_published ? (isZoomJoinUrl(session.zoom_url) ? 'منشورة' : 'منشورة · بانتظار رابط زوم') : 'مسودة'}</td>
                     <td><button type="button" className="row-action" disabled={saving} onClick={() => {
                       setEditing(session.id)
                       setForm({

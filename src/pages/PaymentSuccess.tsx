@@ -18,6 +18,8 @@ export default function PaymentSuccess() {
     searchParams.get('special_reference'),
     searchParams.get('merchant_order_id'),
   ].find(isAttemptId) || null
+  const couponCourseId = searchParams.get('source') === 'coupon' && !queryAttemptId ? searchParams.get('courseId') : null
+  const couponEnrollmentId = searchParams.get('enrollmentId')
   const [state, setState] = useState<PaymentState>('checking')
   const [courseId, setCourseId] = useState<string | null>(
     searchParams.get('courseId') || sessionStorage.getItem('paymob_course_id'),
@@ -28,6 +30,25 @@ export default function PaymentSuccess() {
   const [paymentId, setPaymentId] = useState<string | null>(searchParams.get('id'))
 
   const checkPayment = useCallback(async (poll = false) => {
+    if (isAttemptId(couponCourseId)) {
+      setState('checking')
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) { setState('error'); return }
+      let query = supabase.from('enrollments').select('id, expires_at')
+        .eq('student_id', session.user.id).eq('course_id', couponCourseId)
+        .eq('payment_status', 'paid').eq('payment_method', 'discount_code')
+      if (isAttemptId(couponEnrollmentId)) query = query.eq('id', couponEnrollmentId)
+      const { data, error } = await query.maybeSingle()
+      if (error || !data || (data.expires_at && Date.parse(data.expires_at) <= Date.now())) {
+        setState('error')
+        return
+      }
+      setCourseId(couponCourseId)
+      setPaymentId(null)
+      setState('paid')
+      return
+    }
+
     const attemptId = queryAttemptId || sessionStorage.getItem('paymob_attempt_id')
     if (!attemptId) {
       setState('error')
@@ -79,7 +100,7 @@ export default function PaymentSuccess() {
     }
 
     setState('pending')
-  }, [queryAttemptId])
+  }, [queryAttemptId, couponCourseId, couponEnrollmentId])
 
   useEffect(() => {
     void checkPayment(true)
