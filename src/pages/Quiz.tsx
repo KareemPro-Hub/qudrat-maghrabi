@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { Clock, ChevronRight, ChevronLeft, CheckCircle, Send, ExternalLink, Play } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
@@ -9,6 +9,7 @@ import ExplanationVideo from '../components/ExplanationVideo'
 export default function Quiz() {
   const { quizId } = useParams<{ quizId: string }>()
   const navigate = useNavigate()
+  const fromExamPlan = useLocation().state?.fromExamPlan === true
   const { user, loading: authLoading } = useAuth()
 
   const [quiz, setQuiz] = useState<any>(null)
@@ -82,7 +83,7 @@ export default function Quiz() {
       return
     }
 
-    navigate(`/quiz/${quizId}/result/${result.id}`)
+    navigate(`/quiz/${quizId}/result/${result.id}`, { state: { fromExamPlan } })
   }
 
   const formatTime = (s: number) => {

@@ -1,8 +1,9 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, Navigate, Link, useNavigate } from 'react-router-dom'
+import { useParams, Navigate, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Lock, BookOpen } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { EXAM_PLAN_PATH } from '../lib/examPlan'
 
 function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onEnded?: () => void }) {
   const [error, setError] = useState('')
@@ -147,6 +148,9 @@ function fmtCount(n: number, one: string, many: string) {
 
 export default function Learn() {
   const { courseId, chapterId, lessonId } = useParams<{ courseId: string; chapterId?: string; lessonId?: string }>()
+  const [searchParams] = useSearchParams()
+  const requestedLessonId = lessonId || searchParams.get('lesson')
+  const fromExamPlan = useLocation().state?.fromExamPlan === true
   const { user, profile, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [sessionToken, setSessionToken] = useState<string>('')
@@ -178,7 +182,7 @@ export default function Learn() {
         setSessionToken(session?.access_token || '')
       })
     }
-  }, [user, authLoading, courseId, chapterId, lessonId])
+  }, [user, authLoading, courseId, chapterId, requestedLessonId])
 
   async function fetchData() {
     // استعلامين: الأول بيرجع الدروس المتاحة للطالب ببياناتها الكاملة (فيها
@@ -271,7 +275,7 @@ export default function Learn() {
 
       // الدرس المختار من شبكة دروس الباب له الأولوية، وإلا نفتح أول درس غير مكتمل
       // ومش مقفول، وإلا آخر درس متاح — عشان ما نرميهوش على درس مقفول.
-      const requestedIdx = lessonId ? l.findIndex((lesson: any) => lesson.id === lessonId) : -1
+      const requestedIdx = requestedLessonId ? l.findIndex((lesson: any) => lesson.id === requestedLessonId) : -1
       let idx = -1
       if (requestedIdx >= 0) idx = requestedIdx
       if (idx < 0) idx = l.findIndex((lesson: any, i: number) => !progressMap[lesson.id] && !blockedAt(i))
@@ -461,7 +465,9 @@ export default function Learn() {
 
         <div className="hub-user-actions">
           <div className="hub-profile"><span>{initial}</span><p><b>{profile?.full_name}</b><small>طالب</small></p></div>
-          {chapterId ? (
+          {fromExamPlan ? (
+            <Link className="back-dashboard" to={EXAM_PLAN_PATH}>العودة لخطة اختبارك</Link>
+          ) : chapterId ? (
             <Link className="back-dashboard" to={`/learn/${courseId}/${chapterId}`}><svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"></path></svg>رجوع للدروس</Link>
           ) : (
             <Link className="back-dashboard" to="/dashboard"><svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"></path></svg>العودة للوحة</Link>

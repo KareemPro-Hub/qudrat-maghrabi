@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { CheckCircle, BookOpen, Clock3, RefreshCw, XCircle } from 'lucide-react'
+import { CheckCircle, BookOpen, CalendarCheck, Clock3, RefreshCw, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { EXAM_PLAN_COURSE_IDS, EXAM_PLAN_PATH } from '../lib/examPlan'
 
 type PaymentState = 'checking' | 'paid' | 'pending' | 'failed' | 'error'
 
@@ -130,6 +131,12 @@ export default function PaymentSuccess() {
           {paid && courseId && (
             <Link to={`/learn/${courseId}`} className="btn-primary w-full py-4 text-lg block text-center">
               ابدأ الدراسة الآن ←
+            </Link>
+          )}
+          {paid && courseId && EXAM_PLAN_COURSE_IDS.has(courseId) && (
+            <Link to={EXAM_PLAN_PATH} className="btn-outline w-full py-3 flex items-center justify-center gap-2">
+              <CalendarCheck size={17} aria-hidden="true" />
+              حدّد موعد اختبارك
             </Link>
           )}
           {!paid && (

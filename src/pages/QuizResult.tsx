@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation } from 'react-router-dom'
+import { EXAM_PLAN_PATH } from '../lib/examPlan'
 import { CheckCircle, XCircle, Trophy, RotateCcw, Home, BookOpen, Play, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import ExplanationVideo from '../components/ExplanationVideo'
@@ -8,6 +9,7 @@ import ExplanationVideo from '../components/ExplanationVideo'
 
 export default function QuizResult() {
   const { quizId, resultId } = useParams<{ quizId: string; resultId: string }>()
+  const fromExamPlan = useLocation().state?.fromExamPlan === true
   const [result, setResult] = useState<any>(null)
   const [quiz, setQuiz] = useState<any>(null)
   const [questions, setQuestions] = useState<any[]>([])
@@ -118,8 +120,8 @@ export default function QuizResult() {
 
         {/* Actions */}
         <div className="flex gap-3 mb-8 flex-wrap">
-          <Link to="/dashboard" className="btn-outline py-3 px-4 flex items-center justify-center gap-2">
-            <Home size={16} /> لوحتي
+          <Link to={fromExamPlan ? EXAM_PLAN_PATH : "/dashboard"} className="btn-outline py-3 px-4 flex items-center justify-center gap-2">
+            <Home size={16} /> {fromExamPlan ? 'العودة لخطة اختبارك' : 'لوحتي'}
           </Link>
           {quiz?.course_id && (
             <Link to={`/learn/${quiz.course_id}`} className="btn-outline py-3 px-4 flex items-center justify-center gap-2 flex-1">
@@ -127,7 +129,7 @@ export default function QuizResult() {
             </Link>
           )}
           {!result.passed && (
-            <Link to={`/quiz/${quizId}`} className="btn-primary flex-1 py-3 flex items-center justify-center gap-2">
+            <Link to={`/quiz/${quizId}`} state={{ fromExamPlan }} className="btn-primary flex-1 py-3 flex items-center justify-center gap-2">
               <RotateCcw size={16} /> إعادة الاختبار
             </Link>
           )}

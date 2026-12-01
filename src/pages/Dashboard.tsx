@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Video } from 'lucide-react'
+import { CalendarCheck, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
+import ExamPlanPanel from '../components/ExamPlanPanel'
+import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../lib/goldenSections'
 
-type PanelKey = 'home' | 'files' | 'learning' | 'tests' | 'account'
-const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'learning', 'tests', 'account'])
+type PanelKey = 'home' | 'files' | 'plan' | 'learning' | 'tests' | 'account'
+const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'plan', 'learning', 'tests', 'account'])
 
 const WEEK_LABELS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] // Sat -> Fri
 
@@ -37,6 +39,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
     key: 'files', label: 'الملفات',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2V8.5Zm0 0v5h5M8.8 13h6.4M8.8 16.5h4.2" /></svg>
   },
+  { key: 'plan', label: 'خطة اختبارك', icon: <CalendarCheck aria-hidden="true" /> },
   {
     key: 'learning', label: 'دورة التأسيس',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2c3.2-.8 5.8-.2 8 1.6v12c-2.2-1.8-4.8-2.4-8-1.6z" /><path d="M20 5.2c-3.2-.8-5.8-.2-8 1.6v12c2.2-1.8 4.8-2.4 8-1.6z" /></svg>
@@ -60,7 +63,6 @@ const ROLE_LABEL: Record<string, string> = {
   admin: 'مدير المنصة', content_manager: 'مسؤول محتوى', student_manager: 'مسؤول طلاب',
 }
 
-const FOUNDATION_COURSE_ID = '40176e62-f9e8-4a85-82ce-5cfb8e65c15c'
 const QUESTION_BANK_COURSE_ID = GOLDEN_SECTIONS_COURSE_ID
 
 // سطر ثابت تحت عنوان كل كورس داخل الباقة، بنص محدّد من صاحب المنصة.
@@ -114,6 +116,9 @@ export default function Dashboard() {
   const [goldenQuizzes, setGoldenQuizzes] = useState<any[]>([])
   const [foundationQuizzes, setFoundationQuizzes] = useState<any[]>([])
   const [goldenLessons, setGoldenLessons] = useState<any[]>([])
+  const [examPlanData, setExamPlanData] = useState<{ access: ExamPlanAccess; tasks: ExamTask[]; unavailable: boolean }>({
+    access: { foundation: false, golden: false }, tasks: [], unavailable: false,
+  })
   const [studentFiles, setStudentFiles] = useState<any[]>([])
   const [learningDays, setLearningDays] = useState(0)
   const [weekActivity, setWeekActivity] = useState<boolean[]>(new Array(7).fill(false))
@@ -195,7 +200,7 @@ export default function Dashboard() {
     // (expires_at is null or expires_at > now())، لأن الداشبورد كان بيعرضه كأنه
     // فعّال والطالب يضغط "أكمل الدرس" فيتقال له "غير مشترك في هذا الكورس".
     const nowIso = new Date().toISOString()
-    const [{ data: enr }, { data: qr }, { data: notifs }] = await Promise.all([
+    const [{ data: enr, error: enrollmentError }, { data: qr }, { data: notifs }] = await Promise.all([
       supabase.from('enrollments').select('*, courses(*)').eq('student_id', user!.id).eq('payment_status', 'paid').or(`expires_at.is.null,expires_at.gt.${nowIso}`).order('enrolled_at', { ascending: false }),
       supabase.from('quiz_results').select('*, quizzes(title, total_marks, pass_marks)').eq('student_id', user!.id).order('taken_at', { ascending: false }),
       supabase.from('notifications').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(10),
@@ -229,9 +234,9 @@ export default function Dashboard() {
     // بعض الاشتراكات تكون على "باقة" (كورس أب) والدروس الفعلية منشورة تحت
     // الكورسات الفرعية المرتبطة بها (parent_course_id)، فلازم نجيب أبناء كل
     // كورس مشترك فيه الطالب عشان نعرف منين نجيب الدروس والاختبارات فعليًا.
-    const { data: childCourses } = courseIds.length
-      ? await supabase.from('courses').select('id, title, parent_course_id').in('parent_course_id', courseIds)
-      : { data: [] as any[] }
+    const { data: childCourses, error: childCourseError } = courseIds.length
+      ? await supabase.from('courses').select('id, title, parent_course_id, is_published').in('parent_course_id', courseIds)
+      : { data: [] as any[], error: null }
 
     const childrenByParent: Record<string, any[]> = {}
     ;(childCourses || []).forEach((c: any) => {
@@ -249,20 +254,23 @@ export default function Dashboard() {
     const contentCourseIds = Array.from(new Set(Object.values(contentCourseIdsByEnrollment).flat()))
     const quizCourseIds = Array.from(new Set([...courseIds, ...contentCourseIds]))
 
-    const [{ data: allLessons }, { data: allProgress }, { data: allQuizzes }, { data: allChapters }, { data: goldenCatalog, error: catalogError }] = await Promise.all([
-      contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).eq('is_published', true).order('order_index') : Promise.resolve({ data: [] as any[] }),
+    const [{ data: allLessons, error: planLessonError }, { data: allProgress, error: planProgressError }, { data: allQuizzes }, { data: allChapters, error: planChapterError }, { data: goldenCatalog, error: catalogError }] = await Promise.all([
+      contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).eq('is_published', true).order('order_index') : Promise.resolve({ data: [] as any[], error: null }),
       supabase.from('lesson_progress').select('*').eq('student_id', user!.id),
       quizCourseIds.length ? supabase.from('quizzes').select('*').in('course_id', quizCourseIds).eq('is_published', true).order('created_at', { ascending: true }) : Promise.resolve({ data: [] as any[] }),
-      contentCourseIds.length ? supabase.from('chapters').select('id, title, order_index, course_id').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[] }),
+      contentCourseIds.length ? supabase.from('chapters').select('id, title, order_index, course_id').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[], error: null }),
       supabase.rpc('get_golden_section_catalog'),
     ])
 
     // جلب إحصائيات الأسئلة والمحاولات للطلاب من الدالة المحمية (بلا كسر لو لم تتوفر)
     const rpcQuizById: Record<string, any> = {}
+    let planQuizError = false
     try {
-      const { data: rpcQuizzes } = await supabase.rpc('get_available_quizzes_for_student')
+      const { data: rpcQuizzes, error } = await supabase.rpc('get_available_quizzes_for_student')
+      planQuizError = Boolean(error)
       ;(rpcQuizzes || []).forEach((item: any) => { rpcQuizById[item.id] = item })
     } catch {
+      planQuizError = true
       // الاعتماد على بيانات جدول quizzes وquiz_results مباشرةً
     }
 
@@ -386,6 +394,50 @@ export default function Dashboard() {
     const foundationList = enrichedQuizzes.filter((q: any) => q.course_id === FOUNDATION_COURSE_ID)
     setGoldenQuizzes(goldenList)
     setFoundationQuizzes(foundationList)
+
+    const paidCourseIds = new Set([
+      ...enrollments.filter((e: any) => e.courses?.is_published).map((e: any) => e.course_id),
+      ...(childCourses || []).filter((c: any) => c.is_published).map((c: any) => c.id),
+    ])
+    const planAccess = { foundation: paidCourseIds.has(FOUNDATION_COURSE_ID), golden: paidCourseIds.has(GOLDEN_SECTIONS_COURSE_ID) }
+    const planTasks: ExamTask[] = []
+    function addStudyTasks(track: ExamTask['track'], courseId: string, quizzes: any[]) {
+      if (!planAccess[track]) return
+      const usable = quizzes.filter(q => q.questionCount > 0 && !q.locked)
+      const linked = new Map<string, any[]>()
+      const addQuiz = (q: any) => planTasks.push({
+        key: `quiz:${q.id}`, track, kind: track === 'golden' && q.lesson_id ? 'تدريب' : 'اختبار',
+        title: q.title, href: `/quiz/${q.id}`, complete: q.attemptCount > 0,
+      })
+      for (const quiz of usable) {
+        if (!quiz.lesson_id) continue
+        const bucket = linked.get(quiz.lesson_id) || []
+        bucket.push(quiz)
+        linked.set(quiz.lesson_id, bucket)
+      }
+      const lessons = visibleLessons.filter(l => l.course_id === courseId)
+      for (const group of groupLessonsByChapter(lessons, chapterMap)) {
+        for (const lesson of group.lessons) {
+          planTasks.push({
+            key: `lesson:${lesson.id}`, track, kind: track === 'golden' ? 'تدريب' : 'درس',
+            title: lesson.title, href: lesson.chapter_id ? lessonPath(lesson) : `${lessonPath(lesson)}?lesson=${lesson.id}`,
+            complete: Boolean(progressByLesson[lesson.id]?.completed),
+          })
+          linked.get(lesson.id)?.forEach(addQuiz)
+        }
+      }
+      usable.filter(q => !q.lesson_id).forEach(addQuiz)
+    }
+    addStudyTasks('foundation', FOUNDATION_COURSE_ID, foundationList)
+    addStudyTasks('golden', GOLDEN_SECTIONS_COURSE_ID, [
+      ...goldenList, ...enrichedQuizzes.filter(q => q.course_id === GOLDEN_SECTIONS_COURSE_ID && q.lesson_id),
+    ])
+    setExamPlanData({
+      access: planAccess, tasks: planTasks,
+      unavailable: Boolean(enrollmentError || childCourseError || (
+        (planAccess.foundation || planAccess.golden) && (planLessonError || planProgressError || planChapterError || planQuizError)
+      ) || (planAccess.golden && catalogError)),
+    })
 
     const nextQuiz =
       goldenList.find((q: any) => !q.locked && !q.passed)
@@ -540,6 +592,7 @@ export default function Dashboard() {
               key={item.key}
               className={`student-nav-item${panel === item.key ? ' active' : ''}`}
               type="button"
+              aria-current={panel === item.key ? 'page' : undefined}
               onClick={() => setPanel(item.key)}
             >
               <span className="nav-icon">{item.icon}</span>
@@ -764,6 +817,10 @@ export default function Dashboard() {
             <EmptyPanel text="لا توجد ملفات مرفوعة حاليًا — ستظهر هنا فور إضافتها." />
           ) : null}
         </section>
+
+        {panel === 'plan' && (
+          <ExamPlanPanel key={user.id} studentId={user.id} pricingPath={PRICING_PATH} {...examPlanData} />
+        )}
 
         {/* ===== دورة التأسيس ===== */}
         <section className={`student-panel simple-view${panel === 'learning' ? ' active' : ''}`} data-panel="learning">
