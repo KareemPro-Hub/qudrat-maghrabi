@@ -7,7 +7,7 @@ export type GoldenLiveSession = {
   id: string
   title: string
   starts_at: string
-  ends_at: string
+  ends_at: string | null
   zoom_url: string
   is_published: boolean
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Video } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
@@ -23,7 +24,11 @@ function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
-const NAV_ITEMS: { key: PanelKey; label: string; icon: JSX.Element }[] = [
+type DashboardNavItem = { label: string; icon: JSX.Element } & (
+  { key: PanelKey } | { to: string; mobileLabel: string }
+)
+
+const NAV_ITEMS: DashboardNavItem[] = [
   {
     key: 'home', label: 'الرئيسية',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 10.4 12 3.8l8.2 6.6v8.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8z" /><path d="M9 20.5v-6h6v6" /></svg>
@@ -39,6 +44,10 @@ const NAV_ITEMS: { key: PanelKey; label: string; icon: JSX.Element }[] = [
   {
     key: 'tests', label: 'الأقسام الذهبية',
     icon: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4.2V3h6v1.2M8.7 9h6.6M8.7 13h4.8M8.7 17h6.6" /></svg>
+  },
+  {
+    to: GOLDEN_LIVE_PATH, label: 'دورة الأقسام الذهبية المجانية', mobileLabel: 'دورة زوم',
+    icon: <Video aria-hidden="true" />
   },
   {
     key: 'account', label: 'حسابي',
@@ -520,7 +529,13 @@ export default function Dashboard() {
         </Link>
 
         <nav className="student-nav">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.map((item) => 'to' in item ? (
+            <Link key={item.to} to={item.to} className="student-nav-item student-live-nav" aria-label={item.label}>
+              <span className="nav-icon">{item.icon}</span>
+              <span className="student-live-nav-label">{item.label}</span>
+              <span className="student-live-nav-mobile">{item.mobileLabel}</span>
+            </Link>
+          ) : (
             <button
               key={item.key}
               className={`student-nav-item${panel === item.key ? ' active' : ''}`}
@@ -899,7 +914,9 @@ export default function Dashboard() {
             </div>
             <span className="simple-view-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg></span>
           </div>
-          <Link to={GOLDEN_LIVE_PATH} className="secondary-button">دورة الأقسام الذهبية المجانية على زوم</Link>
+          <Link to={GOLDEN_LIVE_PATH} className="student-live-cta">
+            <Video size={20} aria-hidden="true" /> دورة الأقسام الذهبية المجانية على زوم
+          </Link>
           <>
               {goldenQuizzes.length > 0 && (() => {
                 const goldenIds = new Set(goldenQuizzes.map((q: any) => q.id))

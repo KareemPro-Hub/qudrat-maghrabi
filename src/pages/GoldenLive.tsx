@@ -43,11 +43,11 @@ function GoldenLiveSchedule({ sessions }: { sessions: GoldenLiveSession[] | null
                 <h3>{session.title}</h3>
                 <p><time dateTime={session.starts_at}>{formatGoldenSessionTime(session.starts_at)}</time> · بتوقيت السعودية</p>
               </div>
-              {isZoomJoinUrl(session.zoom_url) && (
+              {isZoomJoinUrl(session.zoom_url) ? (
                 <a className="golden-live-button golden-live-join" href={session.zoom_url} target="_blank" rel="noreferrer">
                   <Video size={19} aria-hidden="true" /> انضم للحصة على زوم
                 </a>
-              )}
+              ) : <p>رابط زوم سيظهر بعد إضافته.</p>}
             </article>
           ))}
         </div>

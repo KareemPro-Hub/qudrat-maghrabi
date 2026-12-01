@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { SectionToolbar, Spinner } from '../../components/admin/lightKit'
@@ -8,11 +8,12 @@ import { GOLDEN_LIVE_PATH, formatGoldenSessionTime, isZoomJoinUrl, type GoldenLi
 const emptyForm = { title: '', starts_at: '', ends_at: '', zoom_url: '', is_published: false }
 
 // datetime-local represents Saudi time, regardless of the admin's device timezone.
-function toRiyadhInput(value: string) {
-  return new Date(Date.parse(value) + 3 * 60 * 60 * 1000).toISOString().slice(0, 16)
+function toRiyadhInput(value: string | null) {
+  return value ? new Date(Date.parse(value) + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) : ''
 }
 
 export default function AdminGoldenLive() {
+  const formRef = useRef<HTMLFormElement>(null)
   const [sessions, setSessions] = useState<GoldenLiveSession[]>([])
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState<string | null>(null)
@@ -40,17 +41,17 @@ export default function AdminGoldenLive() {
     const title = form.title.trim()
     const zoomUrl = form.zoom_url.trim()
     const startsAt = new Date(`${form.starts_at}:00+03:00`)
-    const endsAt = new Date(`${form.ends_at}:00+03:00`)
-    if (!title || !isZoomJoinUrl(zoomUrl)) {
-      toast.error('أضف عنوانًا ورابط انضمام للطلاب من zoom.us.')
+    const endsAt = form.ends_at ? new Date(`${form.ends_at}:00+03:00`) : null
+    if (!title || (zoomUrl && !isZoomJoinUrl(zoomUrl))) {
+      toast.error('أضف عنوانًا، وتحقق من أن رابط الانضمام يستخدم zoom.us إن أضفته.')
       return
     }
-    if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
+    if (!Number.isFinite(startsAt.getTime()) || (endsAt && (!Number.isFinite(endsAt.getTime()) || endsAt <= startsAt))) {
       toast.error('اختر توقيت نهاية بعد بداية الحصة.')
       return
     }
     setSaving(true)
-    const row = { title, zoom_url: zoomUrl, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(), is_published: form.is_published }
+    const row = { title, zoom_url: zoomUrl, starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null, is_published: form.is_published }
     const { data, error } = editing
       ? await supabase.from('golden_live_sessions').update(row).eq('id', editing).select('id').single()
       : await supabase.from('golden_live_sessions').insert(row).select('id').single()
@@ -65,17 +66,17 @@ export default function AdminGoldenLive() {
 
   return (
     <>
-      <SectionToolbar title="حصص دورة الأقسام الذهبية" subtitle="المواعيد بتوقيت السعودية."
+      <SectionToolbar title="حصص دورة الأقسام الذهبية" subtitle="المواعيد بتوقيت السعودية. أضف رابط زوم من «تعديل الحصة» ليظهر للطلاب المسجلين."
         action={<Link to={GOLDEN_LIVE_PATH} className="row-action">صفحة التسجيل للطلاب</Link>} />
       <section className="admin-card p-5">
-        <form className="admin-form" onSubmit={save}>
+        <form ref={formRef} className="admin-form scroll-mt-28" onSubmit={save}>
           <h3>{editing ? 'تعديل الحصة' : 'إضافة حصة'}</h3>
           <label>عنوان الحصة<input required maxLength={160} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
           <div className="form-grid">
             <label>البداية<input required type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
-            <label>النهاية<input required type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
+            <label>النهاية (اختياري)<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
           </div>
-          <label>رابط انضمام الطلاب إلى زوم<input required type="url" dir="ltr" maxLength={2048} value={form.zoom_url} onChange={(e) => setForm({ ...form, zoom_url: e.target.value })} /></label>
+          <label>رابط انضمام الطلاب إلى زوم (يمكن إضافته لاحقًا)<input type="url" dir="ltr" maxLength={2048} value={form.zoom_url} onChange={(e) => setForm({ ...form, zoom_url: e.target.value })} /></label>
           <label><input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} /> إظهار الحصة للطلاب المسجلين</label>
           <div className="form-row">
             <button className="primary-admin" type="submit" disabled={saving}>{saving ? 'جاري الحفظ…' : 'حفظ الحصة'}</button>
@@ -95,13 +96,14 @@ export default function AdminGoldenLive() {
                   <tr key={session.id}>
                     <td>{session.title}</td>
                     <td>{formatGoldenSessionTime(session.starts_at)}</td>
-                    <td>{session.is_published ? 'منشورة' : 'مسودة'}</td>
+                    <td>{session.is_published ? (session.zoom_url ? 'منشورة' : 'منشورة · بانتظار رابط زوم') : 'مسودة'}</td>
                     <td><button type="button" className="row-action" disabled={saving} onClick={() => {
                       setEditing(session.id)
                       setForm({
                         title: session.title, zoom_url: session.zoom_url, is_published: session.is_published,
                         starts_at: toRiyadhInput(session.starts_at), ends_at: toRiyadhInput(session.ends_at),
                       })
+                      formRef.current?.scrollIntoView({ block: 'start' })
                     }}>تعديل الحصة</button></td>
                   </tr>
                 ))}

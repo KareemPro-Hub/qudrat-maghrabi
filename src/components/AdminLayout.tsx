@@ -17,6 +17,7 @@ const navDefs: {
 }[] = [
   { to: '/admin', exact: true, label: 'نظرة عامة', icon: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></> },
   { to: '/admin/courses', label: 'الكورسات', icon: <path d="M4 5.5c3.1-.8 5.8-.1 8 1.7v12c-2.2-1.8-4.9-2.5-8-1.7v-12Zm16 0c-3.1-.8-5.8-.1-8 1.7v12c2.2-1.8 4.9-2.5 8-1.7v-12Z" /> },
+  { to: GOLDEN_LIVE_ADMIN_PATH, label: 'حصص الأقسام الذهبية', adminOnly: true, icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2" /></> },
   { to: '/admin/files', label: 'الملفات', contentStaffOnly: true, icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4" /> },
   { to: '/admin/quizzes', label: 'الاختبارات', icon: <><path d="M8 4h8M9 3v3h6V3M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 5-5M8 17h7" /></> },
   { to: '/admin/students', label: 'الطلاب', icon: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.5-4 2.5-6 6-6s5.5 2 6 6M15 14c3.4-.4 5.5 1.4 6 5" /></> },
@@ -139,7 +140,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <nav className="admin-nav" aria-label="التنقل داخل لوحة الإدارة">
           {visibleNavDefs.map((item) => {
             const navPath = location.pathname === GOLDEN_SECTIONS_ADMIN_PATH && !isQuizManager ? '/admin/courses' : location.pathname
-            const active = isNavActive(navPath, item.to, item.exact)
+            const active = navPath === GOLDEN_LIVE_ADMIN_PATH
+              ? item.to === GOLDEN_LIVE_ADMIN_PATH
+              : isNavActive(navPath, item.to, item.exact)
             return (
               <Link key={item.to} to={item.to} className={`admin-nav-item${active ? ' active' : ''}`}>
                 <span className="nav-glyph"><svg viewBox="0 0 24 24">{item.icon}</svg></span>
