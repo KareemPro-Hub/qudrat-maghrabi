@@ -1,3 +1,4 @@
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -27,6 +28,7 @@ class QudratMaghrabiApp extends StatefulWidget {
     required this.studentLearningRepository,
     required this.studentQuizRepository,
     this.goldenLiveRepository,
+    this.examPlanRepository,
     this.subscriptionRepository = const UnavailableSubscriptionRepository(),
     this.notificationRepository = const EmptyNotificationRepository(),
     this.biometricLock,
@@ -40,6 +42,7 @@ class QudratMaghrabiApp extends StatefulWidget {
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final ExamPlanRepository? examPlanRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
@@ -119,6 +122,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
                 studentLearningRepository: widget.studentLearningRepository,
                 studentQuizRepository: widget.studentQuizRepository,
                 goldenLiveRepository: widget.goldenLiveRepository,
+                examPlanRepository: widget.examPlanRepository,
                 subscriptionRepository: widget.subscriptionRepository,
                 notificationRepository: widget.notificationRepository,
                 biometricLock: widget.biometricLock,

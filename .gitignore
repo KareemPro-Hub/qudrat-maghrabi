@@ -66,3 +66,5 @@ analyze.txt
 
 # سجلات أوامر الترمنال (يقرأها Claude)
 _logs/
+
+/android/app/google-services.json

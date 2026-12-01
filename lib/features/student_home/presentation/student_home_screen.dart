@@ -1,3 +1,5 @@
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan_screen.dart';
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'dart:async';
 import 'dart:ui';
 
@@ -38,6 +40,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onProfileUpdated,
     required this.onAccountDeleted,
     required this.onSignOut,
+    this.examPlanRepository,
     this.whatsNewService = const WhatsNewService(),
     this.pushNotificationService,
     super.key,
@@ -48,6 +51,7 @@ class StudentHomeScreen extends StatefulWidget {
   final StudentLearningRepository learningRepository;
   final StudentQuizRepository quizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final ExamPlanRepository? examPlanRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final AccountRepository accountRepository;
@@ -247,6 +251,25 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   onNotificationTap: _openNotifications,
                 ),
                 const SizedBox(height: 24),
+                if (widget.examPlanRepository case final planRepository?) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => ExamPlanScreen(
+                          repository: planRepository,
+                          studentId: widget.profile.id,
+                          learning: widget.learningRepository,
+                          quizzes: widget.quizRepository,
+                          watermark: _watermarkLabel,
+                          onSubscribe: _showSubscriptions,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: const Text('خطة اختبارك'),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (snapshot.shouldRemindPayment &&
                     !_paymentReminderDismissed) ...[
                   _PaymentReminderBanner(

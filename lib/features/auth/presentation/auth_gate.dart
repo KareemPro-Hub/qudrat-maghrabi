@@ -1,3 +1,4 @@
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,7 @@ class AuthGate extends StatefulWidget {
     required this.studentLearningRepository,
     required this.studentQuizRepository,
     required this.goldenLiveRepository,
+    this.examPlanRepository,
     required this.subscriptionRepository,
     required this.notificationRepository,
     this.biometricLock,
@@ -41,6 +43,7 @@ class AuthGate extends StatefulWidget {
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final ExamPlanRepository? examPlanRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
@@ -232,6 +235,7 @@ class _AuthGateState extends State<AuthGate> {
         learningRepository: widget.studentLearningRepository,
         quizRepository: widget.studentQuizRepository,
         goldenLiveRepository: widget.goldenLiveRepository,
+        examPlanRepository: widget.examPlanRepository,
         subscriptionRepository: widget.subscriptionRepository,
         notificationRepository: widget.notificationRepository,
         pushNotificationService: _pushNotifications,

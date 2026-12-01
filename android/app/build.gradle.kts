@@ -6,7 +6,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-if (file("google-services.json").exists()) {
+val firebaseConfig = file("google-services.json")
+if (firebaseConfig.isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -73,4 +74,13 @@ flutter {
 
 dependencies {
     implementation("com.google.firebase:firebase-messaging:24.1.1")
+}
+
+// Fail before packaging if a student release would silently lack push notifications.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        require(firebaseConfig.isFile) {
+            "Add android/app/google-services.json for com.qudratmaghrabi.app before building a release."
+        }
+    }
 }

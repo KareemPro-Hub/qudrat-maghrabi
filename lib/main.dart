@@ -1,3 +1,4 @@
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ Future<void> _startApp() async {
         studentLearningRepository: SupabaseStudentLearningRepository(client),
         studentQuizRepository: SupabaseStudentQuizRepository(client),
         goldenLiveRepository: SupabaseGoldenLiveRepository(client),
+        examPlanRepository: SupabaseExamPlanRepository(client),
         subscriptionRepository: InAppPurchaseSubscriptionRepository(client),
         notificationRepository: SupabaseNotificationRepository(client),
       ),

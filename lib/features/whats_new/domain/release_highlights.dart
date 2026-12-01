@@ -20,6 +20,14 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.11': [
+      ReleaseHighlight(
+        icon: Icons.calendar_month_rounded,
+        title: 'خطة اختبارك',
+        description:
+            'حدّد موعد اختبارك وتابع مهامك اليومية من الموقع والتطبيق بنفس الحساب.',
+      ),
+    ],
     '1.1.10': [
       ReleaseHighlight(
         icon: Icons.videocam_rounded,
