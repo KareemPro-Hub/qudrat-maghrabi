@@ -12,6 +12,34 @@ class WhatsNewService {
   const WhatsNewService({this.currentVersion = AppMetadata.versionName});
 
   static const String prefKey = 'whats_new_seen_version';
+  static const _examIntroKey = 'exam_plan_intro_seen_version';
+  static const _examPlanRelease = '1.1.11';
+
+  bool get isExamPlanRelease => currentVersion == _examPlanRelease;
+
+  Future<bool> shouldShowExamPlanIntro() async {
+    if (!isExamPlanRelease) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 2),
+      );
+      return prefs.getString(_examIntroKey) != currentVersion;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> markExamPlanIntroSeen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 2),
+      );
+      await prefs.setString(_examIntroKey, currentVersion);
+      await prefs.setString(prefKey, currentVersion);
+    } catch (_) {
+      // A storage failure should never block opening the plan.
+    }
+  }
 
   static Future<void>? _launchBaseline;
 

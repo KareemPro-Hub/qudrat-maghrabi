@@ -41,6 +41,8 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onAccountDeleted,
     required this.onSignOut,
     this.examPlanRepository,
+    this.openExamPlanOnStart = false,
+    this.onExamPlanOpened,
     this.whatsNewService = const WhatsNewService(),
     this.pushNotificationService,
     super.key,
@@ -52,6 +54,8 @@ class StudentHomeScreen extends StatefulWidget {
   final StudentQuizRepository quizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
   final ExamPlanRepository? examPlanRepository;
+  final bool openExamPlanOnStart;
+  final VoidCallback? onExamPlanOpened;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final AccountRepository accountRepository;
@@ -78,7 +82,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     super.initState();
     _snapshotFuture = _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showWhatsNewIfNeeded();
+      if (!mounted) return;
+      if (widget.openExamPlanOnStart) {
+        widget.onExamPlanOpened?.call();
+        unawaited(_openExamPlan());
+      } else if (widget.examPlanRepository == null ||
+          !widget.whatsNewService.isExamPlanRelease) {
+        unawaited(_showWhatsNewIfNeeded());
+      }
       unawaited(_syncPushNotifications());
     });
   }
@@ -90,6 +101,23 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         if (!mounted) return;
         unawaited(_openNotifications());
       },
+    );
+  }
+
+  Future<void> _openExamPlan() async {
+    final planRepository = widget.examPlanRepository;
+    if (planRepository == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ExamPlanScreen(
+          repository: planRepository,
+          studentId: widget.profile.id,
+          learning: widget.learningRepository,
+          quizzes: widget.quizRepository,
+          watermark: _watermarkLabel,
+          onSubscribe: _showSubscriptions,
+        ),
+      ),
     );
   }
 
@@ -251,20 +279,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   onNotificationTap: _openNotifications,
                 ),
                 const SizedBox(height: 24),
-                if (widget.examPlanRepository case final planRepository?) ...[
+                if (widget.examPlanRepository != null) ...[
                   OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => ExamPlanScreen(
-                          repository: planRepository,
-                          studentId: widget.profile.id,
-                          learning: widget.learningRepository,
-                          quizzes: widget.quizRepository,
-                          watermark: _watermarkLabel,
-                          onSubscribe: _showSubscriptions,
-                        ),
-                      ),
-                    ),
+                    onPressed: _openExamPlan,
                     icon: const Icon(Icons.calendar_month_outlined),
                     label: const Text('خطة اختبارك'),
                   ),

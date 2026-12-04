@@ -14,6 +14,7 @@ import 'package:qudrat_maghrabi_app/features/auth/domain/account_role.dart';
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_failure.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/supabase_student_home_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes/fake_account_repository.dart';
 import 'fakes/fake_auth_repository.dart';
@@ -32,9 +33,10 @@ QudratMaghrabiApp _createApp(FakeAuthRepository repository) {
 }
 
 void main() {
-  testWidgets('create account submits student data and explains confirmation', (
+  testWidgets('creating a student account opens the app in one step', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     final repository = FakeAuthRepository();
     await tester.pumpWidget(_createApp(repository));
     await tester.pumpAndSettle();
@@ -78,19 +80,17 @@ void main() {
     final submit = find.byKey(const Key('register-submit-button'));
     await tester.ensureVisible(submit);
     await tester.tap(submit);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
 
     expect(repository.signUpCalls, 1);
     expect(repository.lastSignUpName, 'محمد أحمد');
     expect(repository.lastSignUpEmail, 'student@example.com');
     expect(repository.lastSignUpPhone, '0500000000');
     expect(find.text('ولي أمر'), findsNothing);
-    expect(find.text('تم إنشاء الحساب'), findsOneWidget);
-    expect(
-      find.textContaining('أرسلنا رسالة تأكيد إلى student@example.com'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('email-input')), findsNothing);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(repository.signInCalls, 0);
+    expect(repository.signOutCalls, 0);
   });
 
   testWidgets(

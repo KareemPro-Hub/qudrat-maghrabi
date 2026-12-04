@@ -13,7 +13,7 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  Future<void> signUp({
+  Future<AuthProfile> signUp({
     required String fullName,
     required String email,
     required String phone,

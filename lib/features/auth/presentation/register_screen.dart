@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/features/auth/data/auth_repository.dart';
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_failure.dart';
+import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/auth_flow_scaffold.dart';
 import 'package:qudrat_maghrabi_app/shared/widgets/qm_gradient_button.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -52,6 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_agreeToTerms) {
@@ -64,40 +66,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _submitting = true);
     try {
-      await widget.authRepository.signUp(
+      final profile = await widget.authRepository.signUp(
         fullName: _nameController.text,
         email: _emailController.text,
         phone: _phoneController.text,
         password: _passwordController.text,
       );
-      TextInput.finishAutofillContext();
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
-            Icons.mark_email_read_rounded,
-            color: QmColors.success,
-            size: 42,
-          ),
-          title: const Text('تم إنشاء الحساب'),
-          content: Text(
-            'أرسلنا رسالة تأكيد إلى ${_emailController.text.trim()}. '
-            'افتحها لتفعيل حسابك ثم سجّل الدخول.',
-            textAlign: TextAlign.center,
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            FilledButton(
-              key: const Key('registration-success-button'),
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('العودة لتسجيل الدخول'),
-            ),
-          ],
-        ),
-      );
-      if (mounted) Navigator.pop(context);
+      TextInput.finishAutofillContext(shouldSave: true);
+      Navigator.pop<AuthProfile>(context, profile);
     } on AuthFailure catch (failure) {
       if (mounted) _showMessage(failure.message, isError: true);
     } catch (_) {
@@ -125,6 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AutofillGroup(
+      onDisposeAction: AutofillContextAction.cancel,
       child: AuthFlowScaffold(
         title: 'أنشئ حساب الطالب',
         subtitle: 'ابدأ رحلتك نحو التفوق مع قدرات المغربي.',
@@ -159,7 +137,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username],
                 decoration: const InputDecoration(
                   labelText: 'البريد الإلكتروني',
                   hintText: 'name@example.com',

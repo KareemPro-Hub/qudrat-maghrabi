@@ -168,7 +168,7 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp({
+  Future<AuthProfile> signUp({
     required String fullName,
     required String email,
     required String phone,
@@ -178,7 +178,6 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await _client.auth.signUp(
         email: email.trim().toLowerCase(),
         password: password,
-        emailRedirectTo: 'https://www.qudratmaghrabi.com/login',
         data: {
           'full_name': fullName.trim(),
           'phone': _normalizePhone(phone),
@@ -205,11 +204,22 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
 
-      // Confirmation is required in production. Do not leave an accidental
-      // session active if that setting is temporarily disabled.
-      if (response.session != null) {
-        await _safeSignOut();
+      if (response.session == null) {
+        throw const AuthFailure(
+          code: 'signup_session_unavailable',
+          message:
+              'تعذّر فتح الحساب تلقائيًا. جرّب تسجيل الدخول أو تواصل مع الدعم.',
+        );
       }
+      final profile = await restoreSession();
+      if (profile == null) {
+        throw const AuthFailure(
+          code: 'signup_profile_unavailable',
+          message:
+              'تم إنشاء الحساب. تعذّر تحميل بياناته الآن، جرّب تسجيل الدخول مجددًا.',
+        );
+      }
+      return profile;
     } on AuthFailure {
       rethrow;
     } on AuthException catch (error) {
@@ -344,7 +354,7 @@ class SupabaseAuthRepository implements AuthRepository {
       case 'invalid_credentials':
         return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
       case 'email_not_confirmed':
-        return 'فعّل بريدك الإلكتروني أولًا ثم حاول تسجيل الدخول';
+        return 'تعذّر فتح الحساب. تواصل مع دعم المنصة';
       case 'phone_not_confirmed':
         return 'رقم الجوال غير مؤكّد بعد';
       case 'user_banned':

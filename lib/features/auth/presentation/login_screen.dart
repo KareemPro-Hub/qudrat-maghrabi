@@ -84,6 +84,17 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _register() async {
+    final profile = await Navigator.of(context).push<AuthProfile>(
+      MaterialPageRoute<AuthProfile>(
+        builder: (_) => RegisterScreen(authRepository: widget.authRepository),
+      ),
+    );
+    if (profile == null || !mounted) return;
+    await _rememberMeService.setEnabled(true);
+    if (mounted) widget.onSignedIn(profile);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AutofillGroup(
@@ -256,15 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 12),
                               TextButton(
                                 key: const Key('create-account-button'),
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => RegisterScreen(
-                                        authRepository: widget.authRepository,
-                                      ),
-                                    ),
-                                  );
-                                },
+                                onPressed: _register,
                                 child: Text.rich(
                                   TextSpan(
                                     text: 'ليس لديك حساب ؟ ',

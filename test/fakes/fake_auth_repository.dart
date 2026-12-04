@@ -81,7 +81,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp({
+  Future<AuthProfile> signUp({
     required String fullName,
     required String email,
     required String phone,
@@ -93,6 +93,7 @@ class FakeAuthRepository implements AuthRepository {
     lastSignUpPhone = phone;
     final failure = signUpFailure;
     if (failure != null) throw failure;
+    return signInProfile;
   }
 
   @override

@@ -1,4 +1,6 @@
 import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
+import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan_intro_screen.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/data/whats_new_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -58,6 +60,12 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   AuthProfile? _profile;
   bool _restoringSession = true;
   bool _sessionNeedsRetry = false;
+  bool _showExamPlanIntro = false;
+  bool _openExamPlanAfterLogin = false;
+  static const _whatsNew = WhatsNewService();
+  late final _introAvailability = widget.examPlanRepository == null
+      ? Future.value(false)
+      : _whatsNew.shouldShowExamPlanIntro();
   bool _passwordRecoveryPending = false;
   // قفل البصمة بيتفعّل عند فتح التطبيق على جلسة محفوظة فقط، مش بعد تسجيل
   // دخول جديد لأن الطالب يكون أكّد هويته بكلمة المرور لسه.
@@ -91,7 +99,22 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             _profile = null;
           });
         });
+    unawaited(_prepareExamPlanIntro());
     unawaited(_restoreSession());
+  }
+
+  Future<void> _prepareExamPlanIntro() async {
+    final show = await _introAvailability;
+    if (mounted && show) setState(() => _showExamPlanIntro = true);
+  }
+
+  void _finishExamPlanIntro({required bool start}) {
+    if (!_showExamPlanIntro) return;
+    setState(() {
+      _showExamPlanIntro = false;
+      _openExamPlanAfterLogin = start;
+    });
+    unawaited(_whatsNew.markExamPlanIntroSeen());
   }
 
   @override
@@ -240,6 +263,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     }
 
     final profile = _profile;
+    if (_showExamPlanIntro &&
+        (profile == null || profile.role == AccountRole.student)) {
+      return ExamPlanIntroScreen(
+        onStart: () => _finishExamPlanIntro(start: true),
+        onDismiss: () => _finishExamPlanIntro(start: false),
+      );
+    }
     if (profile == null) {
       return LoginScreen(
         authRepository: widget.authRepository,
@@ -258,6 +288,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         quizRepository: widget.studentQuizRepository,
         goldenLiveRepository: widget.goldenLiveRepository,
         examPlanRepository: widget.examPlanRepository,
+        openExamPlanOnStart: _openExamPlanAfterLogin,
+        onExamPlanOpened: () => _openExamPlanAfterLogin = false,
         subscriptionRepository: widget.subscriptionRepository,
         notificationRepository: widget.notificationRepository,
         pushNotificationService: _pushNotifications,
