@@ -139,11 +139,7 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
 
-      await _client.rpc(
-        'set_my_active_portal',
-        params: {'p_portal': AccountRole.student.databaseValue},
-      );
-      return await _fetchProfile(user.id);
+      return currentProfile;
     } on AuthFailure {
       rethrow;
     } on AuthException catch (error) {

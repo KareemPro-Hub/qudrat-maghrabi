@@ -414,12 +414,7 @@ void main() {
             );
           }
           if (request.url.path.contains('set_my_active_portal')) {
-            return http.Response(
-              jsonEncode(null),
-              200,
-              headers: {'content-type': 'application/json; charset=utf-8'},
-              request: request,
-            );
+            fail('Signing in as a student must not write to their profile');
           }
           if (request.url.path.contains('/auth/v1/logout')) {
             return http.Response('', 204, request: request);
