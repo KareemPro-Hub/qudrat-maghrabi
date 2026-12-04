@@ -1,3 +1,27 @@
+## آخر تنفيذ — إرسال آيفون `1.1.11 (23)` لمراجعة أبل (`WAITING_FOR_REVIEW`) ✅، 2026-12-04
+- **المصدر (`flutter-app`, commit `f5eabf5`):** يشمل «خطة اختبارك» مع مزامنة الموقع والتطبيق، فتح حساب الطالب فور التسجيل، دعم Apple Password AutoFill (`webcredentials:www.qudratmaghrabi.com`) والحفاظ على الجلسة بعد التحديث، وإزالة الكتابة الزائدة عند الدخول (`dart analyze` 0، 95 اختبار Flutter + 13 اختبار Python ناجحة).
+- **تفعيل Associated Domains وبناء Xcode Cloud #23:** فشل بناءا 20 و21 في التصدير لعدم تفعيل خاصية **Associated Domains** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer. تم تفعيلها، واكتمل بناء Xcode Cloud رقم **23** (`bef20363-d449-493f-ad0b-3fcacce21996`, build ID `c35fdbf2-6717-4bc7-92a0-e928b230fd04`, `VALID`).
+- **التقديم الرسمي لمراجعة أبل ✅:** أُنشئ الإصدار **`1.1.11`** (`0210b52f-a2b5-4336-a37c-0cf9e0dd19b7`) بـ«ما الجديد» بالعربية (`c503c969-559f-46ec-b29e-c9bda9a49c0b`)، ورُبط بالبناء 23، وقُدّم للمراجعة (`e0a9a06f-cf77-4198-9e6b-eb299a1773ee`, `2026-12-04T20:56:02Z`) بحالة **`WAITING_FOR_REVIEW`** مع **`AFTER_APPROVAL`** (نشر تلقائي فور الموافقة).
+
+---
+
+## آخر تنفيذ — إصدار التطبيق `1.1.9` + الإشعارات الخارجية + «الأقسام الذهبية» (منشور حي بالكامل ✅)، 2026-11-30
+- **آيفون `1.1.9 (15)` (`flutter-app`, commit `fc748eb`) — منشور رسميًا على App Store ✅:**
+  - تغيير تبويب «التدريب» وعنوان «التدريب والاختبارات» و«بنوك الأسئلة والاختبارات» في كل الشاشات إلى **«الأقسام الذهبية»** والبدء بالقسم الأول مباشرة (إخفاء واجبات دروس التأسيس من شاشة الأقسام الذهبية).
+  - إضافة الإشعارات الفورية الخارجية على شاشة القفل (iOS APNs بدون حزم SwiftPM إضافية عبر `AppDelegate.swift` + `Runner.entitlements` + `Info.plist` + `PushNotificationService`؛ وAndroid FCM جاهز عبر `MainActivity.kt` + `QudratFirebaseMessagingService.kt`) + شاشة «الجديد في التحديث 1.1.9».
+  - تفعيل خاصية **Push Notifications** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer.
+  - نجحت الفحوصات (`dart analyze` 0، `flutter test` 84/84، `test_verify_release_config.py` 13/13، `swiftc -typecheck` 0، Android `compileReleaseKotlin` OK)، وبناء Xcode Cloud #15 (`3120e108-bd97-45d1-be09-356dd674215e`) أُرفق بالإصدار `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`, submission `69273d51-8e4f-447c-bbe9-8d5e3477fe12`) وتمت موافقة أبل ونشره رسميًا على App Store ✅.
+- **أندرويد `1.1.9 (21)` — منشور حي على الموقع ✅:**
+  - APK موقّع بشهادة `CN=Qudrat Maghrabi` (`MD5 3e3fb114d8380ffcfb268bd2513580b3`, `65.7 MB`) + `android-version.json` (`1.1.9 / 21`) في commit **`9ac0698`** على `origin/main` ومتحققان حيًّا على `www.qudratmaghrabi.com`.
+- **المنصة وقاعدة البيانات والإشعارات الخارجية (`main`, commits `b3b41cf` + `9ac0698` + `3d1f93b`) — حية ✅:**
+  - طُبّقت هجرة `Platform/supabase/migrations/20261128203000_device_push_tokens.sql` حيًّا في Supabase (`device_push_tokens` + دوال `register_my_push_token` و`unregister_my_push_token`).
+  - أُنشئت خدمة الإرسال `server/push-delivery.ts` + `api/send-push.ts` (APNs HTTP/2 + FCM HTTP v1، مع 24 اختبارًا ناجحًا في `node --test`) ورُبطت في `AdminNotifications.tsx` (مفعّل افتراضيًا) و`AdminQuizzes.tsx` و`AdminLessons.tsx`.
+  - أُضيف `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` مشفّرين في Vercel Production (`prj_Zxmedj3xdqEK6tkNKGazgZPoeJk6`) وتم النشر الحي (`dpl_DmQPb1AGURvu4hJ3Ah1QHQtH6TvF` — READY ✅).
+  - عُدّل اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية» ✅.
+  - إشعارات أندرويد الخارجية (FCM) جاهزة برمجيًا واختيارية لاحقًا عند وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel وإعادة بناء APK.
+
+---
+
 ## آخر تنفيذ — إصلاح «الأقسام الذهبية» وإضافة قسم «الملفات» بالموقع (لوحة الطالب + الأدمن)، 2026-11-27
 - **سبب الخلل الذي أبلغ عنه أ. علي:** تبويب الاختبارات في `Dashboard.tsx` كان يجلب اختبارات كل الكورسات معًا ويعرض اختبارًا واحدًا فقط (`upcomingQuiz`)، فظهرت اختبارات «دورة تأسيس 2027» بدل قائمة اختبارات القسم.
 - **التعديلات المنفذة (commit `7def1f0` على `main`):**

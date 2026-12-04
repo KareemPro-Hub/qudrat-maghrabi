@@ -1,17 +1,23 @@
-## حالة تحديث التطبيق 1.1.9 + الإشعارات الخارجية — 2026-11-28
+## حالة إصدار التطبيق 1.1.11 (23) — آيفون قيد مراجعة أبل ✅ (2026-12-04)
 
-- **المنصة وقاعدة البيانات (`main`, `b3b41cf` + `9ac0698`) — حية ✅:**
-  - طُبّقت هجرة `20261128203000_device_push_tokens.sql` حيًّا في Supabase (`device_push_tokens` + `register_my_push_token` + `unregister_my_push_token` متحققة ✅).
-  - واجهة `/api/send-push` حية (HTTP 200) + ربط مركز الإشعارات (`AdminNotifications.tsx`) والاختبارات (`AdminQuizzes.tsx`) والدروس (`AdminLessons.tsx`) + 24 اختبارًا ناجحًا (`node --test`).
-  - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية» ✅.
+- **آيفون `1.1.11 (23)` (`flutter-app`, `f5eabf5`) — `WAITING_FOR_REVIEW` مع `AFTER_APPROVAL` ✅:**
+  - تم تفعيل **Associated Domains** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer.
+  - نجح بناء Xcode Cloud #23 (`bef20363-d449-493f-ad0b-3fcacce21996`, build ID `c35fdbf2-6717-4bc7-92a0-e928b230fd04`, `VALID`) وأُرفق بالإصدار `1.1.11` (`0210b52f-a2b5-4336-a37c-0cf9e0dd19b7`) مع «ما الجديد» بالعربية (`c503c969-559f-46ec-b29e-c9bda9a49c0b`) وأُرسل لمراجعة أبل (`e0a9a06f-cf77-4198-9e6b-eb299a1773ee`).
+  - المتبقي لآيفون: انتظار موافقة أبل التلقائية، ثم تجربة ترقية الجهاز وApple Password AutoFill على آيفون فعلي.
+- **أندرويد `1.1.11 (23)`:** لم يُبنَ بعد لأن كود `d91120c` يشترط وجود `App/android/app/google-services.json` عند بناء إصدار الإنتاج (المنشور حاليًا على الموقع `1.1.10 (22)`).
+
+## حالة إصدار التطبيق 1.1.9 + الإشعارات الخارجية — منشور حي بالكامل ✅ (2026-11-30)
+
+- **آيفون `1.1.9 (15)` (`flutter-app`, `fc748eb`) — منشور رسميًا على App Store ✅:**
+  - تمت موافقة أبل ونُشر الإصدار `1.1.9 (15)` (`version 5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`, build `3120e108-bd97-45d1-be09-356dd674215e`, submission `69273d51-8e4f-447c-bbe9-8d5e3477fe12`) مع تفعيل Push Notifications على `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`).
+  - الفحوصات الناجحة: `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، و`swiftc -typecheck` (0).
 - **أندرويد `1.1.9 (21)` — منشور حي على الموقع ✅:**
-  - `qudrat-maghrabi.apk` (`MD5 3e3fb114d8380ffcfb268bd2513580b3`, موقّع `CN=Qudrat Maghrabi`) + `android-version.json` (`1.1.9 / 21`) منشوران ومتحققان حيًّا على `www.qudratmaghrabi.com`.
-- **آيفون `1.1.9 (15)` (`flutter-app`, `fc748eb`) — أُرسل لمراجعة أبل ✅:**
-  - `dart analyze` (0)، `flutter test` (84/84)، `test_verify_release_config.py` (13/13)، و`swiftc -typecheck` (0).
-  - تم تفعيل **Push Notifications** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer.
-  - نجح بناء Xcode Cloud #15 (`3120e108-bd97-45d1-be09-356dd674215e`) وأُرفق بنسخة `1.1.9` (`5b6d25af-e0ed-4cac-b6a6-565a4dd07d28`) مع «ما الجديد» بالعربية (`f9946078-0ab5-44a8-960d-2d3feba1b895`)، وأُرسل للمراجعة (`69273d51-8e4f-447c-bbe9-8d5e3477fe12`) بحالة **`WAITING_FOR_REVIEW`** مع **`AFTER_APPROVAL`** ✅.
-- **إشعارات الآيفون الخارجية (APNs) — مفعّلة بالكامل في Vercel Production ✅:**
-  - أُضيف `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` (مشفّرين) في مشروع Vercel `qudrat-maghrabi` وتمت إعادة النشر والتحقق الحي.
+  - `qudrat-maghrabi.apk` (`MD5 3e3fb114d8380ffcfb268bd2513580b3`, موقّع `CN=Qudrat Maghrabi`) + `android-version.json` (`1.1.9 / 21`) منشوران ومتحققان حيًّا على `www.qudratmaghrabi.com` (`9ac0698`).
+- **المنصة وقاعدة البيانات وإشعارات الآيفون (`main`, `b3b41cf` + `9ac0698` + `3d1f93b`) — حية ✅:**
+  - طُبّقت هجرة `20261128203000_device_push_tokens.sql` حيًّا في Supabase (`device_push_tokens` + `register_my_push_token` + `unregister_my_push_token` متحققة ✅).
+  - واجهة `/api/send-push` حية + ربط `AdminNotifications.tsx` و`AdminQuizzes.tsx` و`AdminLessons.tsx` + 24 اختبارًا ناجحًا (`node --test`).
+  - أُضيف `APPLE_APNS_KEY_ID` و`APPLE_APNS_PRIVATE_KEY` (مشفّرين) في Vercel Production وتم النشر الحي (`dpl_DmQPb1AGURvu4hJ3Ah1QHQtH6TvF` — READY).
+  - تغيير اسم الكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e` حيًّا في Supabase إلى «الأقسام الذهبية» ✅.
 - **إشعارات أندرويد الخارجية (FCM) — اختيارية لاحقًا:**
   - عند الرغبة بتفعيلها لأندرويد: وضع `google-services.json` في `App/android/app/` وإضافة `FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel ثم إعادة بناء APK.
 
