@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { SectionToolbar, Spinner } from '../../components/admin/lightKit'
 import { supabase } from '../../lib/supabase'
-import { GOLDEN_LIVE_PATH, formatGoldenSessionTime, isZoomJoinUrl, type GoldenLiveSession } from '../../lib/goldenSections'
+import AdminGoldenLiveRegistrations from './AdminGoldenLiveRegistrations'
+import { GOLDEN_LIVE_PATH, GOLDEN_LIVE_REGISTRATIONS_ADMIN_PATH, formatGoldenSessionTime, isZoomJoinUrl, type GoldenLiveSession } from '../../lib/goldenSections'
 
 const emptyForm = { title: '', starts_at: '', ends_at: '', zoom_url: '', is_published: false }
 
@@ -13,6 +14,13 @@ function toRiyadhInput(value: string | null) {
 }
 
 export default function AdminGoldenLive() {
+  const [searchParams] = useSearchParams()
+  return searchParams.get('view') === 'registrations'
+    ? <AdminGoldenLiveRegistrations />
+    : <AdminGoldenLiveSchedule />
+}
+
+function AdminGoldenLiveSchedule() {
   const formRef = useRef<HTMLFormElement>(null)
   const [sessions, setSessions] = useState<GoldenLiveSession[]>([])
   const [form, setForm] = useState(emptyForm)
@@ -70,7 +78,10 @@ export default function AdminGoldenLive() {
   return (
     <>
       <SectionToolbar title="حصص دورة الأقسام الذهبية" subtitle="المواعيد بتوقيت السعودية. أضف رابط زوم من «تعديل الحصة» ليظهر للطلاب المسجلين."
-        action={<Link to={GOLDEN_LIVE_PATH} className="row-action">صفحة التسجيل للطلاب</Link>} />
+        action={<div className="golden-live-admin-actions">
+          <Link to={GOLDEN_LIVE_REGISTRATIONS_ADMIN_PATH} className="row-action">الطلاب المسجّلون</Link>
+          <Link to={GOLDEN_LIVE_PATH} className="row-action">صفحة التسجيل للطلاب</Link>
+        </div>} />
       {awaitingLinks > 0 && (
         <div className="admin-card p-4" role="status">
           <strong>{awaitingLinks} من الحصص القادمة تحتاج رابط زوم.</strong>

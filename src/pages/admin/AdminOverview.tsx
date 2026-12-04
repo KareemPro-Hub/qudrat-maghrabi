@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Wallet, Users, BookOpen, PlayCircle } from 'lucide-react'
+import { Wallet, Users, BookOpen, PlayCircle, GraduationCap } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { avatarClass, initials } from '../../components/admin/lightKit'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
+import { GOLDEN_LIVE_REGISTRATIONS_ADMIN_PATH } from '../../lib/goldenSections'
 
 type MonthPoint = { label: string; short: string; value: number }
 type CourseProgressRow = { title: string; students: number; pct: number; colorClass: string }
@@ -48,6 +49,8 @@ function niceMaxAndStep(max: number, ticks = 4) {
 
 export default function AdminOverview() {
   const { profile } = useAuth()
+  const canSeeGoldenCount = profile?.role === 'admin'
+  const [goldenCount, setGoldenCount] = useState<number | null>()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({ students: 0, courses: 0, lessons: 0, quizzes: 0, revenueMonth: 0, revenueMonthGrowth: 0 })
   const [months, setMonths] = useState<MonthPoint[]>([])
@@ -60,6 +63,16 @@ export default function AdminOverview() {
   const [subscribers, setSubscribers] = useState({ total: 0, web: 0, apple: 0, google: 0 })
   const [expiring, setExpiring] = useState<{ name: string; course: string; days: number }[]>([])
   const [abandoned, setAbandoned] = useState<{ count: number; latest: string | null }>({ count: 0, latest: null })
+
+  useEffect(() => {
+    if (!canSeeGoldenCount) return
+    const controller = new AbortController()
+    void supabase.from('golden_live_registrations').select('student_id', { count: 'exact', head: true })
+      .abortSignal(controller.signal).then(({ count, error }) => {
+        if (!controller.signal.aborted) setGoldenCount(error ? null : count)
+      })
+    return () => controller.abort()
+  }, [canSeeGoldenCount])
 
   useEffect(() => {
     async function load() {
@@ -250,7 +263,7 @@ export default function AdminOverview() {
         </div>
       </div>
 
-      <div className="kpi-grid">
+      <div className={`kpi-grid${canSeeGoldenCount ? ' has-golden-registrations' : ''}`}>
         <article className="kpi-card purple">
           <span className="kpi-blob" />
           <div className="kpi-card-row">
@@ -297,6 +310,21 @@ export default function AdminOverview() {
             <span className="kpi-icon"><Wallet size={20} /></span>
           </div>
         </article>
+        {canSeeGoldenCount && (
+          <Link to={GOLDEN_LIVE_REGISTRATIONS_ADMIN_PATH} className="kpi-card gold golden-registration-kpi">
+            <span className="kpi-blob" />
+            <div className="kpi-card-row">
+              <div>
+                <div className="kpi-label">مسجّلو دورة الأقسام الذهبية</div>
+                <div className="kpi-value" aria-live="polite">
+                  {goldenCount === undefined ? '…' : goldenCount?.toLocaleString('en') ?? '—'}
+                </div>
+                <div className="kpi-sub">{goldenCount === null ? 'تعذّر تحميل العدد · عرض القائمة' : 'دورة زوم المجانية · عرض المسجّلين'}</div>
+              </div>
+              <span className="kpi-icon"><GraduationCap size={20} aria-hidden="true" /></span>
+            </div>
+          </Link>
+        )}
       </div>
 
       <div className="overview-grid">
