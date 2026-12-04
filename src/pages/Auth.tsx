@@ -387,14 +387,14 @@ export default function Auth() {
                     <div className="auth-field-login-label">البريد الإلكتروني</div>
                     <div className="auth-field-login">
                       <Mail size={19} strokeWidth={1.9} />
-                      <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="name@example.com" dir="ltr" />
+                      <input type="email" name="username" autoComplete="username" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="name@example.com" dir="ltr" />
                     </div>
                   </div>
                   <div>
                     <div className="auth-field-login-label">كلمة المرور</div>
                     <div className="auth-field-login">
                       <Lock size={19} strokeWidth={1.9} />
-                      <input type={showLoginPass ? 'text' : 'password'} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="أدخل كلمة المرور" dir="ltr" />
+                      <input name="password" autoComplete="current-password" type={showLoginPass ? 'text' : 'password'} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="أدخل كلمة المرور" dir="ltr" />
                       <button type="button" onClick={() => setShowLoginPass(!showLoginPass)}>
                         {showLoginPass ? <EyeOff size={19} strokeWidth={1.9} /> : <Eye size={19} strokeWidth={1.9} />}
                       </button>
