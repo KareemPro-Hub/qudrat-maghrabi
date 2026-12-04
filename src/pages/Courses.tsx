@@ -14,6 +14,7 @@ export default function Courses() {
       supabase
         .from('courses')
         .select('*')
+        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .order('order_index', { ascending: true }),
       supabase.from('course_public_stats').select('course_id, lessons_count, enrolled_count'),

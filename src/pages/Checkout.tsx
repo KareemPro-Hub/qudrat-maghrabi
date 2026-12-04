@@ -134,6 +134,7 @@ export default function Checkout() {
         .from('courses')
         .select('*')
         .eq('id', courseId)
+        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .maybeSingle()
 

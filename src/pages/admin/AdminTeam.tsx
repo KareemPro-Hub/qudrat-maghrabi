@@ -18,15 +18,16 @@ const coverClass = ['', 'c2', 'c3', 'c4']
 const avatarClass = ['m1', 'm2', 'm3', 'm4']
 
 const ADDABLE_ROLES: { value: string; label: string }[] = [
-  { value: 'teacher', label: 'معلم' },
+  { value: 'teacher', label: 'معلم الكمي' },
   { value: 'content_manager', label: 'مشرف محتوى' },
   { value: 'student_manager', label: 'مسؤول الطلاب' },
   { value: 'quiz_manager', label: 'مشرف الاختبارات' },
 ]
 const MANAGEABLE_ROLES = ADDABLE_ROLES
+const INVITABLE_ROLES = [...ADDABLE_ROLES, { value: 'verbal_teacher', label: 'مدرّس اللفظي' }]
 
 type Member = { id: string; full_name: string; email: string; role: string; avatar_url?: string; courses: number; students: number; questions: number }
-type InviteResult = { success?: boolean; existing?: boolean; invite_link?: string | null }
+type InviteResult = { success?: boolean; existing?: boolean; invite_link?: string | null; invitation_sent?: boolean }
 type ManageResult = { success?: boolean }
 type EmailResult = { success?: boolean; error?: string; code?: string }
 type InviteAttempt = { success: boolean; memberReady: boolean; existing?: boolean; message?: string }
@@ -41,7 +42,7 @@ async function functionErrorMessage(error: unknown, fallback: string) {
 }
 
 async function createAndSendInvitation(
-  member: Pick<Member, 'full_name' | 'email' | 'role'>,
+  member: Pick<Member, 'full_name' | 'email' | 'role'> & { phone?: string },
   accessToken: string,
 ): Promise<InviteAttempt> {
   const { data: result, error } = await supabase.functions.invoke<InviteResult>('invite-team-member', {
@@ -49,6 +50,7 @@ async function createAndSendInvitation(
       email: member.email.trim(),
       full_name: member.full_name.trim(),
       role: member.role,
+      phone: member.phone?.trim(),
     },
   })
 
@@ -60,6 +62,7 @@ async function createAndSendInvitation(
     }
   }
 
+  if (result?.success && result.invitation_sent) return { success: true, memberReady: true }
   const link = result?.invite_link?.trim()
   if (!result?.success || !link) {
     return {
@@ -81,7 +84,7 @@ async function createAndSendInvitation(
       data: {
         memberName: member.full_name.trim(),
         inviteLink: link,
-        roleLabel: ROLE_LABEL[member.role] || member.role,
+        roleLabel: INVITABLE_ROLES.find((role) => role.value === member.role)?.label || member.role,
       },
     }),
   })
@@ -105,7 +108,7 @@ export default function AdminTeam() {
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
-  const [form, setForm] = useState({ full_name: '', email: '', role: 'quiz_manager' })
+  const [form, setForm] = useState({ full_name: '', email: '', role: 'quiz_manager', phone: '' })
   const [saving, setSaving] = useState(false)
   const [editingMember, setEditingMember] = useState<Member | null>(null)
   const [deletingMember, setDeletingMember] = useState<Member | null>(null)
@@ -156,7 +159,7 @@ export default function AdminTeam() {
   }
 
   function openAdd() {
-    setForm({ full_name: '', email: '', role: 'quiz_manager' })
+    setForm({ full_name: '', email: '', role: 'quiz_manager', phone: '' })
     setShowAdd(true)
   }
 
@@ -250,6 +253,7 @@ export default function AdminTeam() {
         full_name: form.full_name,
         email: form.email,
         role: form.role,
+        phone: form.phone,
       }, session.access_token)
 
       if (!attempt.success) {
@@ -345,9 +349,15 @@ export default function AdminTeam() {
             <label>البريد الإلكتروني<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" dir="ltr" /></label>
             <label>الدور
               <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                {ADDABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                {INVITABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </label>
+            {form.role === 'verbal_teacher' && (
+              <label>رقم الجوال بالصيغة الدولية
+                <input type="tel" required dir="ltr" placeholder="+966…" value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </label>
+            )}
             <p className="adm-hint">بمجرد الإضافة، هيتبعت للعضو إيميل تلقائي يعيّن منه كلمة المرور ويدخل المنصة بالدور المحدد.</p>
             <div className="form-row">
               <button type="submit" className="primary-admin" disabled={saving}>{saving ? 'جاري الإضافة والإرسال...' : 'إضافة العضو وإرسال الدعوة'}</button>

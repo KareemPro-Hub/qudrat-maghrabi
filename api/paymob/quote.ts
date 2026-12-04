@@ -48,7 +48,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (hasPlan) {
       const { data: plan, error } = await supabase
         .from('store_subscription_plans')
-        .select('web_price_minor, web_currency')
+        .select('web_price_minor, web_currency, courses!inner(subject)')
+        .eq('courses.subject', 'quantitative')
         .eq('plan_code', planCode)
         .eq('is_active', true)
         .maybeSingle()
@@ -61,6 +62,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .from('courses')
         .select('price, currency')
         .eq('id', body!.courseId!)
+        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .maybeSingle()
 

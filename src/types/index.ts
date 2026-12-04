@@ -1,10 +1,13 @@
 export type UserRole = 'student' | 'parent' | 'teacher' | 'content_manager' | 'student_manager' | 'admin' | 'quiz_manager'
+export type CourseSubject = 'quantitative' | 'verbal'
 
 export interface Profile {
   id: string
   full_name: string
   email: string
   role: UserRole
+  staff_subject?: CourseSubject | null
+  is_active?: boolean
   avatar_url?: string
   phone?: string
   created_at: string
@@ -12,6 +15,7 @@ export interface Profile {
 
 export interface Course {
   id: string
+  subject?: CourseSubject
   title: string
   description: string
   thumbnail_url?: string

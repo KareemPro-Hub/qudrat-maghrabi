@@ -1,24 +1,37 @@
 import { useEffect, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
-import { SectionToolbar, StatusBadge, Spinner, EmptyState, avatarClass, initials } from '../../components/admin/lightKit'
+import { SectionToolbar, StatusBadge, Spinner, EmptyState, Modal, avatarClass, initials } from '../../components/admin/lightKit'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
+import { useAuth } from '../../hooks/useAuth'
 
 const statusVariant: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = { paid: 'success', pending: 'warning', failed: 'danger', refunded: 'neutral' }
 const statusLabels: Record<string, string> = { paid: 'مدفوع', pending: 'بانتظار الدفع', failed: 'فشل', refunded: 'مسترجع' }
 const packageClass = ['', 'featured', 'pro']
 
 export default function AdminEnrollments() {
+  const { profile } = useAuth()
+  const isVerbal = profile?.staff_subject === 'verbal'
   const [enrollments, setEnrollments] = useState<any[]>([])
   const [search, setSearch] = useState('')
   const [showIncomplete, setShowIncomplete] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const [storePrices, setStorePrices] = useState<Record<string, number>>({})
+  const [verbalCourses, setVerbalCourses] = useState<{ id: string; title: string }[]>([])
+  const [grantForm, setGrantForm] = useState<{ email: string; course: string; expiry: string } | null>(null)
+  const [granting, setGranting] = useState(false)
 
+  useEffect(() => { void loadEnrollments() }, [])
   useEffect(() => {
-    void (async () => {
+    if (!isVerbal) return
+    void supabase.from('courses').select('id, title').eq('subject', 'verbal').order('title')
+      .then(({ data }) => setVerbalCourses(data || []))
+  }, [isVerbal])
+
+  async function loadEnrollments() {
       const [{ data: rows }, { data: subs }, { data: plans }] = await Promise.all([
         supabase.from('enrollments').select('*, profiles(full_name, email), courses(title, price)').order('enrolled_at', { ascending: false }),
         supabase.from('store_subscriptions').select('latest_transaction_id, original_transaction_id, product_id'),
@@ -36,8 +49,27 @@ export default function AdminEnrollments() {
       setStorePrices(byTransaction)
       setEnrollments(rows || [])
       setLoading(false)
-    })()
-  }, [])
+  }
+
+  async function grantAccess(event: React.FormEvent) {
+    event.preventDefault()
+    if (!grantForm?.course || granting) return
+    setGranting(true)
+    const { error } = await supabase.rpc('grant_verbal_access', {
+      p_student_email: grantForm.email,
+      p_course: grantForm.course,
+      p_expires_at: grantForm.expiry ? `${grantForm.expiry}T23:59:59+03:00` : null,
+    })
+    setGranting(false)
+    if (error) {
+      toast.error(error.message === 'student_not_found' ? 'لا يوجد حساب طالب نشط بهذا البريد.'
+        : error.message === 'invalid_expiry' ? 'اختر تاريخ انتهاء قادمًا.' : 'تعذّر منح الوصول.')
+      return
+    }
+    setGrantForm(null)
+    toast.success('تم منح الطالب الوصول للدورة')
+    await loadEnrollments()
+  }
 
   // شراء المتجر لا يرسل المبلغ في الإيصال، فنعرض سعر الباقة بدل صفر.
   const amountOf = (e: any) => e.amount_paid ?? storePrices[e.payment_reference] ?? e.courses?.price ?? 0
@@ -83,7 +115,30 @@ export default function AdminEnrollments() {
 
   return (
     <>
-      <SectionToolbar title="الاشتراكات والإيرادات" subtitle="راقب نمو الاشتراكات وحركة المدفوعات والباقات." />
+      <SectionToolbar title="الاشتراكات والإيرادات" subtitle="راقب نمو الاشتراكات وحركة المدفوعات والباقات."
+        action={isVerbal && <button className="primary-admin" disabled={!verbalCourses.length}
+          onClick={() => setGrantForm({ email: '', course: verbalCourses[0].id, expiry: '' })}>
+          <Plus size={16} /> إضافة اشتراك داخلي
+        </button>}
+      />
+      {grantForm && (
+        <Modal title="إضافة اشتراك لفظي" onClose={() => !granting && setGrantForm(null)}>
+          <form className="grid gap-4" onSubmit={grantAccess}>
+            <label className="grid gap-1">بريد الطالب المسجّل
+              <input type="email" required value={grantForm.email} onChange={(event) => setGrantForm({ ...grantForm, email: event.target.value })} />
+            </label>
+            <label className="grid gap-1">الدورة
+              <select value={grantForm.course} onChange={(event) => setGrantForm({ ...grantForm, course: event.target.value })}>
+                {verbalCourses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">تاريخ الانتهاء بتوقيت السعودية (اختياري)
+              <input type="date" value={grantForm.expiry} onChange={(event) => setGrantForm({ ...grantForm, expiry: event.target.value })} />
+            </label>
+            <button type="submit" className="primary-admin" disabled={granting}>{granting ? 'جارٍ الحفظ…' : 'منح الوصول'}</button>
+          </form>
+        </Modal>
+      )}
 
       <div className="revenue-hero">
         <div>

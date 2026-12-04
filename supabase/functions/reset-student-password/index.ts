@@ -18,6 +18,10 @@ Deno.serve(createResetHandler(() => {
       if (error) throw new Error('Profile lookup failed')
       return data
     },
+    async canManageStudent(actorId, studentId) {
+      const { data, error } = await admin.rpc('can_manage_global_student', { p_actor: actorId, p_student: studentId })
+      return !error && data === true
+    },
     async updatePassword(id, password) {
       const { data, error } = await admin.auth.admin.updateUserById(id, { password })
       return { success: !error && data.user?.id === id, weakPassword: error?.code === 'weak_password' }

@@ -68,7 +68,7 @@ async function getRequester(req: ApiRequest): Promise<Requester | null> {
   if (!user.id) return null
 
   const profileResponse = await fetch(
-    `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,email`,
+    `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,email,is_active`,
     {
       headers: {
         Authorization: authHeader,
@@ -78,8 +78,8 @@ async function getRequester(req: ApiRequest): Promise<Requester | null> {
   )
   if (!profileResponse.ok) return null
 
-  const profiles = await profileResponse.json() as Array<{ role?: string, email?: string }>
-  if (profiles.length !== 1) return null
+  const profiles = await profileResponse.json() as Array<{ role?: string, email?: string, is_active?: boolean }>
+  if (profiles.length !== 1 || profiles[0].is_active !== true) return null
 
   return {
     id: user.id,
@@ -280,6 +280,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
   if (type === 'quiz_passed' && requester.role !== 'admin' && recipient !== requester.email) {
     return res.status(403).json({ error: 'Forbidden' })
+  }
+  if (requester.role === 'admin' && type !== 'team_invite' && recipient !== requester.email) {
+    const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+    const apiKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
+    const query = new URLSearchParams({ email: `eq.${recipient}`, select: 'id', limit: '1' })
+    const response = await fetch(`${url}/rest/v1/profiles?${query}`, {
+      headers: { Authorization: String(req.headers?.authorization), apikey: String(apiKey) },
+    }).catch(() => null)
+    const rows = response?.ok ? await response.json().catch(() => []) : []
+    if (!Array.isArray(rows) || !rows.length) return res.status(403).json({ error: 'Forbidden' })
   }
 
   const RESEND_API_KEY = process.env.RESEND_API_KEY

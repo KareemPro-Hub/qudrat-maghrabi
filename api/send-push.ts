@@ -1,4 +1,5 @@
 import { getSupabaseAdmin, type ApiRequest, type ApiResponse } from '../server/paymob.js'
+import { createClient } from '@supabase/supabase-js'
 import {
   dispatchPushNotifications,
   readPushProviderConfig,
@@ -19,7 +20,7 @@ type PushRequestBody = {
   createInApp?: boolean
 }
 
-async function verifyStaffCaller(req: ApiRequest): Promise<string | null> {
+async function verifyStaffCaller(req: ApiRequest) {
   const authHeader = Array.isArray(req.headers?.authorization)
     ? req.headers.authorization[0]
     : req.headers?.authorization || ''
@@ -34,35 +35,43 @@ async function verifyStaffCaller(req: ApiRequest): Promise<string | null> {
   const user = await userRes.json() as { id?: string }
   if (!user.id) return null
 
-  const admin = getSupabaseAdmin()
-  const { data: profile, error } = await admin
+  const scoped = createClient(supabaseUrl, supabaseAnonKey, { global: { headers: { Authorization: authHeader } } })
+  const { data: profile, error } = await scoped
     .from('profiles')
-    .select('role')
+    .select('role, staff_subject, is_active')
     .eq('id', user.id)
     .maybeSingle()
 
-  if (error || !profile?.role || !STAFF_ROLES.has(profile.role)) return null
-  return user.id
+  if (error || !profile?.is_active || !STAFF_ROLES.has(profile.role)) return null
+  return { scoped, subject: profile.staff_subject || 'quantitative' }
 }
 
 async function resolveTargetUserIds(
   body: PushRequestBody,
+  caller: NonNullable<Awaited<ReturnType<typeof verifyStaffCaller>>>,
 ): Promise<string[]> {
   if (Array.isArray(body.userIds) && body.userIds.length > 0) {
-    return Array.from(new Set(body.userIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)))
+    const ids = [...new Set(body.userIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))]
+    const allowed: string[] = []
+    for (let offset = 0; offset < ids.length; offset += 150) {
+      const { data, error } = await caller.scoped.from('profiles').select('id').in('id', ids.slice(offset, offset + 150))
+      if (error) throw new Error('TARGET_LOOKUP_FAILED')
+      allowed.push(...(data || []).map((row) => row.id))
+    }
+    return allowed
   }
 
   const admin = getSupabaseAdmin()
   const audience = body.audience || 'students'
 
   if (audience === 'students') {
-    const { data, error } = await admin.from('profiles').select('id').eq('role', 'student')
+    const { data, error } = await caller.scoped.from('profiles').select('id').eq('role', 'student')
     if (error) throw new Error('TARGET_LOOKUP_FAILED')
     return (data || []).map((row: { id: string }) => row.id)
   }
 
   if (audience === 'team') {
-    const { data, error } = await admin
+    const { data, error } = await caller.scoped
       .from('profiles')
       .select('id')
       .in('role', ['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'])
@@ -78,8 +87,10 @@ async function resolveTargetUserIds(
       .from('courses')
       .select('id, parent_course_id')
       .eq('id', courseId)
+      .eq('subject', caller.subject)
       .maybeSingle()
 
+    if (!courseRow) return []
     const courseIds = [courseId]
     if (courseRow?.parent_course_id) courseIds.push(courseRow.parent_course_id)
 
@@ -126,8 +137,8 @@ async function fetchDeviceTokens(userIds: string[]): Promise<PushDeviceToken[]> 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
-  const callerId = await verifyStaffCaller(req)
-  if (!callerId) return res.status(401).json({ error: 'غير مصرح لك بتنفيذ هذا الإجراء.' })
+  const caller = await verifyStaffCaller(req)
+  if (!caller) return res.status(401).json({ error: 'غير مصرح لك بتنفيذ هذا الإجراء.' })
 
   const body = (req.body || {}) as PushRequestBody
   const action = body.action || 'send'
@@ -135,7 +146,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     if (action === 'status') {
-      const userIds = await resolveTargetUserIds(body)
+      const userIds = await resolveTargetUserIds(body, caller)
       let devicesCount = 0
       let tableReady = true
       try {
@@ -166,7 +177,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(400).json({ error: 'العنوان ونص الإشعار مطلوبان.' })
     }
 
-    const userIds = await resolveTargetUserIds(body)
+    const userIds = await resolveTargetUserIds(body, caller)
     if (userIds.length === 0) {
       return res.status(200).json({
         success: true,
@@ -185,7 +196,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const admin = getSupabaseAdmin()
     let inAppCreated = 0
     if (body.createInApp) {
-      const rows = userIds.map((userId) => ({ user_id: userId, title, body: messageBody, type }))
+      const rows = userIds.map((userId) => ({ user_id: userId, title, body: messageBody, type, subject: caller.subject }))
       for (let i = 0; i < rows.length; i += 200) {
         const chunk = rows.slice(i, i + 200)
         const { error } = await admin.from('notifications').insert(chunk)

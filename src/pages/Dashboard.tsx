@@ -3,10 +3,12 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { CalendarCheck, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
 import ExamPlanPanel from '../components/ExamPlanPanel'
+import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../lib/goldenSections'
+import type { Course } from '../types'
 
 type PanelKey = 'home' | 'files' | 'plan' | 'learning' | 'tests' | 'account'
 const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'plan', 'learning', 'tests', 'account'])
@@ -113,6 +115,7 @@ export default function Dashboard() {
   const [chaptersById, setChaptersById] = useState<Record<string, any>>({})
   const [openChapterIds, setOpenChapterIds] = useState<Record<string, boolean>>({})
   const [courses, setCourses] = useState<any[]>([]) // per-enrollment { enrollment, course, lessons, progressMap, completedCount, pct, currentLesson }
+  const [subjectCourses, setSubjectCourses] = useState<Course[]>([])
   const [quizResults, setQuizResults] = useState<any[]>([])
   const [upcomingQuiz, setUpcomingQuiz] = useState<any>(null)
   const [goldenQuizzes, setGoldenQuizzes] = useState<any[]>([])
@@ -140,8 +143,8 @@ export default function Dashboard() {
   )
 
   useEffect(() => {
-    if (user) fetchData()
-  }, [user])
+    if (user && profile?.role === 'student') fetchData()
+  }, [user?.id, profile?.role])
 
   // أول مسار يفتح تلقائيًا بعد تحميل البيانات، والباقي الطالب يفتحه بنفسه
   useEffect(() => {
@@ -158,6 +161,7 @@ export default function Dashboard() {
         supabase
           .from('courses')
           .select('id, title, thumbnail_url, parent_course_id, order_index')
+          .eq('subject', 'quantitative')
           .eq('is_published', true)
           .order('order_index', { ascending: true }),
         supabase
@@ -204,18 +208,22 @@ export default function Dashboard() {
     const nowIso = new Date().toISOString()
     const [{ data: enr, error: enrollmentError }, { data: qr }, { data: notifs }] = await Promise.all([
       supabase.from('enrollments').select('*, courses(*)').eq('student_id', user!.id).eq('payment_status', 'paid').or(`expires_at.is.null,expires_at.gt.${nowIso}`).order('enrolled_at', { ascending: false }),
-      supabase.from('quiz_results').select('*, quizzes(title, total_marks, pass_marks)').eq('student_id', user!.id).order('taken_at', { ascending: false }),
+      supabase.from('quiz_results').select('*, quizzes!inner(title, total_marks, pass_marks, courses!inner(subject))')
+        .eq('student_id', user!.id).eq('quizzes.courses.subject', 'quantitative').order('taken_at', { ascending: false }),
       supabase.from('notifications').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(10),
     ])
 
-    const enrollments = enr || []
+    const paid = (enr || []).filter((e) => e.courses?.is_published)
+    setSubjectCourses(paid.map((e) => e.courses as Course))
+    const enrollments = (enr || []).filter((e) => e.courses?.subject === 'quantitative')
     const results = qr || []
 
     // التذكير يظهر بس لو مفيش أي اشتراك فعّال أصلًا.
     if (enrollments.length === 0) {
       const { data: pending } = await supabase
         .from('enrollments')
-        .select('id, course_id, courses(title)')
+        .select('id, course_id, courses!inner(title, subject)')
+        .eq('courses.subject', 'quantitative')
         .eq('student_id', user!.id)
         .eq('payment_status', 'pending')
         .order('enrolled_at', { ascending: false })
@@ -258,7 +266,8 @@ export default function Dashboard() {
 
     const [{ data: allLessons, error: planLessonError }, { data: allProgress, error: planProgressError }, { data: allQuizzes }, { data: allChapters, error: planChapterError }, { data: goldenCatalog, error: catalogError }] = await Promise.all([
       contentCourseIds.length ? supabase.from('lessons').select('*').in('course_id', contentCourseIds).eq('is_published', true).order('order_index') : Promise.resolve({ data: [] as any[], error: null }),
-      supabase.from('lesson_progress').select('*').eq('student_id', user!.id),
+      supabase.from('lesson_progress').select('*, lessons!inner(courses!inner(subject))')
+        .eq('student_id', user!.id).eq('lessons.courses.subject', 'quantitative'),
       quizCourseIds.length ? supabase.from('quizzes').select('*').in('course_id', quizCourseIds).eq('is_published', true).order('created_at', { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       contentCourseIds.length ? supabase.from('chapters').select('id, title, order_index, course_id').in('course_id', contentCourseIds).order('order_index') : Promise.resolve({ data: [] as any[], error: null }),
       supabase.rpc('get_golden_section_catalog'),
@@ -545,6 +554,10 @@ export default function Dashboard() {
 
   // نفس السبب: من غير الفحص ده الزائر غير المسجّل كان بيعلق على شاشة تحميل دائمة.
   if (!loading && !user) return <Navigate to={loginPath} replace />
+  if (!loading && profile && ['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile.role)) {
+    return <Navigate to="/admin" replace />
+  }
+  if (!loading && user && profile?.role !== 'student') return <Navigate to="/login" replace />
   if (loading || fetching) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="w-12 h-12 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" />
@@ -552,9 +565,9 @@ export default function Dashboard() {
   )
 
   if (!user) return <Navigate to={loginPath} replace />
-  if (profile?.role === 'parent') return <Navigate to="/login" />
-  if (profile && ['admin', 'teacher', 'content_manager', 'student_manager'].includes(profile.role)) {
-    return <Navigate to="/admin" />
+  if (subjectCourses.some((course) => course.subject === 'verbal')
+      && !subjectCourses.some((course) => course.subject === 'quantitative')) {
+    return <Navigate to={VERBAL_DASHBOARD_PATH} replace />
   }
 
   const firstName = profile?.full_name?.split(' ')[0] || 'طالب'
@@ -639,6 +652,7 @@ export default function Dashboard() {
 
         {/* ===== الرئيسية ===== */}
         <section className={`student-panel${panel === 'home' ? ' active' : ''}`} data-panel="home">
+          <StudentSubjectCovers courses={subjectCourses} current="quantitative" />
           {pendingCheckout && !reminderDismissed && (
             <div className="payment-reminder">
               <span className="payment-reminder-icon">

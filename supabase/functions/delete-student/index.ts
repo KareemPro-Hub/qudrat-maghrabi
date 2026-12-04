@@ -73,6 +73,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'لا يمكنك حذف حسابك من هذه الصفحة' }, 400)
     }
 
+    const { data: canManage } = await supabaseAdmin.rpc('can_manage_global_student', { p_actor: user.id, p_student: studentId })
+    if (!canManage) return json({ error: 'هذا الحساب خارج نطاق إدارة المستخدم' }, 403)
+
     const { data: target, error: targetError } = await supabaseAdmin
       .from('profiles')
       .select('id, role, full_name, email')

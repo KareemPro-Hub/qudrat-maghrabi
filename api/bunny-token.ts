@@ -87,7 +87,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const { data: course } = await supabase
     .from('courses')
-    .select('is_published')
+    .select('is_published, subject')
     .eq('id', safeCourseId)
     .maybeSingle()
 
@@ -151,7 +151,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   // فيديو الشرح بياخد نفس صلاحية الدرس اللي واجبه تابع له.
-  const isFreePreview = lesson?.is_free_preview === true || explanationBelongsToFreeLesson || explanationBelongsToFreeSection
+  const isFreePreview = course.subject === 'quantitative'
+    && (lesson?.is_free_preview === true || explanationBelongsToFreeLesson || explanationBelongsToFreeSection)
   if (hasCourseAccess !== true && !isFreePreview) {
     return res.status(403).json({ error: 'Not enrolled in this course' })
   }

@@ -22,7 +22,8 @@ type CourseStats = { lessons: number; students: number; completion: number }
 export default function AdminCourses() {
   const navigate = useNavigate()
   const { profile } = useAuth()
-  const canManageGoldenQuizzes = profile?.role === 'admin' || profile?.role === 'teacher'
+  const subject = profile?.staff_subject ?? 'quantitative'
+  const canManageGoldenQuizzes = subject === 'quantitative' && (profile?.role === 'admin' || profile?.role === 'teacher')
   const [courses, setCourses] = useState<Course[]>([])
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({})
   const [loading, setLoading] = useState(true)
@@ -117,7 +118,7 @@ export default function AdminCourses() {
       const { error } = await supabase.from('courses').update(payload).eq('id', editing.id)
       if (error) toast.error('حدث خطأ'); else { toast.success('تم التحديث ✅'); fetchCourses(); setShowModal(false) }
     } else {
-      const { error } = await supabase.from('courses').insert({ ...payload, is_published: false })
+      const { error } = await supabase.from('courses').insert({ ...payload, subject, is_published: false })
       if (error) toast.error('حدث خطأ'); else { toast.success('تم إضافة الكورس ✅'); fetchCourses(); setShowModal(false) }
     }
     setSaving(false)

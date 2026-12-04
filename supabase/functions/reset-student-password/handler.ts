@@ -2,6 +2,7 @@ type Profile = { role: string; is_active: boolean | null }
 export type ResetDependencies = {
   getUser: (token: string) => Promise<{ id: string } | null>
   getProfile: (id: string) => Promise<Profile | null>
+  canManageStudent?: (actorId: string, studentId: string) => Promise<boolean>
   updatePassword: (id: string, password: string) => Promise<{ success: boolean; weakPassword?: boolean }>
 }
 
@@ -46,6 +47,9 @@ export function createResetHandler(createDependencies: () => ResetDependencies) 
         return json({ error: 'كلمة المرور يجب أن تكون من 8 إلى 128 حرفًا' }, 400)
       }
       if (input.student_id === caller.id) return json({ error: 'غيّر كلمة مرورك من إعدادات حسابك' }, 403)
+      if (dependencies.canManageStudent && !await dependencies.canManageStudent(caller.id, input.student_id)) {
+        return json({ error: 'هذا الحساب خارج نطاق إدارة المستخدم' }, 403)
+      }
       const target = await dependencies.getProfile(input.student_id)
       if (!target) return json({ error: 'حساب الطالب غير موجود' }, 404)
       if (target.role !== 'student') return json({ error: 'هذا الحساب ليس حساب طالب' }, 403)

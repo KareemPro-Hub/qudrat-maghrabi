@@ -97,6 +97,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     .from('courses')
     .select('id, title, price, currency, is_published')
     .eq('id', targetCourseId)
+    .eq('subject', 'quantitative')
     .eq('is_published', true)
     .maybeSingle()
 

@@ -9,32 +9,35 @@ export function useAuth() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      if (session?.user) fetchProfile(session.user.id)
-      else setLoading(false)
-    })
+    let disposed = false
+    let revision = 0
+    let currentId: string | undefined
 
-    // Listen for changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      if (session?.user) fetchProfile(session.user.id)
-      else {
+    function updateSession(nextUser: User | null) {
+      const request = ++revision
+      setUser(nextUser)
+      if (nextUser?.id !== currentId) {
+        currentId = nextUser?.id
         setProfile(null)
-        setLoading(false)
+        setLoading(Boolean(nextUser))
       }
+      if (!nextUser) { setLoading(false); return }
+
+      void supabase.from('profiles')
+        .select('id, full_name, email, role, phone, avatar_url, created_at, staff_subject, is_active')
+        .eq('id', nextUser.id).maybeSingle()
+        .then(({ data }) => {
+          if (disposed || request !== revision) return
+          setProfile(data as Profile | null)
+          setLoading(false)
+        })
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      updateSession(session?.user ?? null)
     })
-
-    return () => subscription.unsubscribe()
+    return () => { disposed = true; subscription.unsubscribe() }
   }, [])
-
-  async function fetchProfile(userId: string) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = await (supabase.rpc('get_my_profile') as any).single()
-    setProfile(data as Profile | null)
-    setLoading(false)
-  }
 
   async function signOut() {
     await supabase.auth.signOut()

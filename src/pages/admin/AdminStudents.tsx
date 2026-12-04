@@ -65,6 +65,8 @@ async function functionErrorMessage(error: unknown, fallback: string) {
 
 export default function AdminStudents() {
   const { profile } = useAuth()
+  const subject = profile?.staff_subject ?? 'quantitative'
+  const isVerbal = subject === 'verbal'
   const canResetPassword = profile?.role === 'admin' || profile?.role === 'student_manager'
   const location = useLocation()
   const navigate = useNavigate()
@@ -257,7 +259,7 @@ export default function AdminStudents() {
     setMessageTarget(s)
     setMsgTitle('')
     setMsgBody('')
-    setMsgSendEmail(true)
+    setMsgSendEmail(!isVerbal)
   }
 
   async function sendMessage(e: React.FormEvent) {
@@ -265,10 +267,10 @@ export default function AdminStudents() {
     if (!messageTarget) return
     if (!msgTitle || !msgBody) return toast.error('العنوان والرسالة مطلوبان')
     setSendingMsg(true)
-    const { error } = await supabase.from('notifications').insert({ user_id: messageTarget.id, title: msgTitle, body: msgBody, type: 'info' })
+    const { error } = await supabase.from('notifications').insert({ user_id: messageTarget.id, title: msgTitle, body: msgBody, type: 'info', subject })
     if (error) { toast.error('حدث خطأ أثناء الإرسال'); setSendingMsg(false); return }
     toast.success('تم إرسال الرسالة ✅')
-    if (msgSendEmail && messageTarget.email) {
+    if (!isVerbal && msgSendEmail && messageTarget.email) {
       const { data: sessionData } = await supabase.auth.getSession()
       fetch('/api/send-email', {
         method: 'POST',
@@ -317,7 +319,7 @@ export default function AdminStudents() {
       <SectionToolbar
         title="إدارة الطلاب"
         subtitle="تابع رحلة كل طالب وتقدمه ونتائجه في مكان واحد."
-        action={<button className="primary-admin" onClick={openAdd}><UserPlus size={16} /> طالب جديد</button>}
+        action={!isVerbal && <button className="primary-admin" onClick={openAdd}><UserPlus size={16} /> طالب جديد</button>}
       />
 
       <div className="mini-metrics">
@@ -358,12 +360,12 @@ export default function AdminStudents() {
                         <button className="row-action" onClick={() => openMessage(s)}><MessageSquare size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />رسالة</button>
                         <button className="row-action" onClick={() => openEnrollments(s)}><BookOpen size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />الاشتراكات</button>
                         {canResetPassword && <button className="row-action" onClick={() => setPasswordTarget(s)}><KeyRound size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />كلمة المرور</button>}
-                        <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
+                        {!isVerbal && <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
                           {s.is_active ? <><Ban size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حظر</> : <><UserCheck size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تفعيل</>}
-                        </button>
-                        <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
+                        </button>}
+                        {canResetPassword && <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
                           <Trash2 size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حذف
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

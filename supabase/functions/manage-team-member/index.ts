@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: callerProfile, error: callerProfileError } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, is_active')
       .eq('id', caller.id)
       .single()
 
@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
       console.error('Could not load caller profile', callerProfileError)
       return json({ error: 'تعذّر التحقق من صلاحيات الحساب' }, 500)
     }
-    if (callerProfile.role !== 'admin') {
+    if (callerProfile.role !== 'admin' || !callerProfile.is_active) {
       return json({ error: 'غير مصرح لك بإدارة أعضاء الفريق' }, 403)
     }
 
@@ -80,14 +80,14 @@ Deno.serve(async (req: Request) => {
 
     const { data: member, error: memberError } = await supabaseAdmin
       .from('profiles')
-      .select('id, full_name, email, role')
+      .select('id, full_name, email, role, staff_subject')
       .eq('id', memberId)
       .single()
 
     if (memberError || !member) {
       return json({ error: 'العضو غير موجود أو تم حذفه بالفعل' }, 404)
     }
-    if (member.role === 'admin') {
+    if (member.role === 'admin' || member.staff_subject === 'verbal') {
       return json({ error: 'حساب مدير المنصة محمي من التعديل والحذف' }, 403)
     }
 

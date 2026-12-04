@@ -53,6 +53,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 // مشرف الاختبارات: صلاحية واحدة فقط، رفع/إدارة أسئلة الاختبارات — ممنوع من أي قسم آخر
 const QUIZ_MANAGER_ALLOWED_PATH = '/admin/quizzes'
+const QUANTITATIVE_ONLY = [GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH, '/admin/team']
 
 function isNavActive(pathname: string, to: string, exact?: boolean) {
   if (exact) return pathname === to
@@ -104,11 +105,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     )
   }
 
-  if (!user || !profile) return <Navigate to="/login" />
+  if (!user || !profile || profile.is_active === false) return <Navigate to="/login" />
   if (!['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile.role)) {
     return <Navigate to="/dashboard" />
   }
   const isQuizManager = profile.role === 'quiz_manager'
+  const isVerbal = profile.staff_subject === 'verbal'
+  if (isVerbal && QUANTITATIVE_ONLY.includes(location.pathname)) return <Navigate to="/admin" replace />
   if (isQuizManager && !location.pathname.startsWith(QUIZ_MANAGER_ALLOWED_PATH)) {
     return <Navigate to={QUIZ_MANAGER_ALLOWED_PATH} replace />
   }
@@ -128,7 +131,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const meta = metaFor(location.pathname)
   const visibleNavDefs = isQuizManager
     ? navDefs.filter((item) => item.to === QUIZ_MANAGER_ALLOWED_PATH)
-    : navDefs.filter((item) => (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
+    : navDefs.filter((item) => (!isVerbal || !QUANTITATIVE_ONLY.includes(item.to))
+      && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
   return (
     <div className="admin-app" dir="rtl">
@@ -161,7 +165,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div>
             <strong>{profile.full_name}</strong>
-            <span>{ROLE_LABEL[profile.role] || profile.role}</span>
+            <span>{isVerbal ? 'مدرّس اللفظي' : profile.role === 'admin' ? 'مدير المنصة · الكمي' : ROLE_LABEL[profile.role]}</span>
           </div>
           <button className="signout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج">
             <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
@@ -171,7 +175,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       <main className="admin-main">
         <header className="admin-topbar">
-          <div className="topbar-copy"><h1>{meta.title}</h1><p>{meta.subtitle}</p></div>
+          <div className="topbar-copy"><h1>{location.pathname === '/admin' ? (isVerbal ? 'لوحة اللفظي' : 'لوحة الكمي') : meta.title}</h1><p>{meta.subtitle}</p></div>
           <div className="topbar-actions">
             <label className="admin-search">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
@@ -183,7 +187,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {unread > 0 && <b>{unread}</b>}
               </Link>
             )}
-            {!isQuizManager && meta.action && (
+            {!isQuizManager && !isVerbal && meta.action && (
               <Link className="quick-button" to={meta.action.to} state={{ openAddStudent: true }}>
                 <UserPlus size={18} />
                 {meta.action.label}

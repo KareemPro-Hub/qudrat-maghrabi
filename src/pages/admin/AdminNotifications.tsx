@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { fetchPushStatus, sendMobilePush, type PushStatusResult } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
@@ -16,6 +17,9 @@ const TYPE_ICON: Record<string, { cls: string; glyph: string }> = {
 }
 
 export default function AdminNotifications() {
+  const { profile } = useAuth()
+  const subject = profile?.staff_subject ?? 'quantitative'
+  const isVerbal = subject === 'verbal'
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [audience, setAudience] = useState<'students' | 'team' | 'course'>('students')
@@ -123,7 +127,7 @@ export default function AdminNotifications() {
     e.preventDefault()
     if (!title || !body) return toast.error('العنوان والرسالة مطلوبان')
     if (audience === 'course' && !courseId) return toast.error('اختر الكورس المستهدف')
-    if (!sendInApp && !sendEmail && !sendPush && !sendWhatsApp) return toast.error('اختر وسيلة إرسال واحدة على الأقل')
+    if (!sendInApp && !sendPush && (isVerbal || (!sendEmail && !sendWhatsApp))) return toast.error('اختر وسيلة إرسال واحدة على الأقل')
     if (sendWhatsApp && audience === 'team') return toast.error('إرسال واتساب متاح للطلاب فقط')
     if (sendWhatsApp && !whatsAppPreview?.configured) return toast.error('أكمل ربط واتساب للأعمال أولًا')
     if (sendWhatsApp && !window.confirm(`سيتم إرسال الرسالة عبر واتساب إلى ${whatsAppPreview?.eligible || 0} طالب. هل تؤكد أن هؤلاء الطلاب وافقوا على استقبال الرسائل ؟`)) return
@@ -135,7 +139,7 @@ export default function AdminNotifications() {
       return
     }
     if (sendInApp) {
-      const rows = recipients.map((r) => ({ user_id: r.id, title, body, type }))
+      const rows = recipients.map((r) => ({ user_id: r.id, title, body, type, subject }))
       const { error } = await supabase.from('notifications').insert(rows)
       if (error) {
         toast.error('حدث خطأ أثناء إرسال إشعارات المنصة')
@@ -146,7 +150,7 @@ export default function AdminNotifications() {
     }
 
     // إرسال إيميل حقيقي لكل مستلم كمان (غير معطّل لإتمام العملية لو فشل بريد واحد)
-    if (sendEmail) {
+    if (sendEmail && !isVerbal) {
       let emailsOk = 0
       await Promise.all(
         recipients
@@ -259,7 +263,7 @@ export default function AdminNotifications() {
               </label>
             <div className="form-row" style={{ padding: '10px 12px', borderRadius: 12, background: '#f2fbf6', border: '1px solid #d9f1e7' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} style={{ width: 16, height: 16 }} />
+                <input type="checkbox" checked={sendEmail && !isVerbal} disabled={isVerbal} onChange={(e) => setSendEmail(e.target.checked)} style={{ width: 16, height: 16 }} />
                 <span>
                   <b style={{ display: 'block', fontSize: 12 }}>إرسال إيميل حقيقي كمان</b>
                   <small style={{ display: 'block', color: '#8a7d91', fontSize: 10 }}>يوصل لصندوق بريد المستلم مش داخل المنصة بس</small>
@@ -267,7 +271,7 @@ export default function AdminNotifications() {
               </label>
             </div>
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px', borderRadius: 12, background: '#f2fff7', border: '1px solid #ccebd7' }}>
-                <input type="checkbox" checked={sendWhatsApp} onChange={(e) => setSendWhatsApp(e.target.checked)} disabled={audience === 'team'} style={{ width: 16, height: 16, marginTop: 2 }} />
+                <input type="checkbox" checked={sendWhatsApp} onChange={(e) => setSendWhatsApp(e.target.checked)} disabled={isVerbal || audience === 'team'} style={{ width: 16, height: 16, marginTop: 2 }} />
                 <span style={{ flex: 1 }}>
                   <b style={{ display: 'block', fontSize: 12, color: '#18794e' }}>إرسال جماعي عبر واتساب</b>
                   {!sendWhatsApp ? <small style={{ color: '#668577', fontSize: 10 }}>إرسال آمن عبر حساب واتساب للأعمال الرسمي</small> : previewingWhatsApp ? <small style={{ color: '#668577', fontSize: 10 }}>جاري فحص أرقام الطلاب...</small> : whatsAppPreview ? (
