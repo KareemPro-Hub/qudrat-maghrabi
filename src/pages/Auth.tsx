@@ -25,7 +25,7 @@ function getLoginErrorMessage(error: LoginError) {
     case 'invalid_credentials':
       return 'بيانات الدخول غير صحيحة. تأكد من كلمة المرور أو أعد تعيينها'
     case 'email_not_confirmed':
-      return 'يرجى تأكيد البريد الإلكتروني أولًا'
+      return 'تعذّر فتح الحساب. تواصل مع دعم المنصة'
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا'
@@ -68,8 +68,6 @@ export default function Auth() {
   const [loginLoading, setLoginLoading] = useState(false)
   const [passkeyLoading, setPasskeyLoading] = useState(false)
   const passkeyAvailable = isPasskeySupported()
-  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null)
-  const [resendLoading, setResendLoading] = useState(false)
 
   // Signup state
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', password: '', confirm: '' })
@@ -120,7 +118,6 @@ export default function Auth() {
     const email = loginEmail.trim().toLowerCase()
     if (!email || !loginPassword) return toast.error('يرجى تعبئة جميع الحقول')
 
-    setUnconfirmedEmail(null)
     setLoginLoading(true)
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -132,7 +129,6 @@ export default function Auth() {
         if (import.meta.env.DEV) {
           console.error('Login failed', { code: error.code, status: error.status })
         }
-        if (error.code === 'email_not_confirmed') setUnconfirmedEmail(email)
         toast.error(getLoginErrorMessage(error))
         return
       }
@@ -210,52 +206,29 @@ export default function Auth() {
     if (form.password.length < 8) return toast.error('كلمة المرور يجب أن تكون 8 أحرف على الأقل')
     if (!agreeTerms) return toast.error('يرجى الموافقة على الشروط وسياسة الخصوصية')
 
+    if (signupLoading) return
     setSignupLoading(true)
-    rememberReturnTo()
-    const { error } = await supabase.auth.signUp({
-      email: form.email.trim().toLowerCase(),
-      password: form.password,
-      options: {
-        data: { full_name: form.full_name.trim(), phone, role: 'student' },
-        emailRedirectTo: `${window.location.origin}/auth/callback${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`,
-      },
-    })
-
-    if (error) {
-      toast.error(error.message === 'User already registered' ? 'البريد الإلكتروني مسجل مسبقًا' : 'حدث خطأ، حاول مجددًا')
-    } else {
-      toast.success('تم التسجيل ! تحقق من بريدك لتأكيد الحساب')
-      navigate(`/login${returnQuery}`)
-    }
-    setSignupLoading(false)
-  }
-
-  async function handleResendConfirmation() {
-    if (!unconfirmedEmail || resendLoading) return
-    setResendLoading(true)
-    rememberReturnTo()
     try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: unconfirmedEmail,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`,
-        },
+      const { data, error } = await supabase.auth.signUp({
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        options: { data: { full_name: form.full_name.trim(), phone, role: 'student' } },
       })
-      if (error) {
-        if (import.meta.env.DEV) console.error('Resend confirmation failed', { code: error.code, status: error.status })
-        toast.error(
-          error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit'
-            ? 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا'
-            : 'تعذّر إرسال رابط التأكيد الآن. حاول لاحقًا'
-        )
-      } else {
-        toast.success('تم إرسال رابط تأكيد جديد إلى بريدك !')
+
+      if (error || (data.user?.identities && data.user.identities.length === 0)) {
+        const duplicate = !error || error.code === 'user_already_exists' || error.code === 'email_exists' || error.message === 'User already registered'
+        toast.error(duplicate ? 'البريد الإلكتروني مسجل مسبقًا' : 'تعذّر إنشاء الحساب. حاول مجددًا')
+        return
       }
+      if (!data.user || !data.session) {
+        toast.error('تعذّر فتح الحساب تلقائيًا. جرّب تسجيل الدخول أو تواصل مع الدعم')
+        return
+      }
+      await routeAfterSignIn(data.user.id)
     } catch {
-      toast.error('تعذّر الاتصال بخدمة البريد. تحقق من الإنترنت وحاول مجددًا')
+      toast.error('تعذّر الاتصال بخدمة التسجيل. حاول مجددًا')
     } finally {
-      setResendLoading(false)
+      setSignupLoading(false)
     }
   }
 
@@ -420,14 +393,6 @@ export default function Auth() {
                     {loginLoading ? 'جاري الدخول...' : 'تسجيل دخول'}
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#321b42" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M14 7 9 12l5 5" /></svg>
                   </button>
-                  {unconfirmedEmail && (
-                    <div className="auth-resend-confirm">
-                      <span>لم تصلك رسالة التأكيد أو انتهت صلاحيتها ؟</span>
-                      <button type="button" onClick={handleResendConfirmation} disabled={resendLoading}>
-                        {resendLoading ? 'جاري الإرسال...' : 'إعادة إرسال رابط التأكيد'}
-                      </button>
-                    </div>
-                  )}
                 </div>
               </form>
 
