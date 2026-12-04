@@ -58,6 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -67,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
         identifier: _emailController.text,
         password: _passwordController.text,
       );
-      TextInput.finishAutofillContext();
+      if (mounted) TextInput.finishAutofillContext(shouldSave: true);
       // يُحفظ بعد نجاح الدخول فقط، لتقرأه AuthGate عند الإقلاع القادم.
       await _rememberMeService.setEnabled(_rememberMe);
       if (!mounted) return;
@@ -86,6 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AutofillGroup(
+      onDisposeAction: AutofillContextAction.cancel,
       child: Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
@@ -102,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) {
                   return const SizedBox.shrink();
                 }
-  
+
                 return SingleChildScrollView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
@@ -126,7 +128,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _BrandHeader(
-                                logoWidth: constraints.maxWidth < 380 ? 138 : 154,
+                                logoWidth: constraints.maxWidth < 380
+                                    ? 138
+                                    : 154,
                               ),
                               const SizedBox(height: 28),
                               TextFormField(
@@ -134,7 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.email],
+                                autocorrect: false,
+                                autofillHints: const [AutofillHints.username],
                                 decoration: const InputDecoration(
                                   hintText: 'البريد الإلكتروني',
                                   prefixIcon: Icon(Icons.mail_outline_rounded),
@@ -229,7 +234,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       Navigator.of(context).push(
                                         MaterialPageRoute<void>(
                                           builder: (_) => ForgotPasswordScreen(
-                                            authRepository: widget.authRepository,
+                                            authRepository:
+                                                widget.authRepository,
                                           ),
                                         ),
                                       );
@@ -262,8 +268,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: Text.rich(
                                   TextSpan(
                                     text: 'ليس لديك حساب ؟ ',
-                                    style: Theme.of(context).textTheme.bodyMedium
-                                        ?.copyWith(color: QmColors.textSecondary),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: QmColors.textSecondary,
+                                        ),
                                     children: const [
                                       TextSpan(
                                         text: 'إنشاء حساب',

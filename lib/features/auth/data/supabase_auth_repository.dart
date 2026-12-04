@@ -35,7 +35,9 @@ class SupabaseAuthRepository implements AuthRepository {
 
     if (session.isExpired) {
       try {
-        session = (await _client.auth.refreshSession()).session;
+        session = (await _client.auth.refreshSession().timeout(
+          const Duration(seconds: 10),
+        )).session;
       } on AuthException catch (error) {
         _reportAuthException(
           operation: 'restore_session_refresh',
@@ -54,17 +56,23 @@ class SupabaseAuthRepository implements AuthRepository {
 
     for (var attempt = 1; attempt <= _restoreAttempts; attempt++) {
       try {
-        final profile = await _fetchProfile(user.id);
+        final profile = await _fetchProfile(
+          user.id,
+        ).timeout(const Duration(seconds: 6));
         if (profile.role != AccountRole.student ||
-            profile.primaryRole != AccountRole.student) {
+            profile.primaryRole != AccountRole.student ||
+            !profile.isActive) {
           await _safeSignOut();
           return null;
         }
         return profile;
-      } on AuthFailure {
-        // ملف ناقص أو دور غير مدعوم: إجابة نهائية من السيرفر.
-        await _safeSignOut();
-        return null;
+      } on AuthFailure catch (failure) {
+        if (failure.code == 'unsupported_role') {
+          await _safeSignOut();
+          return null;
+        }
+        if (attempt == _restoreAttempts) return null;
+        await Future<void>.delayed(_restoreRetryDelay);
       } on PostgrestException catch (error) {
         if (attempt == _restoreAttempts) {
           _reportPostgrestException(

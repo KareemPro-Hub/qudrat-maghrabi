@@ -54,9 +54,10 @@ class AuthGate extends StatefulWidget {
   State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends State<AuthGate> {
+class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   AuthProfile? _profile;
   bool _restoringSession = true;
+  bool _sessionNeedsRetry = false;
   bool _passwordRecoveryPending = false;
   // قفل البصمة بيتفعّل عند فتح التطبيق على جلسة محفوظة فقط، مش بعد تسجيل
   // دخول جديد لأن الطالب يكون أكّد هويته بكلمة المرور لسه.
@@ -73,6 +74,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _passwordRecoverySubscription = widget.authRepository.passwordRecoveryEvents
         .listen((_) {
           if (!mounted) return;
@@ -85,42 +87,53 @@ class _AuthGateState extends State<AuthGate> {
           setState(() {
             _passwordRecoveryPending = true;
             _restoringSession = false;
+            _sessionNeedsRetry = false;
             _profile = null;
           });
         });
-    _restoreSession();
+    unawaited(_restoreSession());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _sessionNeedsRetry) {
+      unawaited(_retrySession());
+    }
+  }
+
+  Future<void> _retrySession() async {
+    if (_restoringSession || !_sessionNeedsRetry) return;
+    setState(() {
+      _restoringSession = true;
+      _sessionNeedsRetry = false;
+    });
+    await _restoreSession();
   }
 
   Future<void> _restoreSession() async {
-    // من غير try/catch كان أي خطأ شبكة أثناء استعادة الجلسة (نت ضعيف أو مقطوع)
-    // بيخلي المستخدم على شاشة التحميل للأبد من غير أي طريقة يخرج بيها.
-    // «تذكرني» مشيل ⇒ الجلسة المحفوظة من تشغيل سابق تُسقط قبل استعادتها،
-    // فيبدأ الطالب من شاشة الدخول. Supabase وحده يحفظ الجلسة دائمًا.
-    if (!await _rememberMe.isEnabled()) {
-      try {
-        await widget.authRepository.signOut();
-      } catch (_) {
-        // فشل الخروج (نت مقطوع) لا يجوز أن يعلّق شاشة البداية.
-      }
-    }
+    // Only an explicit "do not remember me" choice should clear a saved
+    // session at launch. Restore failures can be retried without signing out.
+    final remember = await _rememberMe.isEnabled();
     AuthProfile? profile;
     try {
-      profile = await widget.authRepository.restoreSession();
+      if (remember) {
+        profile = await widget.authRepository.restoreSession();
+      } else if (widget.authRepository.hasStoredSession) {
+        await widget.authRepository.signOut();
+      }
     } catch (_) {
-      profile = null;
+      // The saved session is still usable after a temporary failure.
     }
-    var locked = false;
-    if (profile != null) {
-      locked = await _biometricLock.isEnabled();
-    } else if (widget.authRepository.hasStoredSession) {
-      // الاستعادة فشلت لسبب مؤقت لكن الجلسة لسه موجودة، فبدل ما نطلب كلمة
-      // المرور بنعرض البصمة ونعيد المحاولة بعد التأكيد.
-      locked = await _biometricLock.isEnabled();
-    }
-    if (!mounted) return;
+    if (!mounted || _passwordRecoveryPending) return;
+    final canRetry =
+        remember && profile == null && widget.authRepository.hasStoredSession;
+    final locked =
+        (profile != null || canRetry) && await _biometricLock.isEnabled();
+    if (!mounted || _passwordRecoveryPending) return;
     setState(() {
-      if (!_passwordRecoveryPending) _profile = profile;
-      _locked = !_passwordRecoveryPending && locked;
+      _profile = profile;
+      _locked = locked;
+      _sessionNeedsRetry = canRetry && !locked;
       _restoringSession = false;
     });
     if (_locked && profile != null) unawaited(_unlock());
@@ -143,7 +156,9 @@ class _AuthGateState extends State<AuthGate> {
       setState(() {
         _unlocking = false;
         _profile = profile;
-        if (profile != null) _locked = false;
+        if (profile != null || !widget.authRepository.hasStoredSession) {
+          _locked = false;
+        }
       });
       return;
     }
@@ -155,11 +170,13 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _passwordRecoverySubscription?.cancel();
     super.dispose();
   }
 
   Future<void> _signOut() async {
+    _sessionNeedsRetry = false;
     // فشل نداء الخروج (نت مقطوع) مكانش المفروض يمنع الخروج من الواجهة نفسها.
     try {
       await _pushNotifications.unregisterCurrentDevice(
@@ -173,6 +190,7 @@ class _AuthGateState extends State<AuthGate> {
     setState(() {
       _profile = null;
       _locked = false;
+      _sessionNeedsRetry = false;
     });
   }
 
@@ -215,6 +233,10 @@ class _AuthGateState extends State<AuthGate> {
         onUnlock: _unlock,
         onSignOut: _signOut,
       );
+    }
+
+    if (_sessionNeedsRetry) {
+      return _SessionRetryScreen(onRetry: _retrySession, onSignOut: _signOut);
     }
 
     final profile = _profile;
@@ -335,6 +357,50 @@ class _StudentOnlyScreen extends StatelessWidget {
                 child: const Text('تسجيل الخروج'),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SessionRetryScreen extends StatelessWidget {
+  const _SessionRetryScreen({required this.onRetry, required this.onSignOut});
+
+  final Future<void> Function() onRetry;
+  final Future<void> Function() onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'تعذّر استعادة جلستك مؤقتًا',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'تحقّق من الاتصال وحاول مرة أخرى للمتابعة بحسابك.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: const Text('إعادة المحاولة'),
+                ),
+                TextButton(
+                  onPressed: onSignOut,
+                  child: const Text('تسجيل الخروج'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

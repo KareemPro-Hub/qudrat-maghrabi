@@ -79,6 +79,70 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a temporary connection failure offers retry without replacing the saved login',
+    (tester) async {
+      final authRepository = FakeAuthRepository()..storedSession = true;
+      await tester.pumpWidget(
+        _createApp(authRepository, FakeBiometricLockService()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('تعذّر استعادة جلستك مؤقتًا'), findsOneWidget);
+      expect(find.byKey(const Key('email-input')), findsNothing);
+      expect(authRepository.signOutCalls, 0);
+
+      authRepository.restoredProfile = FakeAuthRepository.studentProfile;
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(find.text('تعذّر استعادة جلستك مؤقتًا'), findsNothing);
+      expect(find.byKey(const Key('email-input')), findsNothing);
+      expect(authRepository.signInCalls, 0);
+      expect(authRepository.signOutCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'a pre-existing session survives the first launch of a new app version',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'remember_me': true,
+        'whats_new_seen_version': '1.1.10',
+      });
+      final authRepository = FakeAuthRepository(
+        restoredProfile: FakeAuthRepository.studentProfile,
+      )..storedSession = true;
+      await tester.pumpWidget(
+        _createApp(authRepository, FakeBiometricLockService()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('email-input')), findsNothing);
+      expect(authRepository.signInCalls, 0);
+      expect(authRepository.signOutCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'login fields identify the username and password to native autofill',
+    (tester) async {
+      await tester.pumpWidget(
+        _createApp(FakeAuthRepository(), FakeBiometricLockService()),
+      );
+      await tester.pumpAndSettle();
+
+      TextField field(String key) => tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(field('email-input').autofillHints, [AutofillHints.username]);
+      expect(field('password-input').autofillHints, [AutofillHints.password]);
+      final group = tester.widget<AutofillGroup>(find.byType(AutofillGroup));
+      expect(group.onDisposeAction, AutofillContextAction.cancel);
+    },
+  );
+
   testWidgets('a failed restore without a stored session shows the login', (
     tester,
   ) async {
