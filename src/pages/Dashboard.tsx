@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarCheck, Video } from 'lucide-react'
-import toast from 'react-hot-toast'
 import ExamPlanPanel from '../components/ExamPlanPanel'
+import ExamPlanPromo from '../components/ExamPlanPromo'
+import StudentNotifications from '../components/StudentNotifications'
 import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
@@ -127,7 +128,6 @@ export default function Dashboard() {
   const [studentFiles, setStudentFiles] = useState<any[]>([])
   const [learningDays, setLearningDays] = useState(0)
   const [weekActivity, setWeekActivity] = useState<boolean[]>(new Array(7).fill(false))
-  const [unreadCount, setUnreadCount] = useState(0)
   // الباقات المتاحة — بتتعرض للطالب غير المشترك بدل شاشة «لم تشترك في أي كورس»
   const [bundles, setBundles] = useState<any[]>([])
   // باب دورة التأسيس اللي فيه الدروس — عشان زر «ابدأ الدروس المجانية» يفتح قائمة الدروس مباشرة
@@ -135,7 +135,6 @@ export default function Dashboard() {
   // تقدّم كل درس على حدة، عشان نرسم دائرة صغيرة جنب كل درس في قائمة "دورة التأسيس"
   const [lessonProgress, setLessonProgress] = useState<Record<string, any>>({})
   const [openCourseId, setOpenCourseId] = useState<string>('')
-  const [latestNotification, setLatestNotification] = useState<any>(null)
   // تذكير الدفع: الطالب بدأ اشتراك وحاجة عطّلته قبل ما يكمّله.
   const [pendingCheckout, setPendingCheckout] = useState<any>(null)
   const [reminderDismissed, setReminderDismissed] = useState(
@@ -206,11 +205,10 @@ export default function Dashboard() {
     // (expires_at is null or expires_at > now())، لأن الداشبورد كان بيعرضه كأنه
     // فعّال والطالب يضغط "أكمل الدرس" فيتقال له "غير مشترك في هذا الكورس".
     const nowIso = new Date().toISOString()
-    const [{ data: enr, error: enrollmentError }, { data: qr }, { data: notifs }] = await Promise.all([
+    const [{ data: enr, error: enrollmentError }, { data: qr }] = await Promise.all([
       supabase.from('enrollments').select('*, courses(*)').eq('student_id', user!.id).eq('payment_status', 'paid').or(`expires_at.is.null,expires_at.gt.${nowIso}`).order('enrolled_at', { ascending: false }),
       supabase.from('quiz_results').select('*, quizzes!inner(title, total_marks, pass_marks, courses!inner(subject))')
         .eq('student_id', user!.id).eq('quizzes.courses.subject', 'quantitative').order('taken_at', { ascending: false }),
-      supabase.from('notifications').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(10),
     ])
 
     const paid = (enr || []).filter((e) => e.courses?.is_published)
@@ -235,9 +233,6 @@ export default function Dashboard() {
 
     setQuizResults(results)
 
-    const unread = (notifs || []).filter((n: any) => !n.is_read)
-    setUnreadCount(unread.length)
-    setLatestNotification((notifs || [])[0] || null)
 
     const courseIds = enrollments.map((e: any) => e.course_id)
 
@@ -511,16 +506,6 @@ export default function Dashboard() {
     }
   }
 
-  async function dismissNotifications() {
-    if (unreadCount === 0) {
-      toast('لا توجد إشعارات جديدة', { icon: '🔔' })
-      return
-    }
-    await supabase.from('notifications').update({ is_read: true }).eq('user_id', user!.id).eq('is_read', false)
-    toast.success(latestNotification ? latestNotification.title : 'تم تحديث الإشعارات')
-    setUnreadCount(0)
-  }
-
   function showToast(title: string, body: string) {
     setToastMsg({ title, body })
     setTimeout(() => setToastMsg(null), 2600)
@@ -634,10 +619,7 @@ export default function Dashboard() {
             <p>رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي</p>
           </div>
           <div className="topbar-actions">
-            <button className="notification-button" type="button" aria-label="الإشعارات" onClick={dismissNotifications}>
-              <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z" /><path d="M10 21h4" /></svg>
-              {unreadCount > 0 && <i />}
-            </button>
+            <StudentNotifications key={user.id} studentId={user.id} />
             <button
               className="student-mini-profile"
               type="button"
@@ -652,6 +634,7 @@ export default function Dashboard() {
 
         {/* ===== الرئيسية ===== */}
         <section className={`student-panel${panel === 'home' ? ' active' : ''}`} data-panel="home">
+          <ExamPlanPromo />
           <StudentSubjectCovers courses={subjectCourses} current="quantitative" />
           {pendingCheckout && !reminderDismissed && (
             <div className="payment-reminder">

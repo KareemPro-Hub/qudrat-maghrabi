@@ -1,0 +1,103 @@
+.exam-plan-promo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 35%);
+  align-items: center;
+  gap: 16px;
+  min-height: 237px;
+  margin-bottom: 20px;
+  padding: 26px clamp(21px, 3vw, 34px);
+  overflow: hidden;
+  border-radius: 25px;
+  background: radial-gradient(ellipse at 23% 12%, #6530a5, transparent 53%),
+    linear-gradient(122deg, #352054, #25143d 82%);
+  color: #fff;
+  box-shadow: 0 10px 30px #30164c20;
+}
+
+.exam-plan-promo__copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.exam-plan-promo__copy h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 900;
+  line-height: 1.19;
+  letter-spacing: -.7px;
+}
+.exam-plan-promo__copy p {
+  max-width: 440px;
+  margin: 0;
+  color: #eee2fc;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.exam-plan-promo__copy a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 17px;
+  border-radius: 13px;
+  background: linear-gradient(100deg, #ffb582, #fe8ecd);
+  color: #29153c;
+  font-size: 15px;
+  font-weight: 900;
+}
+.exam-plan-promo__copy a:hover { background: #ffb5d3; }
+.exam-plan-promo__copy a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.exam-plan-promo__copy a svg { width: 17px; height: 17px; }
+
+.exam-plan-promo__visual { position: relative; display: grid; place-items: center; }
+.exam-plan-promo__visual::before {
+  content: '';
+  position: absolute;
+  width: 270px;
+  aspect-ratio: 1;
+  border: 1px solid #ead2ff2d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 23px #ead2ff0d, 0 0 0 48px #ead2ff0a;
+}
+.exam-plan-promo__dial {
+  position: relative;
+  display: grid;
+  width: 164px;
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 8px;
+  border-radius: 50%;
+  background: conic-gradient(from 23deg, #ae7bdb 0 8%, #fd7cac 8%, #ffaf87 67%, #7560a9 67%);
+  box-shadow: 0 0 28px #fca4cb32;
+}
+.exam-plan-promo__face {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  border-radius: 50%;
+  background: #3c215c;
+}
+.exam-plan-promo__face strong { font: 800 54px/1 Arial, sans-serif; }
+.exam-plan-promo__face span { color: #fff1fb; font-size: 14px; }
+.exam-plan-promo__face small { color: #e0cee8; font-size: 12px; }
+
+@media (max-width: 650px) {
+  .exam-plan-promo { grid-template-columns: 1fr; gap: 16px; border-radius: 19px; padding: 21px; }
+  .exam-plan-promo__copy p { font-size: 16px; }
+  .exam-plan-promo__visual { justify-self: start; margin-inline-start: 6px; }
+  .exam-plan-promo__visual::before { display: none; }
+  .exam-plan-promo__dial { width: 120px; padding: 6px; }
+  .exam-plan-promo__face strong { font-size: 36px; }
+  .exam-plan-promo__face span { font-size: 11px; }
+  .exam-plan-promo__face small { font-size: 10px; }
+}

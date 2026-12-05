@@ -1,0 +1,26 @@
+.student-notifications { position: relative; }
+.student-notifications__panel {
+  position: absolute;
+  z-index: 12;
+  inset-block-start: calc(100% + 12px);
+  inset-inline-end: 0;
+  width: min(355px, calc(100vw - 32px));
+  max-height: min(480px, 66dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 15px 17px;
+  border: 1px solid #e8ddf2;
+  border-radius: 17px;
+  background: #fff;
+  color: #2d1944;
+  box-shadow: 0 16px 40px #35165b25;
+}
+.student-notifications__panel[hidden] { display: none; }
+.student-notifications__panel h2 { margin: 0 0 8px; font-size: 18px; font-weight: 900; }
+.student-notifications__panel h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.student-notifications__panel p { margin: 4px 0 0; font-size: 14px; color: #685878; overflow-wrap: anywhere; }
+.student-notifications__panel ul { margin: 0; padding: 0; list-style: none; }
+.student-notifications__panel li { padding: 9px 0; border-top: 1px solid #eee5f5; }
+.student-notifications__panel a { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: #632db4; font-size: 14px; font-weight: 700; }
+.student-notifications__panel a:hover { text-decoration: underline; }
+.student-notifications__panel a svg { width: 15px; height: 15px; }
