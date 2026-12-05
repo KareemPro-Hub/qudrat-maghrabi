@@ -20,8 +20,6 @@ export default function Quiz() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const timerRef = useRef<any>(null)
-  // زر «عرفني الإجابة الصحيحة» يظهر بعد إجابة كل سؤال، فيتعلّم الطالب فورًا
-  // بدل انتظار نهاية الاختبار.
   const [sessionToken, setSessionToken] = useState('')
   const [watermarkLabel, setWatermarkLabel] = useState('')
   const [explanationVideo, setExplanationVideo] = useState<{ videoId: string, courseId: string } | null>(null)
@@ -107,6 +105,7 @@ export default function Quiz() {
   )
 
   const q = questions[current]
+  const explanationVideoId = q.explanation_video_id?.trim()
   const progress = ((current + 1) / questions.length) * 100
   const answered = Object.keys(answers).length
   const optionLabels: Record<string, string> = { a: 'أ', b: 'ب', c: 'ج', d: 'د' }
@@ -161,6 +160,16 @@ export default function Quiz() {
             </a>
           )}
 
+          {explanationVideoId && (
+            <button
+              type="button"
+              onClick={() => setExplanationVideo({ videoId: explanationVideoId, courseId: quiz.course_id })}
+              className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-purple px-4 py-2 text-sm font-black text-white transition-colors hover:bg-brand-purple/90"
+            >
+              <Play size={15} aria-hidden="true" /> عرفني الإجابة الصحيحة
+            </button>
+          )}
+
           <div className="space-y-3">
             {(['a', 'b', 'c', 'd'] as const).map(opt => {
               const selected = answers[q.id] === opt
@@ -189,17 +198,6 @@ export default function Quiz() {
               )
             })}
           </div>
-
-          {/* يظهر بعد إجابة السؤال فقط، ولو كان له فيديو شرح */}
-          {answers[q.id] && q.explanation_video_id && (
-            <button
-              type="button"
-              onClick={() => setExplanationVideo({ videoId: q.explanation_video_id, courseId: quiz.course_id })}
-              className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-brand-purple text-white font-black text-sm transition-colors hover:bg-brand-purple/90"
-            >
-              <Play size={15} /> عرفني الإجابة الصحيحة
-            </button>
-          )}
         </div>
 
         {/* Navigation */}

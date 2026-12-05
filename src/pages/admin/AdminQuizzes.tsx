@@ -595,7 +595,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
             </div>
             <label>شرح الإجابة — نص (اختياري)<input value={qForm.explanation} onChange={(e) => setQForm({ ...qForm, explanation: e.target.value })} placeholder="سيظهر للطالب بعد الاختبار" /></label>
             <label>شرح الإجابة — رقم فيديو Bunny (اختياري)<input value={qForm.explanation_video_id} onChange={(e) => setQForm({ ...qForm, explanation_video_id: e.target.value })} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" dir="ltr" /></label>
-            <p className="adm-hint">هيظهر للطالب زر "عرفني الإجابة الصحيحة" بعد تسليم الاختبار، سواء جاوب صح أو غلط.</p>
+            <p className="adm-hint">عند إضافة فيديو شرح، يظهر زر «عرفني الإجابة الصحيحة» مع السؤال أثناء الحل.</p>
 
             <div className="form-row">
               <button type="submit" className="primary-admin" disabled={saving || uploadingQImage}>{saving ? 'جاري الحفظ...' : 'إضافة الاختبار'}</button>
