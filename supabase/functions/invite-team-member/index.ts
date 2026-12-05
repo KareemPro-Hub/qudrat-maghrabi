@@ -2,7 +2,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2.106.2'
 
 const ALLOWED_ROLES = new Set([
   'teacher',
-  'verbal_teacher',
   'content_manager',
   'student_manager',
   'quiz_manager',
@@ -39,10 +38,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json()
     const email = String(body?.email ?? '').trim().toLowerCase()
     const fullName = String(body?.full_name ?? '').trim()
-    const requestedRole = String(body?.role ?? '').trim()
-    const isVerbal = requestedRole === 'verbal_teacher'
-    const role = isVerbal ? 'teacher' : requestedRole
-    const phone = String(body?.phone ?? '').replace(/[\s()-]/g, '')
+    const role = String(body?.role ?? '').trim()
 
     if (!email || !fullName || !role) {
       return json({ error: 'البريد الإلكتروني والاسم والدور مطلوبون' }, 400)
@@ -50,11 +46,8 @@ Deno.serve(async (req: Request) => {
     if (!isEmail(email)) {
       return json({ error: 'البريد الإلكتروني غير صالح' }, 400)
     }
-    if (!ALLOWED_ROLES.has(requestedRole)) {
+    if (!ALLOWED_ROLES.has(role)) {
       return json({ error: 'دور غير صالح' }, 400)
-    }
-    if (isVerbal && !/^\+[1-9][0-9]{7,14}$/.test(phone)) {
-      return json({ error: 'أدخل رقم الجوال بالصيغة الدولية' }, 400)
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -92,22 +85,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'غير مصرح لك بإضافة أعضاء فريق' }, 403)
     }
 
-    if (isVerbal) {
-      // Only the teacher receives a link to the verbal account.
-      const { data: invitation, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-        data: { full_name: fullName, phone },
-        redirectTo: REDIRECT_TO,
-      })
-      if (inviteError || !invitation.user) {
-        return json({ error: 'تعذّر إرسال الدعوة. استخدم بريدًا جديدًا لمدرّس اللفظي.' }, 400)
-      }
-      const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
-        id: invitation.user.id, full_name: fullName, email, role: 'teacher', staff_subject: 'verbal',
-      }, { onConflict: 'id' })
-      if (profileError) return json({ error: 'أُرسلت الدعوة لكن تعذّر تعيين صلاحية اللفظي.' }, 500)
-      return json({ success: true, invitation_sent: true })
-    }
-
     let memberId: string | null = null
     let inviteLink: string | null = null
     let existing = false
@@ -130,7 +107,7 @@ Deno.serve(async (req: Request) => {
         .from('profiles').select('id, role, staff_subject').ilike('email', email).maybeSingle()
       if (profileLookupError || !existingProfile || existingProfile.staff_subject
         || !ALLOWED_ROLES.has(existingProfile.role)) {
-        return json({ error: 'تعذّر إنشاء الدعوة لهذا البريد. استخدم بريدًا جديدًا لمدرّس اللفظي.' }, 400)
+        return json({ error: 'تعذّر إنشاء الدعوة لهذا البريد.' }, 400)
       }
       const { data: recovered, error: recoveryError } = await supabaseAdmin.auth.admin.generateLink({
         type: 'recovery',

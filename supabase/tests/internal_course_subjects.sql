@@ -14,8 +14,10 @@ declare
   dual_student constant uuid := 'e23fa010-a671-4a11-8838-4b530cf8e011';
   expired_student constant uuid := 'e23fa010-a671-4a11-8838-4b530cf8e012';
 begin
-  insert into auth.users (id, email, raw_user_meta_data)
-    select fixture.id, fixture.email, jsonb_build_object('phone', '+12025550100')
+  insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
+    select fixture.id, fixture.email,
+      jsonb_build_object('phone', '+12025550100', 'qudrat_provisioned_role', 'verbal_teacher'),
+      case when fixture.id = verbal_teacher then '{"qudrat_provisioned_role":"verbal_teacher"}'::jsonb else '{}'::jsonb end
     from (values (quant_teacher, 'subject-quant-teacher@example.invalid'),
                  (verbal_teacher, 'subject-verbal-teacher@example.invalid'),
                  (quant_student, 'subject-quant-student@example.invalid'),
@@ -23,7 +25,10 @@ begin
                  (dual_student, 'subject-dual-student@example.invalid'),
                  (expired_student, 'subject-expired-student@example.invalid')) fixture(id, email);
   update public.profiles set role = 'admin' where id = quant_teacher;
-  update public.profiles set role = 'teacher', staff_subject = 'verbal' where id = verbal_teacher;
+  if not exists (select 1 from public.profiles where id = verbal_teacher and role = 'teacher' and staff_subject = 'verbal')
+    or not exists (select 1 from public.profiles where id = quant_student and role = 'student' and staff_subject is null) then
+    raise exception 'staff provisioning trusted the wrong source of role metadata';
+  end if;
 
   insert into public.courses (id, title, subject, price, is_published)
     values (quant_course, 'Internal subject test Q', 'quantitative', 25, true),
