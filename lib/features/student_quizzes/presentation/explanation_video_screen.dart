@@ -11,6 +11,7 @@ class ExplanationVideoScreen extends StatefulWidget {
     required this.courseId,
     required this.videoId,
     required this.watermark,
+    this.title = 'شرح الإجابة',
     super.key,
   });
 
@@ -18,10 +19,10 @@ class ExplanationVideoScreen extends StatefulWidget {
   final String courseId;
   final String videoId;
   final String watermark;
+  final String title;
 
   @override
-  State<ExplanationVideoScreen> createState() =>
-      ExplanationVideoScreenState();
+  State<ExplanationVideoScreen> createState() => ExplanationVideoScreenState();
 }
 
 class ExplanationVideoScreenState extends State<ExplanationVideoScreen> {
@@ -156,9 +157,9 @@ class ExplanationVideoScreenState extends State<ExplanationVideoScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text(
-          'شرح الإجابة',
-          style: TextStyle(fontWeight: FontWeight.w900),
+        title: Text(
+          widget.title,
+          style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),

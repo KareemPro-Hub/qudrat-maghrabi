@@ -44,6 +44,7 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
           'course_title': CourseLabels.goldenSectionsTitle,
           'is_free': section['is_free'],
           'is_locked': section['can_access'] != true,
+          'section_video_id': section['section_video_id'],
         });
       }).toList();
     } on PostgrestException catch (error) {
@@ -139,6 +140,7 @@ class SupabaseStudentQuizRepository implements StudentQuizRepository {
       ),
       lessonId: _text(row['lesson_id']),
       lessonTitle: _text(row['lesson_title']),
+      sectionVideoId: _text(row['section_video_id']),
       timeLimitMinutes: row['time_limit_minutes'] == null
           ? null
           : _int(row['time_limit_minutes']),

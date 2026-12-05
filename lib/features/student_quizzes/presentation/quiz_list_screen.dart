@@ -6,6 +6,7 @@ import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/presentation/golden_live_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/explanation_video_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_history_screen.dart';
 
@@ -90,6 +91,76 @@ class _QuizListScreenState extends State<QuizListScreen> {
     );
   }
 
+  Future<void> _openSection(StudentQuiz quiz) async {
+    final fullVideoId = quiz.sectionVideoId;
+    final choice = await showModalBottomSheet<_SectionChoice>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(
+                  quiz.isLocked
+                      ? Icons.lock_outline
+                      : Icons.ondemand_video_rounded,
+                ),
+                title: Text('شرح ${quiz.title}'),
+                subtitle: Text(
+                  quiz.isLocked
+                      ? 'يتطلب اشتراكًا'
+                      : fullVideoId == null
+                      ? 'الفيديو غير متاح حاليًا'
+                      : 'فيديو الشرح الكامل',
+                ),
+                enabled: quiz.isLocked || fullVideoId != null,
+                onTap: () =>
+                    Navigator.pop(sheetContext, _SectionChoice.explanation),
+              ),
+              ListTile(
+                leading: Icon(
+                  quiz.isLocked ? Icons.lock_outline : Icons.quiz_rounded,
+                ),
+                title: Text('اختبار ${quiz.title}'),
+                subtitle: Text(
+                  quiz.isLocked
+                      ? 'يتطلب اشتراكًا'
+                      : quiz.isReady
+                      ? 'سؤال بسؤال'
+                      : 'الأسئلة قيد التجهيز',
+                ),
+                enabled: quiz.isLocked || quiz.isReady,
+                onTap: () => Navigator.pop(sheetContext, _SectionChoice.quiz),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (quiz.isLocked || choice == _SectionChoice.quiz) {
+      await _openQuiz(quiz);
+      return;
+    }
+    if (fullVideoId == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ExplanationVideoScreen(
+          repository: widget.repository,
+          videoId: fullVideoId,
+          courseId: quiz.courseId,
+          watermark: widget.watermark,
+          title: 'شرح ${quiz.title}',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -157,14 +228,14 @@ class _QuizListScreenState extends State<QuizListScreen> {
       ),
       const SizedBox(height: 28),
       Text(
-        'اختبارات الأقسام الذهبية',
+        'شرح واختبارات الأقسام الذهبية',
         style: Theme.of(
           context,
         ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
       ),
       const SizedBox(height: 4),
       Text(
-        'نتيجة فورية لتحديد مستواك',
+        'افتح القسم لمشاهدة الشرح الكامل أو حل الاختبار سؤالًا بسؤال',
         style: TextStyle(color: QmColors.textSecondary),
       ),
       const SizedBox(height: 16),
@@ -174,7 +245,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
         for (final quiz in quizzes)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: _QuizCard(quiz: quiz, onTap: () => _openQuiz(quiz)),
+            child: _QuizCard(quiz: quiz, onTap: () => _openSection(quiz)),
           ),
     ]);
   }
@@ -200,6 +271,8 @@ class _QuizListScreenState extends State<QuizListScreen> {
     );
   }
 }
+
+enum _SectionChoice { explanation, quiz }
 
 class _QuizHero extends StatelessWidget {
   const _QuizHero({
@@ -516,13 +589,7 @@ class _QuizCard extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  quiz.isLocked
-                      ? 'عرض الاشتراكات'
-                      : quiz.isReady
-                      ? quiz.attemptCount > 0
-                            ? 'أعد الاختبار'
-                            : 'ابدأ الاختبار'
-                      : 'الأسئلة قيد التجهيز',
+                  'عرض الشرح والاختبار',
                   style: TextStyle(
                     color: quiz.isReady ? Colors.white : QmColors.textMuted,
                     fontWeight: FontWeight.w900,

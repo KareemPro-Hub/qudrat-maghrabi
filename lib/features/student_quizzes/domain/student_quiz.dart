@@ -11,6 +11,7 @@ class StudentQuiz {
     required this.attemptCount,
     this.lessonId,
     this.lessonTitle,
+    this.sectionVideoId,
     this.timeLimitMinutes,
     this.bestPercentage,
     this.lastResult,
@@ -25,6 +26,7 @@ class StudentQuiz {
   final String courseTitle;
   final String? lessonId;
   final String? lessonTitle;
+  final String? sectionVideoId;
   final int? timeLimitMinutes;
   final int totalMarks;
   final int passMarks;

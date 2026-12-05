@@ -415,7 +415,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('الأقسام الذهبية'), findsNWidgets(2));
-    expect(find.text('نتيجة فورية لتحديد مستواك'), findsOneWidget);
+    expect(find.text('شرح واختبارات الأقسام الذهبية'), findsOneWidget);
     expect(find.text('اختبر قدراتك .. واصنع تفوقك.'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('quiz-hero-title'))).maxLines,
@@ -427,10 +427,17 @@ void main() {
     );
     expect(find.text('القسم الأول'), findsOneWidget);
     expect(find.text('اختبار الأعداد العشرية'), findsNothing);
-    expect(find.text('ابدأ الاختبار'), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الكورسات'), findsOneWidget);
     expect(find.text('حسابي'), findsOneWidget);
+    expect(find.text('شرح القسم الأول'), findsNothing);
+    await tester.ensureVisible(find.text('القسم الأول'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('القسم الأول'));
+    await tester.pumpAndSettle();
+    expect(find.text('شرح القسم الأول'), findsOneWidget);
+    expect(find.text('اختبار القسم الأول'), findsOneWidget);
+    expect(find.text('الفيديو غير متاح حاليًا'), findsOneWidget);
   });
 
   for (final hasAccess in [false, true]) {
@@ -609,6 +616,8 @@ void main() {
     await tester.ensureVisible(find.text('القسم الأول'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('القسم الأول'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اختبار القسم الأول'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('ما الصورة العشرية للنصف ؟'), findsOneWidget);
