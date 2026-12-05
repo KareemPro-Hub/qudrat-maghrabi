@@ -315,7 +315,10 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
       if (groups.isEmpty) const Text('لا توجد مهام متبقية لهذا المسار.'),
       if (overdue.isNotEmpty)
         Card(
+          clipBehavior: Clip.antiAlias,
           child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
             title: const Text('المهام المتأخرة'),
             initiallyExpanded: true,
             children: overdue.map(_tile).toList(),
@@ -325,7 +328,10 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
         const Text('ما عندك مهام مجدولة اليوم.'),
       for (final entry in groups.entries)
         Card(
+          clipBehavior: Clip.antiAlias,
           child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
             title: Text(
               entry.key == today
                   ? 'مهام اليوم'
