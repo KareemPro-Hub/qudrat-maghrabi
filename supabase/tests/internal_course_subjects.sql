@@ -43,7 +43,17 @@ begin
            (dual_student, verbal_course, 'paid', now() + interval '1 day'),
            (expired_student, verbal_course, 'paid', now() - interval '1 day');
 
+  set local role service_role;
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  if not public.has_active_course_access(quant_student, quant_course)
+    or not public.has_active_course_access(dual_student, verbal_course)
+    or public.has_active_course_access(expired_student, verbal_course)
+    or public.has_active_course_access(quant_student, verbal_course) then
+    raise exception 'video backend returned the wrong course entitlement';
+  end if;
+
   set local role anon;
+  perform set_config('request.jwt.claim.role', 'anon', true);
   perform set_config('request.jwt.claim.sub', '', true);
   if not exists (select 1 from public.courses where id = quant_course)
     or exists (select 1 from public.courses where id = verbal_course)
@@ -53,6 +63,7 @@ begin
   end if;
 
   set local role authenticated;
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
   perform set_config('request.jwt.claim.sub', quant_teacher::text, true);
   if not exists (select 1 from public.courses where id = quant_course)
     or exists (select 1 from public.courses where id = verbal_course)
