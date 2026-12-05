@@ -138,6 +138,23 @@
 .chapter-group-chevron svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chapter-group.open .chapter-group-chevron{transform:rotate(180deg)}
 .chapter-group .lesson-progress-list{margin:0;padding:0 14px 16px}
+.chapter-group .lesson-cover-grid{margin:0;padding:0 14px 16px;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.lesson-cover-card{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#fdfbff;color:inherit;text-decoration:none;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease}
+.lesson-cover-card:hover{transform:translateY(-3px);border-color:#d9c6ef;background:#fff;box-shadow:0 14px 28px rgba(71,39,92,.11)}
+.lesson-cover-card:focus-visible{outline:2px solid #7c35df;outline-offset:2px}
+.lesson-cover-media{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#2a1448,#5b259c);color:#fff;overflow:hidden}
+.lesson-cover-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .28s ease}
+.lesson-cover-card:hover .lesson-cover-media img{transform:scale(1.03)}
+.lesson-cover-num{position:absolute;top:10px;inset-inline-start:10px;min-width:26px;height:26px;display:grid;place-items:center;padding:0 7px;border-radius:9px;background:rgba(255,255,255,.94);color:#7530d5;font-size:12.5px;font-weight:900}
+.lesson-cover-status{position:absolute;top:10px;inset-inline-end:10px;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:99px;color:#fff;font-size:11.5px;font-weight:800}
+.lesson-cover-status.is-done{background:rgba(20,154,91,.94)}
+.lesson-cover-status.is-progress{background:rgba(124,53,223,.92)}
+.lesson-cover-body{display:flex;align-items:center;gap:12px;padding:12px 14px 14px;flex:1}
+.lesson-cover-ring{flex:0 0 44px;width:44px;height:44px}
+.lesson-cover-ring::before{inset:5px}
+.lesson-cover-ring strong{font-size:11.5px}
+.lesson-cover-body .lesson-progress-info b{font-size:15.5px;line-height:1.4}
+.lesson-cover-body .lesson-progress-info small{font-size:12.5px}
 .lesson-progress-list{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:10px}
 .lesson-progress-list a{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:#fdfbff;color:inherit;text-decoration:none;transition:border-color .18s ease,background .18s ease}
 .lesson-progress-list a:hover{border-color:#d9c6ef;background:#faf5ff}
@@ -151,11 +168,18 @@
   .chapter-group-head{padding:14px}
   .chapter-group-title b{font-size:15.5px}
   .chapter-group .lesson-progress-list{padding:0 10px 12px}
+  .chapter-group .lesson-cover-grid{padding:0 10px 12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  .lesson-cover-body{padding:10px 11px 12px;gap:10px}
+  .lesson-cover-ring{flex-basis:40px;width:40px;height:40px}
+  .lesson-cover-body .lesson-progress-info b{font-size:14.5px}
   .course-accordion-head{padding:22px}
   .course-accordion-info h3{font-size:22px}
   .course-accordion-body{padding:0 22px 22px}
   .lesson-progress-ring{flex-basis:48px;width:48px;height:48px}
   .lesson-progress-info b{font-size:16px}
+}
+@media(max-width:460px){
+  .chapter-group .lesson-cover-grid{grid-template-columns:1fr}
 }
 
 /* ===== تذكير إكمال الدفع (يظهر فوق الداشبورد) ===== */

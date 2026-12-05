@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, ChevronDown, ClipboardList, Lock, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, Lock, Play, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import StudentNotifications from '../components/StudentNotifications'
@@ -196,7 +196,7 @@ export default function Dashboard() {
   function lessonPath(lesson: any) {
     return lesson.chapter_id
       ? `/learn/${lesson.course_id}/${lesson.chapter_id}/${lesson.id}`
-      : `/learn/${lesson.course_id}`
+      : `/learn/${lesson.course_id}?lesson=${lesson.id}`
   }
 
   async function fetchData() {
@@ -427,7 +427,7 @@ export default function Dashboard() {
         for (const lesson of group.lessons) {
           planTasks.push({
             key: `lesson:${lesson.id}`, track, kind: track === 'golden' ? 'تدريب' : 'درس',
-            title: lesson.title, href: lesson.chapter_id ? lessonPath(lesson) : `${lessonPath(lesson)}?lesson=${lesson.id}`,
+            title: lesson.title, href: lessonPath(lesson),
             complete: Boolean(progressByLesson[lesson.id]?.completed),
           })
           linked.get(lesson.id)?.forEach(addQuiz)
@@ -881,21 +881,36 @@ export default function Dashboard() {
                                     </span>
                                   </button>
                                   {isOpen && (
-                                    <ul className="lesson-progress-list">
+                                    <ul className="lesson-cover-grid">
                                       {group.lessons.map((lesson: any, index: number) => {
                                         const pct = lessonPct(lesson)
                                         return (
                                           <li key={lesson.id}>
-                                            <Link to={lessonPath(lesson)}>
-                                              <span
-                                                className="lesson-progress-ring"
-                                                style={{ background: `conic-gradient(#7c35df 0 ${pct}%, #ece5f1 ${pct}%)` }}
-                                              >
-                                                <strong>{pct}%</strong>
+                                            <Link to={lessonPath(lesson)} className="lesson-cover-card">
+                                              <span className="lesson-cover-media">
+                                                {lesson.thumbnail_url ? (
+                                                  <img src={lesson.thumbnail_url} alt={lesson.title} loading="lazy" />
+                                                ) : (
+                                                  <Play size={28} aria-hidden="true" />
+                                                )}
+                                                <b className="lesson-cover-num">{index + 1}</b>
+                                                {pct === 100 ? (
+                                                  <span className="lesson-cover-status is-done">مكتمل</span>
+                                                ) : pct > 0 ? (
+                                                  <span className="lesson-cover-status is-progress">قيد المتابعة</span>
+                                                ) : null}
                                               </span>
-                                              <span className="lesson-progress-info">
-                                                <b>{lesson.title}</b>
-                                                <small>الدرس {index + 1}{pct === 100 ? ' · مكتمل' : pct > 0 ? ' · قيد المتابعة' : ''}</small>
+                                              <span className="lesson-cover-body">
+                                                <span
+                                                  className="lesson-progress-ring lesson-cover-ring"
+                                                  style={{ background: `conic-gradient(#7c35df 0 ${pct}%, #ece5f1 ${pct}%)` }}
+                                                >
+                                                  <strong>{pct}%</strong>
+                                                </span>
+                                                <span className="lesson-progress-info">
+                                                  <b>{lesson.title}</b>
+                                                  <small>الدرس {index + 1}{pct === 100 ? ' · مكتمل' : pct > 0 ? ' · قيد المتابعة' : ''}</small>
+                                                </span>
                                               </span>
                                             </Link>
                                           </li>

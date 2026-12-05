@@ -43,6 +43,7 @@ export interface Lesson {
   chapter_id?: string | null
   title: string
   description?: string
+  thumbnail_url?: string | null
   video_id: string // Bunny Stream video ID
   order_index: number
   duration_minutes?: number
