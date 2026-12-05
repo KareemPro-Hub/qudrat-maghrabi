@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { useBunnyPlayback } from '../hooks/useBunnyPlayback'
 
-/// مشغّل فيديو «عرفني الإجابة الصحيحة» — يُستخدم في صفحة حل الاختبار وفي صفحة
-/// مراجعة الإجابات. كان معرَّفًا داخل QuizResult.tsx فقط، ونُقل هنا كما هو
-/// بلا أي تغيير في سلوكه لما صار الزر يظهر أثناء الاختبار أيضًا.
+// مشغّل «عرفني الإجابة الصحيحة» في حل الاختبار ومراجعة الإجابات.
 const EXPLANATION_WM_SPOTS = [
   { top: '8%', left: '6%' },
   { top: '8%', left: '58%' },
@@ -12,9 +11,7 @@ const EXPLANATION_WM_SPOTS = [
 ] as const
 
 export default function ExplanationVideo({ videoId, courseId, sessionToken, watermark, onClose }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onClose: () => void }) {
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [src, setSrc] = useState('')
+  const { frameRef, loading, error, src, retry } = useBunnyPlayback(videoId, courseId, sessionToken)
   // نفس علامة مشغّل الدرس: بتتنقّل بين أربع زوايا كل 12 ثانية عشان ما تتقصّش من الصورة.
   const [wmSpot, setWmSpot] = useState(0)
 
@@ -24,29 +21,6 @@ export default function ExplanationVideo({ videoId, courseId, sessionToken, wate
     return () => clearInterval(timer)
   }, [watermark])
 
-  useEffect(() => {
-    // من غير الفحص ده كان الطلب بيتبعت بتوكن فاضي لو الجلسة لسه بتتحمّل،
-    // فتظهر رسالة "تعذّر تحميل الفيديو" ومتتصلحش لوحدها بعد ما التوكن يجهز.
-    if (!sessionToken) return
-    let destroyed = false
-    async function init() {
-      try {
-        const res = await fetch('/api/bunny-token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionToken}` },
-          body: JSON.stringify({ videoId, courseId }),
-        })
-        const { libraryId, token, expires, error: apiError } = await res.json()
-        if (apiError || !token) throw new Error(apiError || 'تعذّر تحميل الفيديو')
-        if (destroyed) return
-        setSrc(`https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?token=${token}&expires=${expires}`)
-        setLoading(false)
-      } catch (e: any) { if (!destroyed) { setError(e.message); setLoading(false) } }
-    }
-    init()
-    return () => { destroyed = true }
-  }, [videoId, sessionToken])
-
   return (
     <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
       <div className="w-full max-w-3xl bg-black rounded-2xl overflow-hidden relative">
@@ -54,12 +28,18 @@ export default function ExplanationVideo({ videoId, courseId, sessionToken, wate
           <X size={18} />
         </button>
         {loading && <div className="h-64 flex items-center justify-center"><div className="w-10 h-10 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" /></div>}
-        {error && <div className="h-64 flex items-center justify-center text-red-400 font-bold">{error}</div>}
+        {error && (
+          <div className="h-64 flex flex-col items-center justify-center gap-3 px-5 text-center text-red-400 font-bold">
+            <p>{error}</p>
+            <button className="btn-primary" type="button" onClick={retry}>إعادة المحاولة</button>
+          </div>
+        )}
         {src && !error && (
           <div style={{ position: 'relative', aspectRatio: '16/9' }}>
             <iframe
+              ref={frameRef}
+              title="فيديو شرح الإجابة"
               src={src}
-              loading="lazy"
               style={{ border: 0, position: 'absolute', inset: 0, width: '100%', height: '100%' }}
               allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
               allowFullScreen

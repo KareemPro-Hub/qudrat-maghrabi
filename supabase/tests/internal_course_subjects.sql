@@ -34,15 +34,17 @@ begin
   insert into public.courses (id, title, subject, price, is_published)
     values (quant_course, 'Internal subject test Q', 'quantitative', 25, true),
            (verbal_course, 'Internal subject test V', 'verbal', 0, true);
-  insert into public.lessons (id, course_id, title, is_free_preview, is_published, order_index)
-    values (quant_lesson, quant_course, 'Q', true, true, 1),
-           (verbal_lesson, verbal_course, 'V', true, true, 1);
+  insert into public.lessons (id, course_id, title, video_id, is_free_preview, is_published, order_index)
+    values (quant_lesson, quant_course, 'Q', 'quant-direct-fixture', true, true, 1),
+           (verbal_lesson, verbal_course, 'V', 'verbal-direct-fixture', true, true, 1);
+  insert into public.lesson_videos (lesson_id, title, video_id, order_index)
+    values (quant_lesson, 'Q part', 'quant-part-fixture', 1);
   insert into public.quizzes (id, course_id, lesson_id, title, is_published)
     values (quant_quiz, quant_course, quant_lesson, 'Q quiz', true),
            (verbal_quiz, verbal_course, verbal_lesson, 'V quiz', true);
-  insert into public.quiz_questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer)
-    values (quant_quiz, 'Q question', 'a', 'b', 'c', 'd', 'a'),
-           (verbal_quiz, 'V question', 'a', 'b', 'c', 'd', 'a');
+  insert into public.quiz_questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer, explanation_video_id)
+    values (quant_quiz, 'Q question', 'a', 'b', 'c', 'd', 'a', 'quant-explanation-fixture'),
+           (verbal_quiz, 'V question', 'a', 'b', 'c', 'd', 'a', 'verbal-explanation-fixture');
   insert into public.enrollments (student_id, course_id, payment_status, expires_at)
     values (quant_student, quant_course, 'paid', now() + interval '1 day'),
            (dual_student, quant_course, 'paid', now() + interval '1 day'),
@@ -57,6 +59,16 @@ begin
     or public.has_active_course_access(quant_student, verbal_course) then
     raise exception 'video backend returned the wrong course entitlement';
   end if;
+  if public.get_video_playback_access(verbal_student, quant_course, 'quant-direct-fixture') <> 'allowed'
+    or public.get_video_playback_access(verbal_student, quant_course, 'quant-part-fixture') <> 'allowed'
+    or public.get_video_playback_access(verbal_student, quant_course, 'quant-explanation-fixture') <> 'allowed'
+    or public.get_video_playback_access(dual_student, verbal_course, 'verbal-direct-fixture') <> 'allowed'
+    or public.get_video_playback_access(expired_student, verbal_course, 'verbal-explanation-fixture') <> 'enrollment_required'
+    or public.get_video_playback_access(quant_student, verbal_course, 'verbal-direct-fixture') <> 'enrollment_required'
+    or public.get_video_playback_access(dual_student, quant_course, 'verbal-direct-fixture') <> 'unavailable'
+    or public.get_video_playback_access(quant_teacher, quant_course, 'quant-direct-fixture') <> 'student_required' then
+    raise exception 'playback did not preserve ownership, entitlement or free preview checks';
+  end if;
 
   set local role anon;
   perform set_config('request.jwt.claim.role', 'anon', true);
@@ -70,6 +82,9 @@ begin
 
   set local role authenticated;
   perform set_config('request.jwt.claim.role', 'authenticated', true);
+  if has_function_privilege('authenticated', 'public.get_video_playback_access(uuid,uuid,text)', 'execute') then
+    raise exception 'browser users can call the internal playback check';
+  end if;
   perform set_config('request.jwt.claim.sub', quant_teacher::text, true);
   if not exists (select 1 from public.courses where id = quant_course)
     or exists (select 1 from public.courses where id = verbal_course)

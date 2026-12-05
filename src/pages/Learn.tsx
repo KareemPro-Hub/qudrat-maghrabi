@@ -4,14 +4,12 @@ import { Lock, BookOpen } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { EXAM_PLAN_PATH } from '../lib/examPlan'
+import { isBunnyPlayerOrigin, useBunnyPlayback, warmBunnyPlayerConnection } from '../hooks/useBunnyPlayback'
 
 function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onEnded?: () => void }) {
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [src, setSrc] = useState('')
+  const { frameRef, error, loading, src, retry } = useBunnyPlayback(videoId, courseId, sessionToken)
   // العلامة المائية بتتنقّل بين أربع زوايا كل 12 ثانية عشان ما تتقصّش من الصورة.
   const [wmSpot, setWmSpot] = useState(0)
-  const frameRef = useRef<HTMLIFrameElement | null>(null)
 
   // مشغّل Bunny بيبعت رسائل playerjs عبر postMessage. بنسمع لحدث "ended" بس
   // عشان ننتقل للجزء التالي تلقائيًا — من غير ما نلمس أي شيء آخر في المشغّل.
@@ -20,14 +18,14 @@ function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { 
     const frame = frameRef.current
     if (!frame) return
     function handleMessage(event: MessageEvent) {
-      if (event.source !== frame?.contentWindow) return
+      if (event.source !== frame?.contentWindow || !isBunnyPlayerOrigin(event.origin)) return
       try {
         const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
         if (payload?.event === 'ended') onEnded?.()
         if (payload?.event === 'ready') {
           frame?.contentWindow?.postMessage(
             JSON.stringify({ context: 'player.js', method: 'addEventListener', value: 'ended' }),
-            '*',
+            event.origin,
           )
         }
       } catch {
@@ -46,49 +44,13 @@ function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { 
       window.removeEventListener('message', handleMessage)
       clearTimeout(kick)
     }
-  }, [src, onEnded])
+  }, [src, onEnded, frameRef])
 
   useEffect(() => {
     if (!watermark) return
     const timer = setInterval(() => setWmSpot((spot) => (spot + 1) % 4), 12000)
     return () => clearInterval(timer)
   }, [watermark])
-
-  useEffect(() => {
-    // لسه بنستنى توكن الجلسة يوصل من الأب (أول تحميل للصفحة أحيانًا بياخد لحظة)؛
-    // من غير الشرط ده كنا بنبعت طلب بتوكن فاضي فيرجع "Invalid token" ومايعيدش المحاولة تاني.
-    if (!sessionToken) return
-
-    let destroyed = false
-
-    async function init() {
-      setLoading(true)
-      setError('')
-      setSrc('')
-
-      try {
-        const res = await fetch('/api/bunny-token', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${sessionToken}`,
-          },
-          body: JSON.stringify({ videoId, courseId }),
-        })
-        const { libraryId, token, expires, error: apiError } = await res.json()
-        if (apiError || !token) throw new Error(apiError || 'Failed to load video')
-        if (destroyed) return
-
-        setSrc(`https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?token=${token}&expires=${expires}`)
-        setLoading(false)
-      } catch (e: any) {
-        if (!destroyed) { setError(e.message); setLoading(false) }
-      }
-    }
-
-    init()
-    return () => { destroyed = true }
-  }, [videoId, sessionToken])
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#000' }}>
@@ -100,11 +62,13 @@ function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { 
       {error && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', gap: 10 }}>
           <p style={{ color: '#ff8a75', fontWeight: 700 }}>{error}</p>
+          <button className="btn-primary" type="button" onClick={retry}>إعادة المحاولة</button>
         </div>
       )}
       {src && !error && (
         <iframe
           ref={frameRef}
+          title="فيديو الدرس"
           src={src}
           style={{ border: 0, position: 'absolute', top: 0, left: 0, height: '100%', width: '100%' }}
           allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen;"
@@ -146,6 +110,10 @@ function fmtCount(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
+function firstUnwatchedPartIndex(parts: { id: string }[] | undefined, progress: Record<string, boolean>) {
+  return Math.max(0, parts?.findIndex(({ id }) => !progress[id]) ?? 0)
+}
+
 export default function Learn() {
   const { courseId, chapterId, lessonId } = useParams<{ courseId: string; chapterId?: string; lessonId?: string }>()
   const [searchParams] = useSearchParams()
@@ -177,6 +145,7 @@ export default function Learn() {
 
   useEffect(() => {
     if (!authLoading && user && courseId) {
+      warmBunnyPlayerConnection()
       fetchData()
       supabase.auth.getSession().then(({ data: { session } }) => {
         setSessionToken(session?.access_token || '')
@@ -193,7 +162,11 @@ export default function Learn() {
     lessonsQuery = chapterId ? lessonsQuery.eq('chapter_id', chapterId) : lessonsQuery
     let outlineQuery = supabase.from('lesson_public_outline').select('*').eq('course_id', courseId).order('order_index')
     outlineQuery = chapterId ? outlineQuery.eq('chapter_id', chapterId) : outlineQuery
-    const [{ data: c }, { data: ch }, { data: playable }, { data: outline }, { data: e }, { data: p }, { data: q }, { data: qr }] = await Promise.all([
+    let partsQuery = supabase.from('lesson_videos').select('*, lessons!inner(course_id, chapter_id)')
+      .eq('lessons.course_id', courseId).order('order_index')
+    if (chapterId) partsQuery = partsQuery.eq('lessons.chapter_id', chapterId)
+    const [{ data: c }, { data: ch }, { data: playable }, { data: outline }, { data: e }, { data: p }, { data: q }, { data: qr },
+      { data: parts }, { data: partProgress }] = await Promise.all([
       supabase.from('courses').select('*').eq('id', courseId).single(),
       chapterId ? supabase.from('chapters').select('*').eq('id', chapterId).single() : Promise.resolve({ data: null }),
       lessonsQuery,
@@ -202,18 +175,15 @@ export default function Learn() {
       supabase.from('lesson_progress').select('lesson_id, completed').eq('student_id', user!.id),
       supabase.from('quizzes').select('*').eq('course_id', courseId!).not('lesson_id', 'is', null),
       supabase.from('quiz_results').select('quiz_id').eq('student_id', user!.id).eq('passed', true),
+      partsQuery,
+      supabase.from('lesson_video_progress').select('lesson_video_id, completed').eq('student_id', user!.id),
     ])
     // أجزاء الفيديو: الدرس الطويل يتقسّم لأجزاء متتابعة. الدرس اللي مالوش
     // أجزاء بيفضل شغّال بـ video_id زي ما هو.
-    const lessonIds = (playable || []).map((lesson: any) => lesson.id)
-    const [{ data: parts }, { data: partProgress }] = lessonIds.length
-      ? await Promise.all([
-          supabase.from('lesson_videos').select('*').in('lesson_id', lessonIds).order('order_index'),
-          supabase.from('lesson_video_progress').select('lesson_video_id, completed').eq('student_id', user!.id),
-        ])
-      : [{ data: [] as any[] }, { data: [] as any[] }]
+    const lessonIds = new Set((playable || []).map((lesson: any) => lesson.id))
     const partsByLesson: Record<string, any[]> = {}
     ;(parts || []).forEach((part: any) => {
+      if (!lessonIds.has(part.lesson_id)) return
       if (!partsByLesson[part.lesson_id]) partsByLesson[part.lesson_id] = []
       partsByLesson[part.lesson_id].push(part)
     })
@@ -283,6 +253,7 @@ export default function Learn() {
         idx = 0
         for (let i = 0; i < l.length; i++) if (!blockedAt(i)) idx = i
       }
+      setActivePartIndex(firstUnwatchedPartIndex(partsByLesson[l[idx].id], donePartIds))
       setCurrentLesson(l[idx])
     }
     setLoading(false)
@@ -301,15 +272,6 @@ export default function Learn() {
     supabase.rpc('get_quiz_questions_for_student', { p_quiz_id: quiz.id })
       .then(({ data }) => setQuestionCount(data?.length || 0))
   }, [currentLesson?.id, quizByLesson])
-
-  // أول جزء غير مكتمل هو نقطة البداية عند فتح الدرس.
-  useEffect(() => {
-    if (!currentLesson) return
-    const parts = lessonParts[currentLesson.id] || []
-    if (parts.length === 0) { setActivePartIndex(0); return }
-    const firstUnseen = parts.findIndex((part: any) => !partProgress[part.id])
-    setActivePartIndex(firstUnseen === -1 ? 0 : firstUnseen)
-  }, [currentLesson?.id, lessonParts, partProgress])
 
   /// إنهاء جزء: يُسجَّل، ثم يبدأ الجزء التالي تلقائيًا. آخر جزء ⇒ الدرس مكتمل.
   async function completePart(part: any, parts: any[], index: number) {
@@ -702,6 +664,7 @@ export default function Learn() {
                 // الدرس المقفول بالاشتراك بيفضل قابل للضغط عشان تظهر للطالب
                 // دعوة الاشتراك.
                 onClick={() => {
+                  setActivePartIndex(firstUnwatchedPartIndex(lessonParts[lesson.id], partProgress))
                   setCurrentLesson(lesson)
                   setDrawerOpen(false)
                   window.scrollTo({ top: 0, behavior: 'smooth' })
