@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { User, Phone, Mail, Save, Lock, Trash2, AlertTriangle, Fingerprint } from 'lucide-react'
+import { User, Phone, Mail, Save, Lock, Trash2, AlertTriangle, Fingerprint, CheckCircle2 } from 'lucide-react'
+import type { PasskeyMetadata } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { isPasskeySupported, passkeyErrorMessage } from '../lib/passkeys'
 import { useAuth } from '../hooks/useAuth'
@@ -66,36 +67,54 @@ export default function Profile() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteForm, setDeleteForm] = useState({ password: '', email: '', phrase: '' })
   const [deleting, setDeleting] = useState(false)
-  const [passkeys, setPasskeys] = useState<{ id: string; friendly_name?: string; created_at: string }[]>([])
+  const [passkeys, setPasskeys] = useState<PasskeyMetadata[] | null>()
+  const [localPasskeyId, setLocalPasskeyId] = useState<string | null>(null)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const passkeyAvailable = isPasskeySupported()
-
-  const loadPasskeys = useCallback(async () => {
-    if (!passkeyAvailable) return
-    try {
-      const { data, error } = await supabase.auth.passkey.list()
-      if (!error && data) setPasskeys(data)
-    } catch {
-      // القائمة تحسين إضافي فقط، مفيش داعي نكسر الصفحة لو فشلت
-    }
-  }, [passkeyAvailable])
+  const passkeyStorageKey = user ? `qm_profile_passkey:${user.id}` : null
+  const activatedHere = passkeys?.some(passkey => passkey.id === localPasskeyId)
+  const passkeyEnabled = Boolean(passkeys?.length)
 
   useEffect(() => {
-    if (user) void loadPasskeys()
-  }, [user, loadPasskeys])
+    if (!passkeyAvailable || !passkeyStorageKey) return
+    let cancelled = false
+    setPasskeys(undefined)
+    try {
+      setLocalPasskeyId(window.localStorage.getItem(passkeyStorageKey))
+    } catch {
+      setLocalPasskeyId(null)
+    }
+
+    async function loadPasskeys() {
+      try {
+        const { data } = await supabase.auth.passkey.list()
+        if (!cancelled) setPasskeys(data)
+      } catch {
+        if (!cancelled) setPasskeys(null)
+      }
+    }
+    void loadPasskeys()
+    return () => { cancelled = true }
+  }, [passkeyAvailable, passkeyStorageKey])
 
   async function handleAddPasskey() {
-    if (passkeyBusy) return
+    if (passkeyBusy || !passkeyStorageKey || passkeys === undefined) return
     setPasskeyBusy(true)
     try {
-      const { error } = await supabase.auth.registerPasskey()
-      if (error) {
+      const { data, error } = await supabase.auth.registerPasskey()
+      if (error || !data) {
         const message = passkeyErrorMessage(error, 'تعذّر تفعيل الدخول بالبصمة. حاول مجددًا')
         if (message) toast.error(message)
         return
       }
+      setPasskeys(current => [...(current ?? []).filter(passkey => passkey.id !== data.id), data])
+      setLocalPasskeyId(data.id)
+      try {
+        window.localStorage.setItem(passkeyStorageKey, data.id)
+      } catch {
+        // Activation still succeeds if this browser blocks local storage.
+      }
       toast.success('تم تفعيل الدخول بالبصمة على هذا الجهاز !')
-      await loadPasskeys()
     } catch (error) {
       const message = passkeyErrorMessage(error, 'تعذّر تفعيل الدخول بالبصمة. حاول مجددًا')
       if (message) toast.error(message)
@@ -113,8 +132,8 @@ export default function Profile() {
         toast.error('تعذّر حذف البصمة. حاول مجددًا')
         return
       }
+      setPasskeys(current => current?.filter(passkey => passkey.id !== passkeyId) ?? [])
       toast.success('تم حذف البصمة')
-      await loadPasskeys()
     } catch {
       toast.error('تعذّر حذف البصمة. حاول مجددًا')
     } finally {
@@ -374,11 +393,20 @@ export default function Profile() {
             <Fingerprint size={18} />
             الدخول بالبصمة
           </h2>
-          <p className="text-sm text-gray-500 leading-7 mb-4">
-            فعّلها على هذا الجهاز لتدخل حسابك ببصمتك أو وجهك بدل كتابة كلمة المرور.
-          </p>
+          {passkeyEnabled ? (
+            <p role="status" className="flex items-center gap-2 text-sm font-bold leading-7 text-emerald-700 mb-4">
+              <CheckCircle2 size={17} aria-hidden="true" />
+              {activatedHere ? 'تم تفعيل البصمة على هذا الجهاز' : 'تم تفعيل الدخول بالبصمة على حسابك'}
+            </p>
+          ) : (
+            <p className="text-sm text-gray-500 leading-7 mb-4">
+              {passkeys === undefined && 'جاري التحقق من حالة البصمة...'}
+              {passkeys === null && 'تعذّر تحميل حالة البصمة. يمكنك إعادة تحميل الصفحة للتحقق منها.'}
+              {passkeys && 'فعّلها على هذا الجهاز لتدخل حسابك ببصمتك أو وجهك بدل كتابة كلمة المرور.'}
+            </p>
+          )}
 
-          {passkeys.length > 0 && (
+          {!!passkeys?.length && (
             <ul className="space-y-2 mb-4">
               {passkeys.map(passkey => (
                 <li key={passkey.id} className="flex items-center justify-between gap-3 border border-gray-200 rounded-xl px-4 py-3">
@@ -404,11 +432,11 @@ export default function Profile() {
           <button
             type="button"
             onClick={handleAddPasskey}
-            disabled={passkeyBusy}
+            disabled={passkeyBusy || passkeys === undefined}
             className="btn-primary flex items-center gap-2 py-3 px-6"
           >
             <Fingerprint size={16} />
-            {passkeyBusy ? 'جاري التفعيل...' : 'تفعيل البصمة على هذا الجهاز'}
+            {passkeyBusy ? 'جاري التحقق...' : passkeyEnabled ? 'إضافة مفتاح مرور' : 'تفعيل البصمة على هذا الجهاز'}
           </button>
         </div>
         )}
