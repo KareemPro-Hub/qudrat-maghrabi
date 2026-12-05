@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { User, Phone, Mail, Save, Lock, Trash2, AlertTriangle, Fingerprint, CheckCircle2 } from 'lucide-react'
 import type { PasskeyMetadata } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
@@ -255,16 +255,27 @@ export default function Profile() {
 
   const roleLabel: Record<string, string> = {
     student: 'طالب', parent: 'ولي أمر', teacher: 'مدرس',
-    admin: 'مدير المنصة', content_manager: 'مسؤول محتوى', student_manager: 'مسؤول طلاب'
+    admin: 'مدير المنصة', content_manager: 'مسؤول محتوى', student_manager: 'مسؤول طلاب', quiz_manager: 'مشرف الاختبارات'
   }
+  const isStaff = ['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile?.role || '')
+  const displayRole = profile?.staff_subject === 'verbal'
+    ? 'مدرّس اللفظي'
+    : (roleLabel[profile?.role || 'student'] || 'طالب')
 
   return (
     <div className="min-h-screen py-10">
       <div className="max-w-2xl mx-auto px-4">
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-black text-brand-navy">الملف الشخصي</h1>
-          <p className="text-gray-500 mt-1">إدارة بياناتك الشخصية وكلمة المرور</p>
+        <div className="mb-8 flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-3xl font-black text-brand-navy">إعدادات الحساب</h1>
+            <p className="text-gray-500 mt-1">إدارة بياناتك الشخصية وكلمة المرور والدخول بالبصمة</p>
+          </div>
+          {isStaff && (
+            <Link to="/admin" className="px-4 py-2 rounded-xl bg-purple-100 text-brand-purple text-sm font-bold hover:bg-purple-200 transition">
+              العودة للوحة الإدارة
+            </Link>
+          )}
         </div>
 
         {/* Avatar & Info */}
@@ -276,7 +287,7 @@ export default function Profile() {
             <h2 className="text-xl font-black text-brand-navy">{profile?.full_name}</h2>
             <p className="text-gray-400 text-sm">{profile?.email}</p>
             <span className="inline-block mt-1 bg-purple-100 text-brand-purple text-xs font-bold px-3 py-1 rounded-full">
-              {roleLabel[profile?.role || 'student'] || 'طالب'}
+              {displayRole}
             </span>
           </div>
         </div>

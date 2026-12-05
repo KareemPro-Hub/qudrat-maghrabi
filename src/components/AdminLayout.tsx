@@ -26,6 +26,7 @@ const navDefs: {
   { to: '/admin/notifications', label: 'الإشعارات', icon: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 8h18c0-1-3-1-3-8ZM10 21h4" />, badgeKey: 'notifications' as const },
   { to: '/admin/team', label: 'فريق العمل', icon: <><circle cx="8" cy="8" r="3" /><circle cx="17" cy="8" r="3" /><path d="M2 20c.4-4 2.4-6 6-6s5.6 2 6 6M12 20c.5-3.7 2.2-5.5 5-5.5s4.5 1.8 5 5.5" /></> },
   { to: '/admin/settings', adminOnly: true, label: 'الإعدادات', icon: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" /></> },
+  { to: '/profile', label: 'إعدادات الحساب', icon: <><circle cx="12" cy="8" r="4" /><path d="M4 20c.6-4 3.2-6 8-6s7.4 2 8 6" /></> },
 ]
 
 const PANEL_META: Record<string, { title: string; subtitle: string; action?: { label: string; to: string } }> = {
@@ -167,9 +168,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <strong>{profile.full_name}</strong>
             <span>{isVerbal ? 'مدرّس اللفظي' : profile.role === 'admin' ? 'مدير المنصة · الكمي' : ROLE_LABEL[profile.role]}</span>
           </div>
-          <button className="signout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج">
-            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
-          </button>
+          <div className="sidebar-profile-actions">
+            <Link to="/profile" className="profile-settings-icon" aria-label="إعدادات الحساب وتفعيل البصمة" title="إعدادات الحساب وتفعيل البصمة">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" /></svg>
+            </Link>
+            <button className="signout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج">
+              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            </button>
+          </div>
         </div>
       </aside>
 
