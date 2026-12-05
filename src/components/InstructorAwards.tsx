@@ -4,6 +4,13 @@ import '../styles/instructor-awards.css'
 
 const certificates = [
   {
+    title: 'رخصة مدرب مهنية',
+    issuer: 'هيئة تقويم التعليم والتدريب',
+    description: 'رخصة مهنية معتمدة في مجال الرخصة العامة (رقم 8463)، سارية حتى 2031.',
+    category: 'اعتماد مهني',
+    image: '/awards/professional-trainer-license.jpg', width: 1024, height: 662,
+  },
+  {
     title: 'تكريم «إبداع 2025»',
     issuer: 'الإدارة العامة للتعليم بمنطقة الرياض',
     description: 'شكر وتقدير للمساهمة في نشر ثقافة الموهبة والإبداع.',
