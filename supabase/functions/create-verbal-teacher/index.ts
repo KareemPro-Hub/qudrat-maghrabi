@@ -24,6 +24,11 @@ Deno.serve(createVerbalTeacherHandler({
     })
     if (error?.code === 'email_exists' || error?.code === 'user_already_exists') return 'duplicate'
     if (error?.code === 'weak_password') return 'weak_password'
-    return !error && data.user ? 'created' : 'failed'
+    if (error || !data.user) return 'failed'
+    const { data: profile, error: profileError } = await admin.from('profiles').select('role, staff_subject, is_active')
+      .eq('id', data.user.id).maybeSingle()
+    return !profileError && profile?.role === 'teacher' && profile.staff_subject === 'verbal' && profile.is_active
+      ? 'created'
+      : 'failed'
   },
 }))
