@@ -1,3 +1,11 @@
+## آخر تنفيذ — تعديل تصميم «خطة اختبارك» (محلي غير منشور)، 2026-12-06
+- **طلب كريم:** إزالة الخطوط غير الاحترافية تحت زر «تعديل الخطة» وأسفل كرت «مهام اليوم». السبب: حدود `ExpansionTile` الافتراضية عند فتح الكرت.
+- **التعديل:** `App/lib/features/exam_plan/exam_plan_screen.dart` (كرتا «المهام المتأخرة» وأيام الخطة): `shape` و`collapsedShape` = `Border()` و`Card(clipBehavior: Clip.antiAlias)`. لا تغيير في المنطق.
+- **الحالة:** commit محلي `247908f` على `flutter-app` فوق `f5eabf5`، **غير مدفوع وغير مبني وغير منشور** بطلب كريم. `dart analyze` 0 و95 اختبار ناجحة.
+- **الإصدار المنتظر:** آيفون `1.1.11 (23)` قيد مراجعة أبل (`WAITING_FOR_REVIEW`). هذا التعديل سيدخل الإصدار التالي (`1.1.12` أو ما يقرره كريم). لا تدفع `flutter-app` قبل طلبه لأن الدفع يطلق بناء Xcode Cloud تلقائيًا.
+
+---
+
 ## آخر تنفيذ — إرسال آيفون `1.1.11 (23)` لمراجعة أبل (`WAITING_FOR_REVIEW`) ✅، 2026-12-04
 - **المصدر (`flutter-app`, commit `f5eabf5`):** يشمل «خطة اختبارك» مع مزامنة الموقع والتطبيق، فتح حساب الطالب فور التسجيل، دعم Apple Password AutoFill (`webcredentials:www.qudratmaghrabi.com`) والحفاظ على الجلسة بعد التحديث، وإزالة الكتابة الزائدة عند الدخول (`dart analyze` 0، 95 اختبار Flutter + 13 اختبار Python ناجحة).
 - **تفعيل Associated Domains وبناء Xcode Cloud #23:** فشل بناءا 20 و21 في التصدير لعدم تفعيل خاصية **Associated Domains** على معرّف `com.alimaghrabi.qudrat.ios` (`8U3469PQJN`) في Apple Developer. تم تفعيلها، واكتمل بناء Xcode Cloud رقم **23** (`bef20363-d449-493f-ad0b-3fcacce21996`, build ID `c35fdbf2-6717-4bc7-92a0-e928b230fd04`, `VALID`).
