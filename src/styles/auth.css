@@ -224,3 +224,4 @@
 .auth-passkey:hover:not(:disabled){border-color:#b79ad6;background:#faf6ff}
 .auth-passkey:disabled{opacity:.6;cursor:default}
 .auth-passkey svg{color:#7833dc}
+.auth-passkey-help{margin:6px 0 0;color:#60536a;font-size:12px;line-height:1.6;text-align:center}

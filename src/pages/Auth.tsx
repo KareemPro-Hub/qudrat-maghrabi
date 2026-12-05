@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, User, Phone, LogIn, UserPlus, Fingerprint } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { isPasskeySupported, passkeyErrorMessage } from '../lib/passkeys'
+import { isPasskeySupported, passkeyErrorMessage, PASSKEY_SETUP_HINT } from '../lib/passkeys'
 import toast from 'react-hot-toast'
 
 type Mode = 'login' | 'signup'
 type SocialProvider = 'google' | 'facebook' | 'apple'
+const PASSKEY_LOGIN_FALLBACK = 'تعذّر الدخول بالبصمة. جرّب كلمة المرور'
+const PASSKEY_NOT_ALLOWED = 'لم يكتمل الدخول بالبصمة. إذا لم تفعّلها من قبل، سجّل الدخول بكلمة المرور وفعّلها من الملف الشخصي.'
 
 const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, string> = {
   google: 'Google',
@@ -175,13 +177,13 @@ export default function Auth() {
     try {
       const { data, error } = await supabase.auth.signInWithPasskey()
       if (error || !data?.user) {
-        const message = passkeyErrorMessage(error, 'تعذّر الدخول بالبصمة. جرّب كلمة المرور')
+        const message = passkeyErrorMessage(error, PASSKEY_LOGIN_FALLBACK, PASSKEY_NOT_ALLOWED)
         if (message) toast.error(message)
         return
       }
       await routeAfterSignIn(data.user.id)
     } catch (error) {
-      const message = passkeyErrorMessage(error, 'تعذّر الدخول بالبصمة. جرّب كلمة المرور')
+      const message = passkeyErrorMessage(error, PASSKEY_LOGIN_FALLBACK, PASSKEY_NOT_ALLOWED)
       if (message) toast.error(message)
     } finally {
       setPasskeyLoading(false)
@@ -397,15 +399,19 @@ export default function Auth() {
               </form>
 
               {passkeyAvailable && (
-                <button
-                  type="button"
-                  className="auth-passkey"
-                  onClick={handlePasskeyLogin}
-                  disabled={passkeyLoading}
-                >
-                  <Fingerprint size={20} strokeWidth={1.9} />
-                  {passkeyLoading ? 'جاري التحقق...' : 'الدخول بالبصمة'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="auth-passkey"
+                    aria-describedby="auth-passkey-help"
+                    onClick={handlePasskeyLogin}
+                    disabled={passkeyLoading}
+                  >
+                    <Fingerprint size={20} strokeWidth={1.9} />
+                    {passkeyLoading ? 'جاري التحقق...' : 'الدخول بالبصمة'}
+                  </button>
+                  <p id="auth-passkey-help" className="auth-passkey-help">{PASSKEY_SETUP_HINT}</p>
+                </>
               )}
 
               <div>
