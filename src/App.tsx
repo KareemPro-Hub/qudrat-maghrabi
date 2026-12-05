@@ -12,7 +12,7 @@ import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailed from './pages/PaymentFailed'
 import Dashboard from './pages/Dashboard'
-import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from './lib/goldenSections'
+import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTION_EXPLANATION_ROUTE } from './lib/goldenSections'
 import Quiz from './pages/Quiz'
 import QuizResult from './pages/QuizResult'
 import Learn from './pages/Learn'
@@ -67,6 +67,7 @@ const AdminEnrollments = lazyWithReload(() => import('./pages/admin/AdminEnrollm
 const AdminQuizzes = lazyWithReload(() => import('./pages/admin/AdminQuizzes'))
 const AdminGoldenLive = lazyWithReload(() => import('./pages/admin/AdminGoldenLive'))
 const GoldenLive = lazyWithReload(() => import('./pages/GoldenLive'))
+const GoldenSectionExplanation = lazyWithReload(() => import('./pages/GoldenSectionExplanation'))
 const AdminNotifications = lazyWithReload(() => import('./pages/admin/AdminNotifications'))
 const AdminTeam = lazyWithReload(() => import('./pages/admin/AdminTeam'))
 const AdminCoupons = lazyWithReload(() => import('./pages/admin/AdminCoupons'))
@@ -193,6 +194,7 @@ export default function App() {
         <Route path="/admin/coupons" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminCoupons /></AdminLayout></Suspense>} />
         <Route path="/admin/settings" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminSettings /></AdminLayout></Suspense>} />
         <Route path="/quiz/:quizId" element={<Layout><Quiz /></Layout>} />
+        <Route path={GOLDEN_SECTION_EXPLANATION_ROUTE} element={<Layout><Suspense fallback={<AdminFallback />}><GoldenSectionExplanation /></Suspense></Layout>} />
         <Route path="/quiz/:quizId/result/:resultId" element={<Layout><QuizResult /></Layout>} />
         <Route path="/about" element={<Layout><About /></Layout>} />
         <Route path="/contact" element={<Layout><Contact /></Layout>} />

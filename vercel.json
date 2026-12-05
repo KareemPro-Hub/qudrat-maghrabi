@@ -11,6 +11,10 @@
       "destination": "/golden-sections/live/index.html"
     },
     {
+      "source": "/golden-sections/:sectionId/explanation",
+      "destination": "/index.html"
+    },
+    {
       "source": "/:page(courses|about|contact|privacy|terms|refund|account-deletion)",
       "destination": "/page-meta/:page.html"
     },
@@ -68,6 +72,10 @@
     }
   },
   "headers": [
+    {
+      "source": "/golden-sections/:sectionId/explanation",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
     {
       "source": "/.well-known/apple-app-site-association",
       "headers": [
