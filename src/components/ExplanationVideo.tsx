@@ -10,7 +10,7 @@ const EXPLANATION_WM_SPOTS = [
   { top: '78%', left: '6%' },
 ] as const
 
-export default function ExplanationVideo({ videoId, courseId, sessionToken, watermark, onClose }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onClose: () => void }) {
+export default function ExplanationVideo({ videoId, courseId, sessionToken, watermark, onClose, title = 'فيديو شرح الإجابة' }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onClose: () => void, title?: string }) {
   const { frameRef, loading, error, src, retry } = useBunnyPlayback(videoId, courseId, sessionToken)
   // نفس علامة مشغّل الدرس: بتتنقّل بين أربع زوايا كل 12 ثانية عشان ما تتقصّش من الصورة.
   const [wmSpot, setWmSpot] = useState(0)
@@ -24,7 +24,7 @@ export default function ExplanationVideo({ videoId, courseId, sessionToken, wate
   return (
     <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
       <div className="w-full max-w-3xl bg-black rounded-2xl overflow-hidden relative">
-        <button onClick={onClose} className="absolute top-3 left-3 z-10 bg-white/20 hover:bg-white/40 rounded-full p-1.5 text-white transition-colors">
+        <button onClick={onClose} aria-label="إغلاق الفيديو" className="absolute top-3 left-3 z-10 bg-white/20 hover:bg-white/40 rounded-full p-1.5 text-white transition-colors">
           <X size={18} />
         </button>
         {loading && <div className="h-64 flex items-center justify-center"><div className="w-10 h-10 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" /></div>}
@@ -38,7 +38,7 @@ export default function ExplanationVideo({ videoId, courseId, sessionToken, wate
           <div style={{ position: 'relative', aspectRatio: '16/9' }}>
             <iframe
               ref={frameRef}
-              title="فيديو شرح الإجابة"
+              title={title}
               src={src}
               style={{ border: 0, position: 'absolute', inset: 0, width: '100%', height: '100%' }}
               allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"

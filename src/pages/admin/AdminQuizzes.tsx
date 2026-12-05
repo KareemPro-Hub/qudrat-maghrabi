@@ -12,7 +12,7 @@ const CLOUDINARY_CLOUD = 'dzgfvs0gi'
 const CLOUDINARY_PRESET = 'qudrat_thumbnails'
 
 const optionLabels: Record<string, string> = { a: 'أ', b: 'ب', c: 'ج', d: 'د' }
-const emptyQuiz = { title: '', course_id: '', lesson_id: '', description: '', total_marks: 10, pass_marks: 6, time_limit_minutes: '' }
+const emptyQuiz = { title: '', course_id: '', lesson_id: '', description: '', total_marks: 10, pass_marks: 6, time_limit_minutes: '', section_video_id: '' }
 const emptyQ = { question_text: '', option_a: 'أ', option_b: 'ب', option_c: 'ج', option_d: 'د', correct_answer: 'a', marks: 1, explanation: '', explanation_video_id: '', question_image_url: '', question_link_url: '', question_link_text: '' }
 
 function usePreviewDialog(onClose: () => void) {
@@ -228,6 +228,23 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
     setLessons(data || [])
   }
 
+  function quizValues() {
+    const { section_video_id, ...values } = quizForm
+    return {
+      ...values,
+      lesson_id: values.lesson_id || null,
+      time_limit_minutes: values.time_limit_minutes ? Number(values.time_limit_minutes) : null,
+      ...(golden ? { section_video_id: section_video_id.trim().toLowerCase() || null } : {}),
+    }
+  }
+
+  const sectionVideoField = golden && (
+    <label>فيديو شرح القسم الكامل (رقم فيديو Bunny)
+      <input value={quizForm.section_video_id} onChange={(e) => setQuizForm({ ...quizForm, section_video_id: e.target.value.trim() })}
+        pattern="[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" dir="ltr" />
+    </label>
+  )
+
   async function handleSaveQuiz(e: React.FormEvent) {
     e.preventDefault()
     if (!quizForm.title || !quizForm.course_id) return toast.error('عنوان الاختبار والكورس مطلوبان')
@@ -235,7 +252,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
     setSaving(true)
     const { data: newQuiz, error } = await supabase
       .from('quizzes')
-      .insert({ ...quizForm, lesson_id: quizForm.lesson_id || null, time_limit_minutes: quizForm.time_limit_minutes ? Number(quizForm.time_limit_minutes) : null })
+      .insert(quizValues())
       .select('id')
       .single()
     if (error || !newQuiz) { toast.error('حدث خطأ أثناء إنشاء الاختبار'); setSaving(false); return }
@@ -254,6 +271,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
       title: quiz.title || '',
       course_id: quiz.course_id || '',
       lesson_id: quiz.lesson_id || '',
+      section_video_id: quiz.section_video_id || '',
       description: quiz.description || '',
       total_marks: quiz.total_marks ?? 10,
       pass_marks: quiz.pass_marks ?? 6,
@@ -269,10 +287,14 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
     setSaving(true)
     const { error } = await supabase
       .from('quizzes')
-      .update({ ...quizForm, lesson_id: quizForm.lesson_id || null, time_limit_minutes: quizForm.time_limit_minutes ? Number(quizForm.time_limit_minutes) : null })
+      .update(quizValues())
       .eq('id', editQuizId)
-    if (error) toast.error('حدث خطأ أثناء تعديل الاختبار')
-    else toast.success('تم تعديل الاختبار ✅')
+    if (error) {
+      toast.error(error.code === '23505' && golden ? 'الفيديو الكامل مرتبط بقسم آخر' : 'حدث خطأ أثناء تعديل الاختبار')
+      setSaving(false)
+      return
+    }
+    toast.success('تم تعديل الاختبار ✅')
     setEditQuizId(null)
     setQuizForm(emptyQuiz)
     fetchAll()
@@ -556,6 +578,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
               </select>
             </label>}
+            {sectionVideoField}
             <label>الوصف<textarea rows={2} value={quizForm.description} onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })} placeholder="وصف مختصر..." /></label>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
               <label>الدرجة الكاملة<input type="number" value={quizForm.total_marks} onChange={(e) => setQuizForm({ ...quizForm, total_marks: Number(e.target.value) })} /></label>
@@ -622,6 +645,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
               </select>
             </label>}
+            {sectionVideoField}
             <label>الوصف<textarea rows={2} value={quizForm.description} onChange={(e) => setQuizForm({ ...quizForm, description: e.target.value })} placeholder="وصف مختصر..." /></label>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
               <label>الدرجة الكاملة<input type="number" value={quizForm.total_marks} onChange={(e) => setQuizForm({ ...quizForm, total_marks: Number(e.target.value) })} /></label>

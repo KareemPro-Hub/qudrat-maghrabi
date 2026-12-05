@@ -272,6 +272,23 @@
 .quiz-catalog-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
 .quiz-catalog-actions .primary-study-button.compact{flex:1;min-width:140px;justify-content:center;text-decoration:none}
 .quiz-catalog-actions .secondary-button{margin-right:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.golden-section-card{display:block;align-self:start}
+.golden-section-card[open]{border-color:#d8c4ef}
+.golden-section-summary{display:grid;gap:12px;cursor:pointer;list-style:none}
+.golden-section-summary::-webkit-details-marker{display:none}
+.golden-section-summary:focus-visible{outline:2px solid #7c35df;outline-offset:5px;border-radius:8px}
+.golden-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#2b193d;font-size:19px;line-height:1.4}
+.golden-section-title strong{font-weight:900}
+.golden-section-title svg{color:#7c35df;flex:none}
+.golden-section-card[open] .golden-section-title svg{transform:rotate(180deg)}
+.golden-section-actions{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.golden-section-action{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #ded1ef;border-radius:13px;background:#f8f3ff;color:#54278c;text-decoration:none;text-align:start;font-size:14px;font-weight:800}
+.golden-section-action svg{flex:none}
+.golden-section-action small{display:block;font-weight:500;font-size:12px}
+.golden-section-action:hover:not(:disabled){background:#efe4fe}
+.golden-section-action:focus-visible{outline:2px solid #7c35df;outline-offset:2px}
+.golden-section-action:disabled{border-color:var(--line);background:#f6f3f8;color:#6f6577;cursor:default}
+.golden-section-actions .secondary-button{justify-self:start}
 .foundation-quizzes-box{padding:24px;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:var(--shadow)}
 .foundation-quizzes-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .foundation-quizzes-head h3{margin:0;font-size:21px;font-weight:900;color:#2b193d}

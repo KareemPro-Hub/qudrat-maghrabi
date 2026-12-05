@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, Lock, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
+import ExplanationVideo from '../components/ExplanationVideo'
 import StudentNotifications from '../components/StudentNotifications'
 import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
@@ -120,6 +121,7 @@ export default function Dashboard() {
   const [quizResults, setQuizResults] = useState<any[]>([])
   const [upcomingQuiz, setUpcomingQuiz] = useState<any>(null)
   const [goldenQuizzes, setGoldenQuizzes] = useState<any[]>([])
+  const [sectionVideo, setSectionVideo] = useState<{ id: string; title: string; sessionToken: string } | null>(null)
   const [foundationQuizzes, setFoundationQuizzes] = useState<any[]>([])
   const [goldenLessons, setGoldenLessons] = useState<any[]>([])
   const [examPlanData, setExamPlanData] = useState<{ access: ExamPlanAccess; tasks: ExamTask[]; unavailable: boolean }>({
@@ -197,6 +199,15 @@ export default function Dashboard() {
     return lesson.chapter_id
       ? `/learn/${lesson.course_id}/${lesson.chapter_id}/${lesson.id}`
       : `/learn/${lesson.course_id}`
+  }
+
+  async function openSectionVideo(id: string, title: string) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) {
+      navigate(loginPath)
+      return
+    }
+    setSectionVideo({ id, title, sessionToken: session.access_token })
   }
 
   async function fetchData() {
@@ -392,9 +403,10 @@ export default function Dashboard() {
     const goldenAvailable = enrichedQuizzes.filter((q: any) => q.course_id === GOLDEN_SECTIONS_COURSE_ID && !q.lesson_id)
     const goldenById = new Map(goldenAvailable.map((quiz: any) => [quiz.id, quiz]))
     const goldenList = catalogError ? goldenAvailable : (goldenCatalog || []).map(
-      (entry: { id: string; title: string; is_free: boolean; can_access: boolean }) => ({
+      (entry: { id: string; title: string; is_free: boolean; can_access: boolean; section_video_id?: string | null }) => ({
         ...goldenById.get(entry.id), id: entry.id, title: entry.title, isFree: entry.is_free,
         locked: !entry.can_access, questionCount: goldenById.get(entry.id)?.questionCount ?? null,
+        section_video_id: entry.section_video_id,
       }),
     )
     const foundationList = enrichedQuizzes.filter((q: any) => q.course_id === FOUNDATION_COURSE_ID)
@@ -966,7 +978,7 @@ export default function Dashboard() {
           <div className="simple-view-head">
             <div>
               <h2>الأقسام الذهبية</h2>
-              <p>جميع اختبارات وبنوك الأقسام الذهبية في مكان واحد، بدون خلط مع دورة التأسيس.</p>
+              <p>افتح القسم لمشاهدة الشرح الكامل أو حل الاختبار سؤالًا بسؤال.</p>
             </div>
             <span className="simple-view-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg></span>
           </div>
@@ -1004,8 +1016,9 @@ export default function Dashboard() {
               {goldenQuizzes.length > 0 ? (
                 <div className="quiz-catalog-grid">
                   {goldenQuizzes.map((q: any, idx: number) => (
-                    <article className="quiz-catalog-card" key={q.id}>
-                      <div className="quiz-catalog-top">
+                    <details className="quiz-catalog-card golden-section-card" key={q.id}>
+                      <summary className="golden-section-summary">
+                      <span className="quiz-catalog-top">
                         <span className="quiz-index-badge">{String(idx + 1).padStart(2, '0')}</span>
                         <span className={`quiz-status-pill${q.passed ? ' passed' : q.attemptCount > 0 ? ' tried' : ''}`}>
                           {q.locked ? 'يتطلب اشتراكًا' : q.passed
@@ -1014,22 +1027,33 @@ export default function Dashboard() {
                               ? `أعد المحاولة · ${q.bestPercentage ?? 0}%`
                               : 'جديد'}
                         </span>
-                      </div>
-                      <h4>{q.title}</h4>
-                      {q.description && <p className="quiz-catalog-desc">{q.description}</p>}
-                      <div className="quiz-catalog-meta">
+                      </span>
+                      <span className="golden-section-title"><strong>{q.title}</strong><ChevronDown size={19} aria-hidden="true" /></span>
+                      {q.description && <span className="quiz-catalog-desc">{q.description}</span>}
+                      <span className="quiz-catalog-meta">
                         {q.isFree && <span>مجاني</span>}
                         {q.questionCount !== null && <span>{q.questionCount} سؤال</span>}
                         {q.time_limit_minutes ? <span>{q.time_limit_minutes} دقيقة</span> : null}
                         {q.total_marks ? <span>الدرجة: {q.total_marks}</span> : null}
-                      </div>
-                      <div className="quiz-catalog-actions">
+                      </span>
+                      </summary>
+                      <div className="golden-section-actions">
                         {q.locked ? (
-                          <Link to={PRICING_PATH} className="secondary-button">عرض الاشتراكات</Link>
+                          <>
+                            <Link to={PRICING_PATH} className="golden-section-action"><Lock size={18} aria-hidden="true" /><span>شرح {q.title}<small>يتطلب اشتراكًا</small></span></Link>
+                            <Link to={PRICING_PATH} className="golden-section-action"><Lock size={18} aria-hidden="true" /><span>اختبار {q.title}<small>يتطلب اشتراكًا</small></span></Link>
+                          </>
                         ) : (
-                          <Link to={`/quiz/${q.id}`} className="primary-study-button compact">
-                            {q.attemptCount > 0 ? 'إعادة الاختبار' : 'ابدأ الاختبار'}
-                          </Link>
+                          <>
+                            <button type="button" className="golden-section-action" disabled={!q.section_video_id} onClick={() => void openSectionVideo(q.section_video_id, `شرح ${q.title}`)}>
+                              <Video size={18} aria-hidden="true" /><span>شرح {q.title}<small>{q.section_video_id ? 'فيديو الشرح الكامل' : 'الفيديو غير متاح حاليًا'}</small></span>
+                            </button>
+                            {q.questionCount === 0 ? (
+                              <button type="button" className="golden-section-action" disabled><ClipboardList size={18} aria-hidden="true" /><span>اختبار {q.title}<small>الأسئلة قيد التجهيز</small></span></button>
+                            ) : (
+                              <Link to={`/quiz/${q.id}`} className="golden-section-action"><ClipboardList size={18} aria-hidden="true" /><span>اختبار {q.title}<small>سؤال بسؤال</small></span></Link>
+                            )}
+                          </>
                         )}
                         {q.lastResultId && (
                           <Link to={`/quiz/${q.id}/result/${q.lastResultId}`} className="secondary-button">
@@ -1037,7 +1061,7 @@ export default function Dashboard() {
                           </Link>
                         )}
                       </div>
-                    </article>
+                    </details>
                   ))}
                 </div>
               ) : goldenLessons.length === 0 ? (
@@ -1074,6 +1098,10 @@ export default function Dashboard() {
                 </section>
               )}
           </>
+          {sectionVideo && (
+            <ExplanationVideo videoId={sectionVideo.id} courseId={GOLDEN_SECTIONS_COURSE_ID} sessionToken={sectionVideo.sessionToken}
+              watermark={(user.email || profile?.phone || user.id.slice(0, 8)).trim()} title={sectionVideo.title} onClose={() => setSectionVideo(null)} />
+          )}
         </section>
 
         {/* ===== حسابي ===== */}
