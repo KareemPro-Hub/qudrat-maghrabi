@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Plus, Trash2, Edit, ArrowRight, Video, Eye, EyeOff, FileText, Upload, Layers, LayoutGrid, Rows3, Table2, ListVideo } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
 import { sendMobilePush } from '../../lib/pushNotifications'
 import { assertLessonFileAvailable, LESSON_FILES_BUCKET, MAX_LESSON_FILE_BYTES, lessonFileStoragePath } from '../../lib/lessonFileDelivery'
 import toast from 'react-hot-toast'
@@ -23,6 +24,9 @@ const UNASSIGNED = { id: null as string | null, title: 'دروس بدون باب
 export default function AdminLessons() {
   const { courseId } = useParams<{ courseId: string }>()
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const subject = profile?.staff_subject ?? 'quantitative'
+  const isVerbal = subject === 'verbal'
   const [course, setCourse] = useState<any>(null)
   const [chapters, setChapters] = useState<any[]>([])
   const [allLessons, setAllLessons] = useState<any[]>([])
@@ -59,12 +63,17 @@ export default function AdminLessons() {
     localStorage.setItem('qm_admin_lesson_view', v)
   }
 
-  useEffect(() => { if (courseId) fetchData() }, [courseId])
+  useEffect(() => { if (courseId) fetchData() }, [courseId, subject])
 
   async function fetchData() {
     setLoading(true)
-    const [{ data: c }, { data: ch }, { data: l }] = await Promise.all([
-      supabase.from('courses').select('*').eq('id', courseId).single(),
+    const { data: c } = await supabase.from('courses').select('*').eq('id', courseId).eq('subject', subject).maybeSingle()
+    if (!c) {
+      toast.error('لا يمكنك الوصول إلى هذا الكورس')
+      navigate('/admin/courses', { replace: true })
+      return
+    }
+    const [{ data: ch }, { data: l }] = await Promise.all([
       supabase.from('chapters').select('*').eq('course_id', courseId).order('order_index'),
       supabase.from('lessons').select('*').eq('course_id', courseId).order('order_index'),
     ])
@@ -242,7 +251,7 @@ export default function AdminLessons() {
         if (notifyStudentsOnAdd) {
           const courseName = course?.title || 'المنصة'
           void sendMobilePush({
-            audience: 'students',
+            ...(isVerbal && courseId ? { audience: 'course' as const, courseId } : { audience: 'students' as const }),
             title: `درس جديد: ${form.title}`,
             body: `تمت إضافة درس «${form.title}» في ${courseName}. افتح التطبيق لمشاهدته الآن.`,
             type: 'info',

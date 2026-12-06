@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 
 function dashboardPath(role?: string) {
   if (role === 'parent') return '/login'
-  if (role && ['admin', 'teacher', 'content_manager', 'student_manager'].includes(role)) return '/admin'
+  if (role && ['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(role)) return '/admin'
   return '/dashboard'
 }
 

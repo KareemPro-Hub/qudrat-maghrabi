@@ -149,6 +149,8 @@ function QuizPreview({ quiz, questions, onClose }: { quiz: any; questions: any[]
 
 export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const { user, profile } = useAuth()
+  const subject = profile?.staff_subject ?? 'quantitative'
+  const isVerbal = subject === 'verbal'
   const isQuizManager = profile?.role === 'quiz_manager'
   const [quizzes, setQuizzes] = useState<any[]>([])
   const [courses, setCourses] = useState<any[]>([])
@@ -170,7 +172,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const [editQuizId, setEditQuizId] = useState<string | null>(null)
   const [editQuestion, setEditQuestion] = useState<any | null>(null)
 
-  useEffect(() => { fetchAll() }, [golden])
+  useEffect(() => { fetchAll() }, [golden, subject])
 
   function openNewQuiz() {
     setQuizForm(initialQuiz)
@@ -181,11 +183,11 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
 
   async function fetchAll() {
     setLoading(true)
-    const quizQuery = supabase.from('quizzes').select('*, courses(title)')
+    const quizQuery = supabase.from('quizzes').select('*, courses!inner(title, subject)').eq('courses.subject', subject)
     const scopedQuery = golden ? quizQuery.eq('course_id', GOLDEN_SECTIONS_COURSE_ID) : quizQuery.neq('course_id', GOLDEN_SECTIONS_COURSE_ID)
     const [{ data: q, error }, { data: allCourses }] = await Promise.all([
       scopedQuery.order('created_at', { ascending: golden }).order('id'),
-      supabase.from('courses').select('id, title, parent_course_id').order('title'),
+      supabase.from('courses').select('id, title, parent_course_id').eq('subject', subject).order('title'),
     ])
     if (error) toast.error('تعذّر تحميل قائمة الاختبارات')
     setQuizzes(q || [])
@@ -390,7 +392,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
     const body = `تمت إضافة «${quiz.title}» في ${courseTitle}. افتح التطبيق وابدأ التدريب الآن.`
     try {
       const result = await sendMobilePush({
-        audience: 'students',
+        ...(isVerbal && quiz.course_id ? { audience: 'course' as const, courseId: quiz.course_id } : { audience: 'students' as const }),
         title,
         body,
         type: 'info',

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, Plus, Upload, Pencil, Trash2, ExternalLink, Lock, Unlock, ShieldCheck, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
 import {
   LESSON_FILES_BUCKET,
   MAX_LESSON_FILE_BYTES,
@@ -34,6 +35,8 @@ interface AdminFileRow {
 const GENERAL_SUBSCRIBERS_MODE = '__general_subscribers__'
 
 export default function AdminFiles() {
+  const { profile } = useAuth()
+  const subject = profile?.staff_subject ?? 'quantitative'
   const [files, setFiles] = useState<AdminFileRow[]>([])
   const [lessons, setLessons] = useState<LessonOption[]>([])
   const [loading, setLoading] = useState(true)
@@ -61,19 +64,21 @@ export default function AdminFiles() {
 
   useEffect(() => {
     void fetchAll()
-  }, [])
+  }, [subject])
 
   async function fetchAll() {
     setLoading(true)
     const [{ data: fileRows, error: filesError }, { data: lessonRows }] = await Promise.all([
       supabase
         .from('lesson_files')
-        .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at, lessons(id, title, course_id, is_free_preview, order_index, courses(title))')
+        .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at, lessons!inner(id, title, course_id, is_free_preview, order_index, courses!inner(title, subject))')
+        .eq('lessons.courses.subject', subject)
         .order('order_index', { ascending: true })
         .order('created_at', { ascending: false }),
       supabase
         .from('lessons')
-        .select('id, title, course_id, is_free_preview, order_index, courses(title)')
+        .select('id, title, course_id, is_free_preview, order_index, courses!inner(title, subject)')
+        .eq('courses.subject', subject)
         .eq('is_published', true)
         .order('order_index', { ascending: true }),
     ])
