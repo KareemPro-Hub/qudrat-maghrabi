@@ -15,6 +15,7 @@ class StudentCourse {
     required this.hasAccess,
     required this.progressPercent,
     required this.completedLessons,
+    this.subject = 'quantitative',
     this.thumbnailUrl,
     this.parentCourseId,
     this.durationHours,
@@ -24,6 +25,7 @@ class StudentCourse {
   final String id;
   final String title;
   final String description;
+  final String subject;
   final String? thumbnailUrl;
   final double price;
   final String currency;
@@ -39,6 +41,8 @@ class StudentCourse {
   final int completedLessons;
   final String? currentLessonTitle;
 
+  bool get isVerbal => subject == 'verbal';
+  bool get isQuantitative => !isVerbal;
   bool get hasFreePreview => freePreviewLessonsCount > 0;
   bool get isFree =>
       lessonsCount > 0 && freePreviewLessonsCount >= lessonsCount;

@@ -20,6 +20,14 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.12': [
+      ReleaseHighlight(
+        icon: Icons.menu_book_rounded,
+        title: 'قسم اللفظي في التطبيق',
+        description:
+            'تصفّح دورات واختبارات قسم اللفظي وتابع تقدّمك مباشرة من التطبيق.',
+      ),
+    ],
     '1.1.11': [
       ReleaseHighlight(
         icon: Icons.calendar_month_rounded,

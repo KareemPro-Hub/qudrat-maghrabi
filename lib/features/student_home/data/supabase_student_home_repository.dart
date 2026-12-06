@@ -17,7 +17,7 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
           .from('courses')
           .select(
             'id, title, description, thumbnail_url, price, currency, '
-            'level, duration_hours, order_index, parent_course_id',
+            'level, duration_hours, order_index, parent_course_id, subject',
           )
           .eq('is_published', true)
           .order('order_index', ascending: true)
@@ -173,6 +173,9 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
           ? null
           : accessibleLessons.first;
 
+      final rawSubject = (row['subject'] as String?)?.trim().toLowerCase();
+      final subject = rawSubject == 'verbal' ? 'verbal' : 'quantitative';
+
       return StudentCourse(
         id: id,
         title: CourseLabels.normalizeTitle(
@@ -180,6 +183,7 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
           courseId: id,
         ),
         description: (row['description'] as String?)?.trim() ?? '',
+        subject: subject,
         thumbnailUrl: _cleanNullableText(row['thumbnail_url']),
         price: price,
         currency: (row['currency'] as String?) ?? 'EGP',
@@ -200,10 +204,10 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
     }).toList();
 
     final bundles = courses
-        .where((course) => course.parentCourseId == null)
+        .where((course) => course.parentCourseId == null && course.isBundle)
         .toList();
     final availableCourses = courses
-        .where((course) => course.parentCourseId != null)
+        .where((course) => course.parentCourseId != null || !course.isBundle)
         .toList();
     final myCourses =
         availableCourses.where((course) => course.hasAccess).toList()

@@ -17,6 +17,7 @@ import 'package:qudrat_maghrabi_app/features/notifications/presentation/notifica
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_snapshot.dart';
+import 'package:qudrat_maghrabi_app/features/student_home/presentation/verbal_section_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/presentation/course_overview_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -279,6 +280,15 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   onNotificationTap: _openNotifications,
                 ),
                 const SizedBox(height: 24),
+                if (snapshot.hasVerbalAccess) ...[
+                  _SubjectCoversStrip(
+                    quantitativeCourse: snapshot.quantitativeCoverCourse,
+                    verbalCourse: snapshot.verbalCoverCourse,
+                    onOpenQuantitative: () => _onNavigationTap(1),
+                    onOpenVerbal: () => _openVerbalSection(snapshot),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 if (widget.examPlanRepository != null) ...[
                   OutlinedButton.icon(
                     onPressed: _openExamPlan,
@@ -461,6 +471,27 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       return _showCourseDetails(course);
     }
     return _showSubscriptions();
+  }
+
+  Future<void> _openVerbalSection(StudentHomeSnapshot snapshot) async {
+    final verbalBundleIds = snapshot.bundles
+        .where((course) => course.isVerbal)
+        .map((course) => course.id)
+        .toSet();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VerbalSectionScreen(
+          courses: snapshot.myVerbalCourses,
+          verbalBundleIds: verbalBundleIds,
+          studentId: widget.profile.id,
+          watermark: _watermarkLabel,
+          learningRepository: widget.learningRepository,
+          quizRepository: widget.quizRepository,
+          onSubscribe: _showSubscriptions,
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
   }
 
   Future<void> _showCourseDetails(StudentCourse course) async {
@@ -1171,13 +1202,23 @@ class _CourseTypeLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFree = course.isFree;
-    final label = course.isGoldenSections
+    final label = course.isVerbal
+        ? 'قسم اللفظي'
+        : course.isGoldenSections
         ? 'اختبارات'
         : isFree
         ? 'كورس مجاني'
         : 'كورس مدفوع';
-    final background = isFree ? QmColors.successTint : QmColors.pinkTint;
-    final foreground = isFree ? QmColors.success : QmColors.pink;
+    final background = course.isVerbal
+        ? QmColors.lavender
+        : isFree
+        ? QmColors.successTint
+        : QmColors.pinkTint;
+    final foreground = course.isVerbal
+        ? QmColors.accent
+        : isFree
+        ? QmColors.success
+        : QmColors.pink;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
@@ -1449,6 +1490,109 @@ class _EmptyCoursesCard extends StatelessWidget {
 /// تنبيه بسيط بتحديث التطبيق، بيظهر على أندرويد بس ويقدر الطالب يخفيه.
 /// تذكير لطيف للطالب اللي بدأ الاشتراك وحاجة عطّلته قبل ما يكمّل الدفع.
 /// بيودّيه لشاشة الاشتراك جوّه التطبيق نفسه — مش لأي دفع بره.
+class _SubjectCoversStrip extends StatelessWidget {
+  const _SubjectCoversStrip({
+    required this.quantitativeCourse,
+    required this.verbalCourse,
+    required this.onOpenQuantitative,
+    required this.onOpenVerbal,
+  });
+
+  final StudentCourse? quantitativeCourse;
+  final StudentCourse? verbalCourse;
+  final VoidCallback onOpenQuantitative;
+  final VoidCallback onOpenVerbal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        if (quantitativeCourse != null)
+          Expanded(
+            child: _SubjectCoverTile(
+              key: const Key('subject-cover-quantitative'),
+              label: 'قسم الكمي',
+              thumbnailUrl: quantitativeCourse!.thumbnailUrl,
+              icon: Icons.calculate_rounded,
+              onTap: onOpenQuantitative,
+            ),
+          ),
+        if (quantitativeCourse != null && verbalCourse != null)
+          const SizedBox(width: 12),
+        if (verbalCourse != null)
+          Expanded(
+            child: _SubjectCoverTile(
+              key: const Key('subject-cover-verbal'),
+              label: 'قسم اللفظي',
+              thumbnailUrl: verbalCourse!.thumbnailUrl,
+              icon: Icons.menu_book_rounded,
+              onTap: onOpenVerbal,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SubjectCoverTile extends StatelessWidget {
+  const _SubjectCoverTile({
+    required this.label,
+    required this.thumbnailUrl,
+    required this.icon,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final String? thumbnailUrl;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: QmColors.deepPurple,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: thumbnailUrl != null
+                  ? Image.network(
+                      thumbnailUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _fallback(),
+                    )
+                  : _fallback(),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fallback() => DecoratedBox(
+    decoration: const BoxDecoration(gradient: QmGradients.brand),
+    child: Center(child: Icon(icon, color: Colors.white, size: 36)),
+  );
+}
+
 class _PaymentReminderBanner extends StatelessWidget {
   const _PaymentReminderBanner({
     required this.onComplete,
