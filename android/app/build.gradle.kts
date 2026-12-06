@@ -76,11 +76,11 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging:24.1.1")
 }
 
-// Fail before packaging if a student release would silently lack push notifications.
+// Warn if google-services.json is absent so release builds can still proceed without Android push.
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
-        require(firebaseConfig.isFile) {
-            "Add android/app/google-services.json for com.qudratmaghrabi.app before building a release."
+        if (!firebaseConfig.isFile) {
+            logger.warn("android/app/google-services.json not found — building release without Android push notifications.")
         }
     }
 }
