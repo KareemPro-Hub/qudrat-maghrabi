@@ -36,6 +36,7 @@ class AuthGate extends StatefulWidget {
     this.biometricLock,
     this.rememberMe,
     this.pushNotificationService,
+    this.whatsNewService = const WhatsNewService(),
     super.key,
   });
 
@@ -51,6 +52,7 @@ class AuthGate extends StatefulWidget {
   final BiometricLockService? biometricLock;
   final RememberMeService? rememberMe;
   final PushNotificationService? pushNotificationService;
+  final WhatsNewService whatsNewService;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -62,10 +64,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _sessionNeedsRetry = false;
   bool _showExamPlanIntro = false;
   bool _openExamPlanAfterLogin = false;
-  static const _whatsNew = WhatsNewService();
   late final _introAvailability = widget.examPlanRepository == null
       ? Future.value(false)
-      : _whatsNew.shouldShowExamPlanIntro();
+      : widget.whatsNewService.shouldShowExamPlanIntro();
   bool _passwordRecoveryPending = false;
   // قفل البصمة بيتفعّل عند فتح التطبيق على جلسة محفوظة فقط، مش بعد تسجيل
   // دخول جديد لأن الطالب يكون أكّد هويته بكلمة المرور لسه.
@@ -114,7 +115,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       _showExamPlanIntro = false;
       _openExamPlanAfterLogin = start;
     });
-    unawaited(_whatsNew.markExamPlanIntroSeen());
+    unawaited(widget.whatsNewService.markExamPlanIntroSeen());
   }
 
   @override
@@ -293,6 +294,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         subscriptionRepository: widget.subscriptionRepository,
         notificationRepository: widget.notificationRepository,
         pushNotificationService: _pushNotifications,
+        whatsNewService: widget.whatsNewService,
         accountRepository: widget.accountRepository,
         onProfileUpdated: (updatedProfile) {
           setState(() => _profile = updatedProfile);

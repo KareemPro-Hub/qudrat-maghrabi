@@ -33,6 +33,7 @@ class QudratMaghrabiApp extends StatefulWidget {
     this.notificationRepository = const EmptyNotificationRepository(),
     this.biometricLock,
     this.appUpdateService = const AppUpdateService(),
+    this.whatsNewService = const WhatsNewService(),
     super.key,
   });
 
@@ -47,6 +48,7 @@ class QudratMaghrabiApp extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
   final AppUpdateService appUpdateService;
+  final WhatsNewService whatsNewService;
 
   @override
   State<QudratMaghrabiApp> createState() => _QudratMaghrabiAppState();
@@ -60,7 +62,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
     super.initState();
     _themeController.load();
     // قبل أي دخول: نفرّق بين التثبيت الجديد والتحديث لشاشة «الجديد في التحديث».
-    const WhatsNewService().recordLaunch();
+    widget.whatsNewService.recordLaunch();
   }
 
   @override
@@ -126,6 +128,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
                 subscriptionRepository: widget.subscriptionRepository,
                 notificationRepository: widget.notificationRepository,
                 biometricLock: widget.biometricLock,
+                whatsNewService: widget.whatsNewService,
               ),
             ),
           ),

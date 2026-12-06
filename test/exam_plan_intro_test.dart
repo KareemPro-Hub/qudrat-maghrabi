@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qudrat_maghrabi_app/app/qudrat_maghrabi_app.dart';
 import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan_screen.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/data/whats_new_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes/fake_account_repository.dart';
@@ -26,6 +27,7 @@ QudratMaghrabiApp _app(FakeAuthRepository auth) => QudratMaghrabiApp(
   studentLearningRepository: FakeStudentLearningRepository(),
   studentQuizRepository: FakeStudentQuizRepository(),
   examPlanRepository: _NoExamPlan(),
+  whatsNewService: const WhatsNewService(currentVersion: '1.1.11'),
 );
 
 void main() {
