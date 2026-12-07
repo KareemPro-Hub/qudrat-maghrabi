@@ -5,9 +5,12 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { EXAM_PLAN_PATH } from '../lib/examPlan'
 import { isBunnyPlayerOrigin, useBunnyPlayback, warmBunnyPlayerConnection } from '../hooks/useBunnyPlayback'
+import { measuresFirstLesson, trackFirstLesson } from '../lib/analytics'
+import { useAnalyticsConsent } from '../components/AnalyticsTracking'
 
-function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { videoId: string, courseId: string, sessionToken: string, watermark: string, onEnded?: () => void }) {
+function BunnyPlayer({ videoId, courseId, sessionToken, watermark, studentId, onEnded }: { videoId: string, courseId: string, sessionToken: string, watermark: string, studentId?: string, onEnded?: () => void }) {
   const { frameRef, error, loading, src, retry } = useBunnyPlayback(videoId, courseId, sessionToken)
+  const analyticsConsent = useAnalyticsConsent()
   // العلامة المائية بتتنقّل بين أربع زوايا كل 12 ثانية عشان ما تتقصّش من الصورة.
   const [wmSpot, setWmSpot] = useState(0)
 
@@ -45,6 +48,35 @@ function BunnyPlayer({ videoId, courseId, sessionToken, watermark, onEnded }: { 
       clearTimeout(kick)
     }
   }, [src, onEnded, frameRef])
+
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!src || !frame || !studentId || analyticsConsent !== 'granted' || !measuresFirstLesson(studentId)) return
+    const viewerId = studentId
+    const origin = new URL(src).origin
+    function listen(method: 'addEventListener' | 'removeEventListener', target: string) {
+      frame?.contentWindow?.postMessage(JSON.stringify({ context: 'player.js', method, value: 'timeupdate' }), target)
+    }
+    function onTimeUpdate(event: MessageEvent) {
+      if (event.source !== frame?.contentWindow || !isBunnyPlayerOrigin(event.origin)) return
+      try {
+        const message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
+        if (message?.event === 'ready') listen('addEventListener', event.origin)
+        if (message?.event !== 'timeupdate' || typeof message.value?.seconds !== 'number' || message.value.seconds <= 0) return
+        trackFirstLesson(viewerId)
+        window.removeEventListener('message', onTimeUpdate)
+        clearTimeout(kick)
+        listen('removeEventListener', event.origin)
+      } catch { /* Ignore messages unrelated to playback. */ }
+    }
+    window.addEventListener('message', onTimeUpdate)
+    const kick = setTimeout(() => listen('addEventListener', origin), 1500)
+    return () => {
+      window.removeEventListener('message', onTimeUpdate)
+      clearTimeout(kick)
+      listen('removeEventListener', origin)
+    }
+  }, [src, frameRef, studentId, analyticsConsent])
 
   useEffect(() => {
     if (!watermark) return
@@ -534,10 +566,11 @@ export default function Learn() {
                   courseId={courseId!}
                   sessionToken={sessionToken}
                   watermark={watermarkLabel}
+                  studentId={user?.id}
                   onEnded={() => void completePart(currentParts[activePartIndex], currentParts, activePartIndex)}
                 />
               ) : currentLesson.video_id ? (
-                <BunnyPlayer key={currentLesson.id} videoId={currentLesson.video_id} courseId={courseId!} sessionToken={sessionToken} watermark={watermarkLabel} />
+                <BunnyPlayer key={currentLesson.id} videoId={currentLesson.video_id} courseId={courseId!} sessionToken={sessionToken} watermark={watermarkLabel} studentId={user?.id} />
               ) : (
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.55)' }}>
                   <svg style={{ width: 56, height: 56, marginBottom: 12 }} viewBox="0 0 32 32"><use href="#icon-video"></use></svg>

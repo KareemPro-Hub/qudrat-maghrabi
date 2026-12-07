@@ -4,6 +4,7 @@ import { Eye, EyeOff, Mail, Lock, User, Phone, LogIn, UserPlus, Fingerprint } fr
 import { supabase } from '../lib/supabase'
 import { isPasskeySupported, passkeyErrorMessage, PASSKEY_SETUP_HINT } from '../lib/passkeys'
 import toast from 'react-hot-toast'
+import { trackRegistration } from '../lib/analytics'
 
 type Mode = 'login' | 'signup'
 type SocialProvider = 'google' | 'facebook' | 'apple'
@@ -226,6 +227,7 @@ export default function Auth() {
         toast.error('تعذّر فتح الحساب تلقائيًا. جرّب تسجيل الدخول أو تواصل مع الدعم')
         return
       }
+      trackRegistration()
       await routeAfterSignIn(data.user.id)
     } catch {
       toast.error('تعذّر الاتصال بخدمة التسجيل. حاول مجددًا')

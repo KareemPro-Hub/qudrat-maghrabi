@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { EXAM_PLAN_COURSE_IDS, EXAM_PLAN_PATH } from '../lib/examPlan'
 import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { getWebPlanMeta, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
+import { trackConfirmedPurchase } from '../lib/analytics'
 
 type PaymentState = 'checking' | 'paid' | 'pending' | 'failed' | 'error'
 
@@ -81,6 +82,7 @@ export default function PaymentSuccess() {
         setPlanCode(result.planCode || null)
         setPaymentId(result.paymentId || null)
         if (result.status === 'paid') {
+          trackConfirmedPurchase(result)
           sessionStorage.removeItem('paymob_attempt_id')
           sessionStorage.removeItem('paymob_course_id')
           sessionStorage.removeItem('paymob_plan_code')

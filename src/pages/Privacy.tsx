@@ -1,3 +1,6 @@
+import { AnalyticsPreferences } from '../components/AnalyticsTracking'
+import { analyticsConfigured } from '../lib/analytics'
+
 const sections = [
   {
     title: 'المعلومات التي نجمعها',
@@ -49,6 +52,13 @@ export default function Privacy() {
             <p>{section.body}</p>
           </div>
         ))}
+        {analyticsConfigured && (
+          <div className="qm-info-card">
+            <h2>قياس استخدام الموقع</h2>
+            <p>عند اختيارك السماح بالقياس، يستخدم الموقع Google Analytics لقياس مصادر الزيارات وخطوات الاستخدام والاشتراك. لا نرسل إلى أداة القياس الاسم أو البريد الإلكتروني أو رقم الجوال أو إجابات الاختبارات. يمكنك تغيير اختيارك هنا في أي وقت.</p>
+            <AnalyticsPreferences />
+          </div>
+        )}
       </div>
     </div>
   )
