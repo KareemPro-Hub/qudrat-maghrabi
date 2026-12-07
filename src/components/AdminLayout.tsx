@@ -8,16 +8,20 @@ import { AdminScopeContext, type AdminViewScope } from './admin/AdminScopeContex
 import type { CourseSubject } from '../types'
 import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from '../lib/goldenSections'
 
+const PERFORMANCE_PATH = '/admin/performance'
+
 const navDefs: {
   to: string
   exact?: boolean
   label: string
   icon: JSX.Element
+  ownerOnly?: boolean
   adminOnly?: boolean
   contentStaffOnly?: boolean
   badgeKey?: 'notifications'
 }[] = [
   { to: '/admin', exact: true, label: 'نظرة عامة', icon: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></> },
+  { to: PERFORMANCE_PATH, label: 'قياس أداء المنصة', ownerOnly: true, icon: <path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5" /> },
   { to: '/admin/courses', label: 'الكورسات', icon: <path d="M4 5.5c3.1-.8 5.8-.1 8 1.7v12c-2.2-1.8-4.9-2.5-8-1.7v-12Zm16 0c-3.1-.8-5.8-.1-8 1.7v12c2.2-1.8 4.9-2.5 8-1.7v-12Z" /> },
   { to: GOLDEN_LIVE_ADMIN_PATH, label: 'حصص الأقسام الذهبية', adminOnly: true, icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2" /></> },
   { to: '/admin/files', label: 'الملفات', contentStaffOnly: true, icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4" /> },
@@ -33,6 +37,7 @@ const navDefs: {
 
 const PANEL_META: Record<string, { title: string; subtitle: string; action?: { label: string; to: string } }> = {
   '/admin': { title: 'نظرة عامة', subtitle: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', action: { label: 'طالب جديد', to: '/admin/students' } },
+  [PERFORMANCE_PATH]: { title: 'قياس أداء المنصة', subtitle: 'تابع التسويق والتسجيل والتعلّم والاشتراكات' },
   '/admin/courses': { title: 'الكورسات', subtitle: 'إدارة المحتوى التعليمي ومتابعة أداء الكورسات' },
   '/admin/files': { title: 'الملفات', subtitle: 'رفع وإدارة كتاب التأسيس وملفات الاختبارات للطلاب' },
   '/admin/quizzes': { title: 'الاختبارات', subtitle: 'إنشاء الاختبارات وتحليل نتائج الطلاب' },
@@ -121,6 +126,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isQuizManager = profile?.role === 'quiz_manager'
   const isVerbal = profile?.staff_subject === 'verbal'
   const isPlatformOwner = profile?.role === 'admin' && !isVerbal
+  const canSeePerformance = isPlatformOwner && profile?.is_active === true && profile.staff_subject == null
   const ownSubject: CourseSubject = isVerbal ? 'verbal' : 'quantitative'
   const activeScope: AdminViewScope = isPlatformOwner ? ownerScope : ownSubject
   const isOwnerVerbalReadOnly = isPlatformOwner && activeScope === 'verbal'
@@ -157,6 +163,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile.role)) {
     return <Navigate to="/dashboard" />
   }
+  if (location.pathname === PERFORMANCE_PATH && !canSeePerformance) return <Navigate to="/admin" replace />
   if (isVerbal && QUANTITATIVE_ONLY.includes(location.pathname)) return <Navigate to="/admin" replace />
   if (isQuizManager && !location.pathname.startsWith(QUIZ_MANAGER_ALLOWED_PATH)) {
     return <Navigate to={QUIZ_MANAGER_ALLOWED_PATH} replace />
@@ -178,7 +185,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const visibleNavDefs = isQuizManager
     ? navDefs.filter((item) => item.to === QUIZ_MANAGER_ALLOWED_PATH)
     : navDefs.filter((item) => (!isVerbal || !QUANTITATIVE_ONLY.includes(item.to))
-      && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
+      && (!item.ownerOnly || canSeePerformance) && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
   const overviewHeading = isVerbal
     ? 'لوحة اللفظي'

@@ -47,7 +47,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/admin/(courses|files|students|enrollments|quizzes|notifications|team|coupons|settings)",
+      "source": "/admin/(performance|courses|files|students|enrollments|quizzes|notifications|team|coupons|settings)",
       "destination": "/index.html"
     },
     {
@@ -64,6 +64,9 @@
     }
   ],
   "functions": {
+    "api/platform-performance.ts": {
+      "maxDuration": 30
+    },
     "api/notify-owner-payment.ts": {
       "maxDuration": 30
     },
