@@ -3,6 +3,7 @@ import { sign } from 'node:crypto'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const ANALYTICS_URL = 'https://analyticsdata.googleapis.com/v1beta/properties/567786746:runReport'
 const WEBSITE_STREAM = '16497917233'
+const ANALYTICS_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
 
 const eventMetrics = {
   session_start: 'visits',
@@ -19,16 +20,18 @@ type ReportRow = {
   metricValues?: { value?: string }[]
 }
 
+export class PlatformAnalyticsError extends Error {}
+
 const emptyStages = (): StageCounts => ({ visits: 0, registrations: 0, firstLessons: 0, purchases: 0 })
 
-async function getAccessToken(credentials: string) {
+async function getServiceAccountToken(credentials: string) {
   const { client_email: email, private_key: privateKey } = JSON.parse(credentials)
-  if (typeof email !== 'string' || typeof privateKey !== 'string') throw new Error('Invalid GA4 credentials')
+  if (typeof email !== 'string' || typeof privateKey !== 'string') throw new PlatformAnalyticsError('Invalid GA4 credentials')
   const iat = Math.floor(Date.now() / 1000)
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const jwt = [
     encode({ alg: 'RS256', typ: 'JWT' }),
-    encode({ iss: email, scope: 'https://www.googleapis.com/auth/analytics.readonly', aud: TOKEN_URL, iat, exp: iat + 3600 }),
+    encode({ iss: email, scope: ANALYTICS_SCOPE, aud: TOKEN_URL, iat, exp: iat + 3600 }),
   ].join('.')
   const signature = sign('RSA-SHA256', Buffer.from(jwt), privateKey).toString('base64url')
   const response = await fetch(TOKEN_URL, {
@@ -36,14 +39,51 @@ async function getAccessToken(credentials: string) {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt + '.' + signature }),
     signal: AbortSignal.timeout(7000),
   })
-  if (!response.ok) throw new Error('GA4 authentication unavailable')
+  if (!response.ok) throw new PlatformAnalyticsError('GA4 authentication unavailable')
   const { access_token: token } = await response.json()
-  if (typeof token !== 'string') throw new Error('GA4 token missing')
+  if (typeof token !== 'string') throw new PlatformAnalyticsError('GA4 token missing')
   return token
 }
 
-export async function loadWebsiteAnalytics(credentials: string, days: number) {
-  const token = await getAccessToken(credentials)
+type FederatedIdentity = { audience: string; serviceAccount: string; subjectToken: string }
+
+async function getFederatedToken({ audience, serviceAccount, subjectToken }: FederatedIdentity) {
+  const exchange = await fetch('https://sts.googleapis.com/v1/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      audience,
+      grantType: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      requestedTokenType: 'urn:ietf:params:oauth:token-type:access_token',
+      subjectTokenType: 'urn:ietf:params:oauth:token-type:jwt',
+      subjectToken,
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+    }),
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!exchange.ok) throw new PlatformAnalyticsError(`Google identity exchange failed (${exchange.status})`)
+  const { access_token: exchangedToken } = await exchange.json()
+  if (typeof exchangedToken !== 'string') throw new PlatformAnalyticsError('Google identity exchange returned no token')
+
+  const access = await fetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(serviceAccount)}:generateAccessToken`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${exchangedToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: [ANALYTICS_SCOPE], lifetime: '600s' }),
+      signal: AbortSignal.timeout(5000),
+    },
+  )
+  if (!access.ok) throw new PlatformAnalyticsError(`Google reporting identity unavailable (${access.status})`)
+  const { accessToken } = await access.json()
+  if (typeof accessToken !== 'string') throw new PlatformAnalyticsError('Google reporting identity returned no token')
+  return accessToken
+}
+
+export async function loadWebsiteAnalytics(credentials: string | FederatedIdentity, days: number) {
+  const token = typeof credentials === 'string'
+    ? await getServiceAccountToken(credentials)
+    : await getFederatedToken(credentials)
   const response = await fetch(ANALYTICS_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -59,9 +99,9 @@ export async function loadWebsiteAnalytics(credentials: string, days: number) {
     }),
     signal: AbortSignal.timeout(8000),
   })
-  if (!response.ok) throw new Error('GA4 report unavailable')
+  if (!response.ok) throw new PlatformAnalyticsError(`GA4 report unavailable (${response.status})`)
   const { rows = [], rowCount = 0 }: { rows?: ReportRow[]; rowCount?: number } = await response.json()
-  if (!Array.isArray(rows) || rowCount > rows.length) throw new Error('GA4 report truncated')
+  if (!Array.isArray(rows) || rowCount > rows.length) throw new PlatformAnalyticsError('GA4 report truncated')
 
   const totals = emptyStages()
   const grouped = new Map<string, Campaign>()
@@ -69,7 +109,7 @@ export async function loadWebsiteAnalytics(credentials: string, days: number) {
     const [source = '—', name = '—', event = ''] = (row.dimensionValues || []).map(({ value }) => value)
     if (!Object.prototype.hasOwnProperty.call(eventMetrics, event)) continue
     const count = Number(row.metricValues?.[0]?.value)
-    if (!Number.isSafeInteger(count) || count < 0) throw new Error('GA4 count invalid')
+    if (!Number.isSafeInteger(count) || count < 0) throw new PlatformAnalyticsError('GA4 count invalid')
     const key = JSON.stringify([source, name])
     const campaign = grouped.get(key) ?? { ...emptyStages(), source, name }
     const stage = eventMetrics[event as keyof typeof eventMetrics]
