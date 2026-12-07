@@ -2,6 +2,12 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
-Disallow: /parent
+Disallow: /checkout
+Disallow: /payment
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /learn
+Disallow: /quiz
 
 Sitemap: https://www.qudratmaghrabi.com/sitemap.xml
