@@ -185,7 +185,7 @@ export default function App() {
 
         {/* Admin (محمّلة كسوليًا) */}
         <Route path="/admin" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminOverview /></AdminLayout></Suspense>} />
-        <Route path="/admin/performance" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminPerformance /></AdminLayout></Suspense>} />
+        <Route path="/admin/performance" caseSensitive element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminPerformance /></AdminLayout></Suspense>} />
         <Route path="/admin/courses" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminCourses /></AdminLayout></Suspense>} />
         <Route path="/admin/files" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminFiles /></AdminLayout></Suspense>} />
         <Route path="/admin/lessons/:courseId" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminLessons /></AdminLayout></Suspense>} />

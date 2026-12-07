@@ -101,8 +101,8 @@ export default function AdminPerformance() {
     : []
 
   return (
-    <div className="grid gap-5">
-      <section className="admin-card flex flex-wrap items-center justify-between gap-4 p-5" aria-label="الفترة والتحديث">
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      <section className="admin-card min-w-0 flex flex-wrap items-center justify-between gap-4 p-5" aria-label="الفترة والتحديث">
         <div>
           <h2 className="text-lg font-black text-brand-navy">المنصة كاملة</h2>
           <p className="mt-1 text-sm text-gray-600">
@@ -138,7 +138,7 @@ export default function AdminPerformance() {
       {platform === null && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">تعذّر تحميل بيانات المنصة. اضغط «تحديث» للمحاولة مرة أخرى.</p>}
 
       {platform && (
-        <section className="admin-card p-5" aria-labelledby="performance-daily">
+        <section className="admin-card min-w-0 p-5" aria-labelledby="performance-daily">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 id="performance-daily" className="text-lg font-black text-brand-navy">النشاط اليومي</h2>
             <label className="flex items-center gap-2 text-sm font-bold">
@@ -168,7 +168,7 @@ export default function AdminPerformance() {
         </section>
       )}
 
-      <section className="admin-card p-5" aria-labelledby="performance-marketing" aria-busy={marketing === undefined}>
+      <section className="admin-card min-w-0 p-5" aria-labelledby="performance-marketing" aria-busy={marketing === undefined}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="performance-marketing" className="flex items-center gap-2 text-lg font-black text-brand-navy">
             <BarChart3 size={20} aria-hidden="true" /> التسويق ورحلة الطالب
@@ -195,7 +195,7 @@ export default function AdminPerformance() {
                 aria-label="ابحث في المصادر والحملات" placeholder="ابحث في المصادر والحملات" className="rounded-lg border border-purple-200 px-3 py-2 text-sm" />
             </div>
             {campaigns.length ? (
-              <div className="table-wrap overflow-x-auto">
+              <div className="table-wrap max-w-full overflow-x-auto">
                 <table className="admin-table w-full text-sm">
                   <thead><tr>{['المصدر', 'الحملة', ...Object.values(stages)].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                   <tbody>{campaigns.map((row) => (
@@ -213,8 +213,8 @@ export default function AdminPerformance() {
       </section>
 
       {platform && (
-        <div className="grid gap-5 xl:grid-cols-2">
-          <section className="admin-card p-5" aria-labelledby="performance-payments">
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
+          <section className="admin-card min-w-0 p-5" aria-labelledby="performance-payments">
             <h2 id="performance-payments" className="text-lg font-black text-brand-navy">الاشتراكات والمدفوعات</h2>
             <p className="my-4 text-sm">طلاب عندهم وصول ساري حاليًا <strong className="ms-2 text-brand-purple">{number.format(platform.activeSubscribers)}</strong></p>
             {platform.money.length ? (
@@ -229,11 +229,11 @@ export default function AdminPerformance() {
             ) : <p className="mb-4 text-sm text-gray-600">مفيش مدفوعات Paymob مؤكدة في الفترة المختارة.</p>}
             <Link to="/admin/enrollments" className="text-sm font-bold text-brand-purple underline">فتح إدارة الاشتراكات</Link>
           </section>
-          <section className="admin-card p-5" aria-labelledby="performance-learning">
+          <section className="admin-card min-w-0 p-5" aria-labelledby="performance-learning">
             <h2 id="performance-learning" className="text-lg font-black text-brand-navy">أداء الكورسات</h2>
             <p className="my-3 text-xs text-gray-600">المشاهدة محسوبة حسب آخر وقت مسجّل لكل طالب ودرس.</p>
             {platform.courses.length ? (
-              <div className="table-wrap overflow-x-auto">
+              <div className="table-wrap max-w-full overflow-x-auto">
                 <table className="admin-table w-full text-sm">
                   <thead><tr>{['الكورس', 'طلاب شاهدوا', 'محاولات الاختبار', 'محاولات ناجحة'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                   <tbody>{platform.courses.map((course) => (

@@ -163,7 +163,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile.role)) {
     return <Navigate to="/dashboard" />
   }
-  if (location.pathname === PERFORMANCE_PATH && !canSeePerformance) return <Navigate to="/admin" replace />
+  if (isNavActive(location.pathname, PERFORMANCE_PATH) && !canSeePerformance) return <Navigate to="/admin" replace />
   if (isVerbal && QUANTITATIVE_ONLY.includes(location.pathname)) return <Navigate to="/admin" replace />
   if (isQuizManager && !location.pathname.startsWith(QUIZ_MANAGER_ALLOWED_PATH)) {
     return <Navigate to={QUIZ_MANAGER_ALLOWED_PATH} replace />
