@@ -278,34 +278,51 @@ export default function Home() {
 
         <div className="qm-hero-grid qm-wrap">
           <div className="qm-hero-copy">
-            <a className="qm-hero-new-pill" href="#qm-prices">
-              <span className="qm-hero-new-tag">جديد 🔥</span>
-              <span>انطلق الآن كورس «بابا اللفظي» + الباكدج الشامل</span>
-              <span className="qm-hero-new-arrow" aria-hidden="true">←</span>
-            </a>
-            <h1 className="qm-hero-title">
-              <span className="qm-hero-title-row"><span>اكسر</span><span>خوفك</span></span>
-              <span className="qm-hero-title-row">
-                <span>وتفوّق</span>
-                <span className="qm-hero-title-accent"><span>بجدارة</span><span className="qm-hero-rocket" aria-hidden="true">🚀</span></span>
-              </span>
-            </h1>
-            <p className="qm-hero-lead">
-              <span>منصة واحدة تجمع </span><strong>الكمي واللفظي</strong>
-              <span> بخطوات سهلة ومضمونة لفوق الـ </span><strong>95 في القدرات</strong>
-              <span> مع حصص مجانية للتجربة.</span>
-            </p>
-            <div className="qm-hero-cta-row">
-              <Link className="qm-hero-btn qm-hero-btn-gold" to="/courses">جرّب 6 حصص مجانية الآن ←</Link>
-              <a className="qm-hero-btn qm-hero-btn-glass" href="#qm-prices">استعرض الباقات</a>
-            </div>
-            <div className="qm-store-badges qm-hero-store-badges" aria-label="تحميل تطبيق قدرات المغربي">
-              <a href="https://apps.apple.com/app/id6799747012" target="_blank" rel="noopener noreferrer" aria-label="حمّل تطبيق قدرات المغربي من App Store">
-                <img src="/app-badges/app-store.png" alt="حمّل التطبيق من App Store" />
-              </a>
-              <a href="/downloads/qudrat-maghrabi.apk" download="qudrat-maghrabi.apk" aria-label="تحميل تطبيق قدرات المغربي لأندرويد مباشرة (APK)">
-                <img src="/app-badges/google-play.png" alt="تحميل تطبيق أندرويد مباشرة" />
-              </a>
+            <div className="qm-hero-stack">
+              <div className="qm-hero-pill-wrap">
+                <svg className="qm-hero-pointer-arrow" viewBox="0 0 88 70" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="qmHeroArrowGrad" x1="82" y1="6" x2="22" y2="58" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#fff6c7" stopOpacity="0.35" />
+                      <stop offset="55%" stopColor="#ffe066" />
+                      <stop offset="100%" stopColor="#ffb81c" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M78 8 C66 6, 44 16, 30 56" stroke="url(#qmHeroArrowGrad)" strokeWidth="4.2" strokeLinecap="round" />
+                  <path d="M18 45 L29 59 L44 50" stroke="#ffd859" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <a className="qm-hero-new-pill" href="#qm-prices">
+                  <span className="qm-hero-new-pill-main">
+                    <span className="qm-hero-new-tag">جديد 🔥</span>
+                    <span>كورس «بابا اللفظي» والباكدج الشامل</span>
+                  </span>
+                  <span className="qm-hero-new-arrow" aria-hidden="true">←</span>
+                </a>
+              </div>
+              <h1 className="qm-hero-title">
+                <span className="qm-hero-title-row"><span>اكسر</span><span>خوفك</span></span>
+                <span className="qm-hero-title-row">
+                  <span>وتفوّق</span>
+                  <span className="qm-hero-title-accent"><span>بجدارة</span><span className="qm-hero-rocket" aria-hidden="true">🚀</span></span>
+                </span>
+              </h1>
+              <p className="qm-hero-lead">
+                <span>طريقك المختصر لفوق الـ </span><strong>97 في القدرات</strong>
+                <span> — شرح مبسّط </span><strong>للكمي واللفظي</strong>
+                <span> مع تجميعات واختبارات محاكاة من الصفر حتى الإتقان</span>
+              </p>
+              <div className="qm-hero-cta-row">
+                <Link className="qm-hero-btn qm-hero-btn-gold" to="/courses">جرّب 6 حصص مجانية الآن ←</Link>
+                <a className="qm-hero-btn qm-hero-btn-glass" href="#qm-prices">استعرض الباقات</a>
+              </div>
+              <div className="qm-store-badges qm-hero-store-badges" aria-label="تحميل تطبيق قدرات المغربي">
+                <a href="https://apps.apple.com/app/id6799747012" target="_blank" rel="noopener noreferrer" aria-label="حمّل تطبيق قدرات المغربي من App Store">
+                  <img src="/app-badges/app-store.png" alt="حمّل التطبيق من App Store" />
+                </a>
+                <a href="/downloads/qudrat-maghrabi.apk" download="qudrat-maghrabi.apk" aria-label="تحميل تطبيق قدرات المغربي لأندرويد مباشرة (APK)">
+                  <img src="/app-badges/google-play.png" alt="تحميل تطبيق أندرويد مباشرة" />
+                </a>
+              </div>
             </div>
           </div>
           <div className="qm-hero-art">
