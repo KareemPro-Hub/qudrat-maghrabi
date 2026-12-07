@@ -79,7 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   let attemptQuery = supabase
     .from('payment_attempts')
-    .select('id, status, amount_minor, currency, student_id, course_id, enrollment_id, discount_code_id')
+    .select('id, status, amount_minor, currency, student_id, course_id, enrollment_id, discount_code_id, metadata')
     .eq('provider', 'paymob')
 
   if (attemptId) {
@@ -183,10 +183,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .maybeSingle(),
     ])
 
+    const attemptMetadata = attempt.metadata && typeof attempt.metadata === 'object'
+      ? attempt.metadata as Record<string, unknown>
+      : null
+    const planDisplayName = typeof attemptMetadata?.plan_name === 'string' && attemptMetadata.plan_name.trim()
+      ? attemptMetadata.plan_name.trim()
+      : null
+
     await sendEnrollmentEmail({
       email: profile?.email,
       studentName: profile?.full_name,
-      courseName: course?.title,
+      courseName: planDisplayName || course?.title,
       courseId: finalizedPayment.course_id,
     })
   }

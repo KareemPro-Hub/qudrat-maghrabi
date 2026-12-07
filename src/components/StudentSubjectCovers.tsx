@@ -1,5 +1,6 @@
 import { BookOpen, Calculator } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course, CourseSubject } from '../types'
 
 export const QUANTITATIVE_LEARNING_PATH = '/dashboard?tab=learning'
@@ -12,7 +13,7 @@ export default function StudentSubjectCovers({
   const verbal = courses.find((course) => course.subject === 'verbal')
   const covers = [
     { course: quantitative, subject: 'quantitative', label: 'قسم الكمي', path: QUANTITATIVE_LEARNING_PATH, Icon: Calculator },
-    { course: verbal, subject: 'verbal', label: 'قسم اللفظي', path: VERBAL_DASHBOARD_PATH, Icon: BookOpen },
+    { course: verbal, subject: 'verbal', label: verbal?.title || VERBAL_COURSE_TITLE, path: VERBAL_DASHBOARD_PATH, Icon: BookOpen },
   ] as const
 
   if (!quantitative && !verbal) return null
@@ -24,8 +25,9 @@ export default function StudentSubjectCovers({
           {course.thumbnail_url ? (
             <img src={course.thumbnail_url} alt="" className="aspect-video w-full object-cover" />
           ) : (
-            <span className="grid aspect-video place-items-center bg-gradient-to-br from-brand-purple to-brand-pink">
-              <Icon size={44} aria-hidden="true" />
+            <span className="flex aspect-video flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand-purple to-brand-pink px-4 text-center">
+              <Icon size={40} aria-hidden="true" />
+              <span className="text-lg font-black">{label}</span>
             </span>
           )}
           <span className="block p-4">{label}</span>

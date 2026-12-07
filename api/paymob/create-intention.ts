@@ -12,6 +12,12 @@ import {
   splitCustomerName,
   toMinorUnits,
 } from '../../server/paymob.js'
+import {
+  ACTIVE_WEB_PLAN_CODES,
+  calculatePlanRevenueSplit,
+  getPlanScope,
+  type PlanScope,
+} from '../../server/revenue-split.js'
 
 type CreateIntentionBody = {
   courseId?: string
@@ -25,11 +31,14 @@ type WebSubscriptionPlan = {
   name_ar: string
   duration_months: number
   bundle_course_id: string
+  secondary_course_id: string | null
+  plan_scope: PlanScope
+  verbal_share_bps: number
   web_price_minor: number
   web_currency: string
 }
 
-const PLAN_CODES = new Set(['monthly', 'quarterly', 'semiannual'])
+const PLAN_CODES = ACTIVE_WEB_PLAN_CODES
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') {
@@ -77,9 +86,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (hasPlan) {
     const { data, error } = await supabase
       .from('store_subscription_plans')
-      .select('product_id, plan_code, name_ar, duration_months, bundle_course_id, web_price_minor, web_currency')
+      .select('product_id, plan_code, name_ar, duration_months, bundle_course_id, secondary_course_id, plan_scope, verbal_share_bps, web_price_minor, web_currency')
       .eq('plan_code', planCode)
       .eq('is_active', true)
+      .eq('web_active', true)
       .maybeSingle()
 
     if (error) {
@@ -97,11 +107,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     .from('courses')
     .select('id, title, price, currency, is_published')
     .eq('id', targetCourseId)
-    .eq('subject', 'quantitative')
     .eq('is_published', true)
     .maybeSingle()
 
   if (courseError || !course) return res.status(404).json({ error: 'COURSE_NOT_FOUND' })
+
+  if (plan?.secondary_course_id) {
+    const { data: secondaryCourse, error: secondaryError } = await supabase
+      .from('courses')
+      .select('id')
+      .eq('id', plan.secondary_course_id)
+      .eq('is_published', true)
+      .maybeSingle()
+
+    if (secondaryError || !secondaryCourse) {
+      return res.status(404).json({ error: 'COURSE_NOT_FOUND' })
+    }
+  }
 
   const originalAmountMinor = plan
     ? Number(plan.web_price_minor)
@@ -213,14 +235,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const convertedOriginalAmountMinor = discountCode
     ? convertPaymentAmount(originalAmountMinor, currency, paymob.currency).processingAmountMinor
     : null
+  const planScope = plan?.plan_scope || getPlanScope(plan?.plan_code)
+  const revenueSplit = calculatePlanRevenueSplit(
+    plan?.plan_code,
+    displayAmountMinor,
+    plan?.verbal_share_bps,
+  )
   const paymentMetadata = {
-    ...(plan ? { plan_code: plan.plan_code, plan_name: plan.name_ar } : {}),
+    ...(plan ? { plan_code: plan.plan_code, plan_name: plan.name_ar, plan_scope: planScope } : {}),
     display_amount_minor: displayAmountMinor,
     display_original_amount_minor: originalAmountMinor,
     display_currency: currency,
     processing_amount_minor: amountMinor,
     processing_currency: processingCurrency,
     sar_to_egp_rate: conversion.exchangeRate,
+    verbal_share_bps: revenueSplit.verbalShareBps,
+    verbal_share_minor: revenueSplit.verbalShareMinor,
+    platform_share_minor: revenueSplit.platformShareMinor,
   }
 
   const { data: existingEnrollment, error: enrollmentReadError } = await supabase

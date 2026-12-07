@@ -14,7 +14,6 @@ export default function Courses() {
       supabase
         .from('courses')
         .select('*')
-        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .order('order_index', { ascending: true }),
       supabase.from('course_public_stats').select('course_id, lessons_count, enrolled_count'),
@@ -57,7 +56,7 @@ export default function Courses() {
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="section-title">الكورسات المتاحة</h1>
-          <p className="section-subtitle">اختر الكورس المناسب لمستواك وابدأ رحلتك</p>
+          <p className="section-subtitle">اختر مسارك في القسم الكمي أو اللفظي وابدأ رحلتك نحو أعلى درجة</p>
         </div>
 
         {loading ? (
@@ -79,13 +78,22 @@ export default function Courses() {
                   {(course as any).thumbnail_url ? (
                     <img src={(course as any).thumbnail_url} alt={course.title} className="w-full h-full object-contain bg-black" />
                   ) : (
-                    <div className="gradient-bg w-full h-full flex items-center justify-center">
-                      <span className="text-white font-black text-lg text-center px-4">{course.title}</span>
+                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center">
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                        {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                      </span>
+                      <span className="text-white font-black text-2xl">{course.title}</span>
+                      <span className="text-white/85 text-xs font-bold">اشتراك لمدة 6 أشهر</span>
                     </div>
                   )}
                 </div>
 
                 <div className="flex-1">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className={`rounded-full px-3 py-0.5 text-xs font-black ${course.subject === 'verbal' ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
+                      {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                    </span>
+                  </div>
                   <h3 className="text-xl font-black text-brand-navy mb-2">{course.title}</h3>
                   <p className="text-gray-500 text-sm mb-4 leading-relaxed">{course.description}</p>
 
@@ -101,10 +109,10 @@ export default function Courses() {
                     <>
                       <div className="text-sm font-black text-brand-purple bg-purple-50 px-4 py-1.5 rounded-full flex items-center gap-1.5">
                         <Lock size={14} />
-                        ضمن باقات المنصة
+                        اشتراك 6 أشهر
                       </div>
                       <span className="btn-primary py-2 px-6 text-sm">
-                        عرض التفاصيل
+                        عرض الأسعار
                       </span>
                     </>
                   ) : !childCountByParent[course.id] ? (

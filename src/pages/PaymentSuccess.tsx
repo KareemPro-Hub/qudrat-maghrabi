@@ -3,6 +3,8 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { CheckCircle, BookOpen, CalendarCheck, Clock3, RefreshCw, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { EXAM_PLAN_COURSE_IDS, EXAM_PLAN_PATH } from '../lib/examPlan'
+import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import { getWebPlanMeta, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 
 type PaymentState = 'checking' | 'paid' | 'pending' | 'failed' | 'error'
 
@@ -118,6 +120,14 @@ export default function PaymentSuccess() {
 
   const paid = state === 'paid'
   const failed = state === 'failed'
+  const planMeta = getWebPlanMeta(planCode)
+  const isVerbalOnly = planMeta?.scope === 'verbal'
+  const isCombo = planMeta?.scope === 'combo'
+  const paidMessage = isCombo
+    ? `مبروك ! تم تأكيد الاشتراك وتفعيل قسم الكمي وكورس «${VERBAL_COURSE_TITLE}» معًا في حسابك لمدة 6 أشهر.`
+    : isVerbalOnly
+      ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${VERBAL_COURSE_TITLE}» في حسابك لمدة 6 أشهر.`
+      : 'مبروك ! تم تأكيد الاشتراك وتفعيل اشتراكك في حسابك، ويمكنك البدء الآن.'
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(135deg, #2D174B 0%, #3D1070 100%)' }}>
@@ -136,7 +146,7 @@ export default function PaymentSuccess() {
         </h1>
         <p className="text-gray-500 mb-8 leading-relaxed">
           {paid
-            ? 'مبروك ! تم تأكيد الاشتراك وتفعيل باقتك في حسابك، ويمكنك البدء الآن.'
+            ? paidMessage
             : failed
               ? 'لم تؤكد بوابة الدفع العملية. يمكنك العودة والمحاولة مجددًا دون أي تفعيل مكرر.'
               : state === 'pending'
@@ -149,12 +159,22 @@ export default function PaymentSuccess() {
         )}
 
         <div className="space-y-3">
-          {paid && courseId && (
-            <Link to={`/learn/${courseId}`} className="btn-primary w-full py-4 text-lg block text-center">
-              ابدأ الدراسة الآن ←
+          {paid && isVerbalOnly && (
+            <Link to={VERBAL_DASHBOARD_PATH} className="btn-primary w-full py-4 text-lg block text-center">
+              ابدأ كورس {VERBAL_COURSE_TITLE} ←
             </Link>
           )}
-          {paid && courseId && EXAM_PLAN_COURSE_IDS.has(courseId) && (
+          {paid && !isVerbalOnly && courseId && (
+            <Link to={`/learn/${courseId}`} className="btn-primary w-full py-4 text-lg block text-center">
+              {isCombo ? 'ابدأ قسم الكمي الآن ←' : 'ابدأ الدراسة الآن ←'}
+            </Link>
+          )}
+          {paid && isCombo && (
+            <Link to={VERBAL_DASHBOARD_PATH} className="btn-outline w-full py-3 block text-center font-bold">
+              الدخول إلى كورس {VERBAL_COURSE_TITLE}
+            </Link>
+          )}
+          {paid && !isVerbalOnly && courseId && EXAM_PLAN_COURSE_IDS.has(courseId) && (
             <Link to={EXAM_PLAN_PATH} className="btn-outline w-full py-3 flex items-center justify-center gap-2">
               <CalendarCheck size={17} aria-hidden="true" />
               حدّد موعد اختبارك

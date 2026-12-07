@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
 
 type Activity = {
@@ -67,7 +68,8 @@ export default function VerbalDashboard() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-8 sm:px-8" dir="rtl">
-      <h1 className="text-3xl font-extrabold text-brand-purple">قسم اللفظي</h1>
+      <h1 className="text-3xl font-extrabold text-brand-purple">{VERBAL_COURSE_TITLE}</h1>
+      <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>
       {failed ? <p role="alert" className="mt-6">تعذّر تحميل دورة اللفظي. جرّب تحديث الصفحة.</p> : !activity ? (
         <p role="status" className="mt-6">جارٍ تحميل دوراتك…</p>
       ) : (

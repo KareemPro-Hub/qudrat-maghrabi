@@ -6,6 +6,18 @@ import { SectionToolbar, StatusBadge, Spinner, EmptyState, Modal, avatarClass, i
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
 import { useAuth } from '../../hooks/useAuth'
+import { VERBAL_COURSE_TITLE, type PlanScope } from '../../lib/subscriptionPlans'
+
+type RevenueSplitRecord = {
+  attempt_id: string
+  plan_code: string
+  plan_scope: PlanScope
+  gross_display_minor: number
+  verbal_share_bps: number
+  verbal_share_minor: number
+  platform_share_minor: number
+  paid_at: string
+}
 
 const statusVariant: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = { paid: 'success', pending: 'warning', failed: 'danger', refunded: 'neutral' }
 const statusLabels: Record<string, string> = { paid: 'مدفوع', pending: 'بانتظار الدفع', failed: 'فشل', refunded: 'مسترجع' }
@@ -20,6 +32,7 @@ export default function AdminEnrollments() {
   const [loading, setLoading] = useState(true)
 
   const [storePrices, setStorePrices] = useState<Record<string, number>>({})
+  const [revenueSplits, setRevenueSplits] = useState<RevenueSplitRecord[]>([])
   const [verbalCourses, setVerbalCourses] = useState<{ id: string; title: string }[]>([])
   const [grantForm, setGrantForm] = useState<{ email: string; course: string; expiry: string } | null>(null)
   const [granting, setGranting] = useState(false)
@@ -32,10 +45,11 @@ export default function AdminEnrollments() {
   }, [isVerbal])
 
   async function loadEnrollments() {
-      const [{ data: rows }, { data: subs }, { data: plans }] = await Promise.all([
+      const [{ data: rows }, { data: subs }, { data: plans }, { data: splits }] = await Promise.all([
         supabase.from('enrollments').select('*, profiles(full_name, email), courses(title, price)').order('enrolled_at', { ascending: false }),
         supabase.from('store_subscriptions').select('latest_transaction_id, original_transaction_id, product_id'),
         supabase.from('store_subscription_plans').select('product_id, web_price_minor'),
+        supabase.from('payment_revenue_splits').select('attempt_id, plan_code, plan_scope, gross_display_minor, verbal_share_bps, verbal_share_minor, platform_share_minor, paid_at').order('paid_at', { ascending: false }),
       ])
       const planPrice: Record<string, number> = {}
       for (const plan of plans || []) planPrice[plan.product_id] = (plan.web_price_minor || 0) / 100
@@ -47,6 +61,7 @@ export default function AdminEnrollments() {
         if (sub.original_transaction_id) byTransaction[sub.original_transaction_id] = price
       }
       setStorePrices(byTransaction)
+      setRevenueSplits((splits || []) as RevenueSplitRecord[])
       setEnrollments(rows || [])
       setLoading(false)
   }
@@ -113,6 +128,47 @@ export default function AdminEnrollments() {
   })
   const maxSpark = Math.max(...sparkDays, 1)
 
+  const splitSummary = revenueSplits.reduce(
+    (acc, row) => {
+      const gross = Number(row.gross_display_minor) || 0
+      const verbal = Number(row.verbal_share_minor) || 0
+      const platform = Number(row.platform_share_minor) || 0
+      acc.totalOrders += 1
+      acc.grossMinor += gross
+      acc.verbalMinor += verbal
+      acc.platformMinor += platform
+      if (row.plan_scope === 'verbal') {
+        acc.verbalStandaloneOrders += 1
+        acc.verbalStandaloneMinor += verbal
+        acc.verbalStandaloneGrossMinor += gross
+      } else if (row.plan_scope === 'combo') {
+        acc.comboOrders += 1
+        acc.comboVerbalMinor += verbal
+        acc.comboPlatformMinor += platform
+        acc.comboGrossMinor += gross
+      } else {
+        acc.quantOrders += 1
+        acc.quantPlatformMinor += platform
+      }
+      return acc
+    },
+    {
+      totalOrders: 0,
+      grossMinor: 0,
+      verbalMinor: 0,
+      platformMinor: 0,
+      quantOrders: 0,
+      quantPlatformMinor: 0,
+      verbalStandaloneOrders: 0,
+      verbalStandaloneMinor: 0,
+      verbalStandaloneGrossMinor: 0,
+      comboOrders: 0,
+      comboVerbalMinor: 0,
+      comboPlatformMinor: 0,
+      comboGrossMinor: 0,
+    },
+  )
+
   return (
     <>
       <SectionToolbar title="الاشتراكات والإيرادات" subtitle="راقب نمو الاشتراكات وحركة المدفوعات والباقات."
@@ -142,7 +198,7 @@ export default function AdminEnrollments() {
 
       <div className="revenue-hero">
         <div>
-          <small>إجمالي الإيرادات (كل الوقت)</small>
+          <small>{isVerbal ? 'إجمالي مستحقاتك (كل الوقت)' : 'إجمالي الإيرادات (كل الوقت)'}</small>
           <strong>{formatMoney(totalRevenue)} <b><CurrencySymbol /></b></strong>
           <p><span>{growth >= 0 ? '↑' : '↓'} {Math.abs(growth)}%</span> مقارنة بالشهر الماضي</p>
         </div>
@@ -150,6 +206,60 @@ export default function AdminEnrollments() {
           {sparkDays.map((v, i) => <i key={i} style={{ height: `${Math.max(8, (v / maxSpark) * 100)}%` }} />)}
         </div>
       </div>
+
+      {!loading && (
+        <article className="admin-card data-card" style={{ marginBottom: 18 }}>
+          <header className="card-head">
+            <div>
+              <h3>{isVerbal ? `مستحقاتك من «${VERBAL_COURSE_TITLE}» والباكدج` : 'توزيع الإيرادات (الكمي واللفظي)'}</h3>
+              <p>
+                {isVerbal
+                  ? 'الحساب التلقائي لصافي نسبتك: 50% من اللفظي فقط، و25% من باكدج الكمي واللفظي.'
+                  : 'الحساب التلقائي للصافي: الكمي 100% للمنصة · اللفظي 50% / 50% · الباكدج 75% للمنصة و25% للفظي.'}
+              </p>
+            </div>
+          </header>
+          <div className="package-grid" style={{ marginBottom: 0 }}>
+            {isVerbal ? (
+              <>
+                <article className="package-card featured">
+                  <header><span>{VERBAL_COURSE_TITLE} (50%)</span><b>{splitSummary.verbalStandaloneOrders} عملية</b></header>
+                  <strong>{formatMoney(splitSummary.verbalStandaloneMinor / 100)} <CurrencySymbol /></strong>
+                  <p>صافي حصتك من مبيعات اللفظي فقط</p>
+                </article>
+                <article className="package-card pro">
+                  <header><span>باكدج الكمي واللفظي (25%)</span><b>{splitSummary.comboOrders} عملية</b></header>
+                  <strong>{formatMoney(splitSummary.comboVerbalMinor / 100)} <CurrencySymbol /></strong>
+                  <p>صافي حصتك من مبيعات الباكدج المشترك</p>
+                </article>
+                <article className="package-card">
+                  <header><span>إجمالي صافي مستحقاتك</span><b>{splitSummary.totalOrders} عملية</b></header>
+                  <strong>{formatMoney(splitSummary.verbalMinor / 100)} <CurrencySymbol /></strong>
+                  <p>مجموع نسبتك من المبيعات المؤكدة عبر الموقع</p>
+                </article>
+              </>
+            ) : (
+              <>
+                <article className="package-card">
+                  <header><span>صافي حصة المنصة والكمي</span><b>{splitSummary.totalOrders} عملية</b></header>
+                  <strong>{formatMoney(splitSummary.platformMinor / 100)} <CurrencySymbol /></strong>
+                  <p>الكمي ({splitSummary.quantOrders}) + 75% باكدج ({splitSummary.comboOrders}) + 50% لفظي ({splitSummary.verbalStandaloneOrders})</p>
+                </article>
+                <article className="package-card featured">
+                  <header><span>مستحقات مدرس اللفظي</span><b>{splitSummary.verbalStandaloneOrders + splitSummary.comboOrders} عملية</b></header>
+                  <strong>{formatMoney(splitSummary.verbalMinor / 100)} <CurrencySymbol /></strong>
+                  <p>50% من «{VERBAL_COURSE_TITLE}» + 25% من الباكدج المشترك</p>
+                </article>
+                <article className="package-card pro">
+                  <header><span>إجمالي مبيعات الموقع (6 أشهر)</span><b>إجمالي</b></header>
+                  <strong>{formatMoney(splitSummary.grossMinor / 100)} <CurrencySymbol /></strong>
+                  <p>صافي المحصّل بعد أي أكواد خصم مطبّقة</p>
+                </article>
+              </>
+            )}
+          </div>
+        </article>
+      )}
 
       {loading ? <Spinner /> : (
         <div className="package-grid">

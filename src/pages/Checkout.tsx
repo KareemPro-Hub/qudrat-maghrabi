@@ -5,15 +5,24 @@ import CurrencySymbol from '../components/CurrencySymbol'
 import { formatMoney } from '../utils/formatMoney'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import {
+  ACTIVE_WEB_PLAN_CODES,
+  getWebPlanMeta,
+  VERBAL_COURSE_TITLE,
+  type PlanScope,
+  type WebPlanCode,
+} from '../lib/subscriptionPlans'
 import { Course } from '../types'
 import toast from 'react-hot-toast'
 
 type SubscriptionPlan = {
   product_id: string
-  plan_code: 'monthly' | 'quarterly' | 'semiannual'
+  plan_code: WebPlanCode
   name_ar: string
   duration_months: number
   bundle_course_id: string
+  secondary_course_id?: string | null
+  plan_scope?: PlanScope
   web_price_minor: number
   web_currency: string
 }
@@ -26,7 +35,7 @@ type PaymentQuote = {
   exchangeRate: number
 }
 
-const PLAN_CODES = new Set(['monthly', 'quarterly', 'semiannual'])
+const PLAN_CODES = ACTIVE_WEB_PLAN_CODES
 
 export default function Checkout() {
   const { courseId: legacyCourseId } = useParams<{ courseId: string }>()
@@ -116,13 +125,14 @@ export default function Checkout() {
       if (planCode) {
         const { data, error } = await supabase
           .from('store_subscription_plans')
-          .select('product_id, plan_code, name_ar, duration_months, bundle_course_id, web_price_minor, web_currency')
+          .select('product_id, plan_code, name_ar, duration_months, bundle_course_id, secondary_course_id, plan_scope, web_price_minor, web_currency')
           .eq('plan_code', planCode)
           .eq('is_active', true)
+          .eq('web_active', true)
           .maybeSingle()
 
         if (error || !data || !data.web_price_minor || !data.web_currency) {
-          toast.error('هذه الباقة غير متاحة حاليًا')
+          toast.error('هذه الخطة غير متاحة حاليًا')
           navigate('/#qm-prices', { replace: true })
           return
         }
@@ -134,7 +144,6 @@ export default function Checkout() {
         .from('courses')
         .select('*')
         .eq('id', courseId)
-        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .maybeSingle()
 
@@ -295,7 +304,10 @@ export default function Checkout() {
   if (!course) return null
 
   const backTo = plan ? '/#qm-prices' : `/courses/${course.id}`
-  const title = plan ? `باقة ${plan.name_ar}` : course.title
+  const planMeta = getWebPlanMeta(plan?.plan_code)
+  const title = plan ? plan.name_ar : course.title
+  const planScope = plan?.plan_scope || planMeta?.scope || 'quantitative'
+  const showCustomCover = planScope === 'combo' || !(course as Course & { thumbnail_url?: string }).thumbnail_url
 
   return (
     <div className="min-h-screen py-12 bg-gray-50">
@@ -303,7 +315,11 @@ export default function Checkout() {
         <div className="mb-8 text-right">
           <Link to={backTo} className="text-brand-pink text-sm font-bold hover:underline">← العودة</Link>
           <h1 className="text-3xl font-black text-brand-navy mt-2">إتمام الاشتراك</h1>
-          {plan && <p className="mt-2 text-sm text-gray-500">اشتراك لمدة {plan.duration_months} {plan.duration_months === 1 ? 'شهر' : 'أشهر'} يفتح جميع كورسات المنصة المدفوعة.</p>}
+          {plan && (
+            <p className="mt-2 text-sm text-gray-500">
+              {planMeta?.checkoutSummary || `اشتراك لمدة ${plan.duration_months} أشهر في ${plan.name_ar}.`}
+            </p>
+          )}
         </div>
 
         {currentExpiry && plan && (
@@ -383,13 +399,26 @@ export default function Checkout() {
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-6">
               <h2 className="text-lg font-black text-brand-navy mb-5 text-right">ملخص الطلب</h2>
               <div className="rounded-xl overflow-hidden mb-4" style={{ aspectRatio: '16/9' }}>
-                {(course as Course & { thumbnail_url?: string }).thumbnail_url
+                {!showCustomCover && (course as Course & { thumbnail_url?: string }).thumbnail_url
                   ? <img src={(course as Course & { thumbnail_url?: string }).thumbnail_url} alt={title} className="w-full h-full object-contain bg-black" />
-                  : <div className="gradient-bg w-full h-full flex items-center justify-center"><span className="text-white font-black text-center px-4 text-sm">{title}</span></div>}
+                  : (
+                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center">
+                      <span className="rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold text-white">
+                        {planScope === 'combo' ? 'الكمي + اللفظي معًا' : planScope === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                      </span>
+                      <span className="text-white font-black text-lg">{title}</span>
+                      <span className="text-white/85 text-xs font-bold">اشتراك لمدة 6 أشهر</span>
+                    </div>
+                  )}
               </div>
-              <h3 className="mb-4 text-right font-black text-brand-navy">{title}</h3>
+              <h3 className="mb-2 text-right font-black text-brand-navy">{title}</h3>
+              {planScope === 'combo' && (
+                <p className="mb-4 rounded-xl bg-purple-50 px-3 py-2 text-right text-xs font-bold text-brand-purple">
+                  يفتح تلقائيًا في حسابك: قسم الكمي كاملًا + كورس «{VERBAL_COURSE_TITLE}» لمدة 6 أشهر.
+                </p>
+              )}
               <div className="space-y-3 text-sm text-right">
-                <div className="flex justify-between items-center"><span className="font-black text-brand-navy">{formatPrice(originalPrice)} <CurrencySymbol currency={currency} /></span><span className="text-gray-500">سعر الباقة</span></div>
+                <div className="flex justify-between items-center"><span className="font-black text-brand-navy">{formatPrice(originalPrice)} <CurrencySymbol currency={currency} /></span><span className="text-gray-500">سعر الاشتراك</span></div>
                 {appliedCoupon && <div className="flex justify-between items-center text-green-600"><span className="font-bold">− {formatPrice(discountAmount)} <CurrencySymbol currency={currency} /></span><span>خصم الكود ({appliedCoupon.percent}%)</span></div>}
                 <div className="flex justify-between items-center text-green-600"><span className="font-bold">مجانًا</span><span>ضريبة القيمة المضافة</span></div>
                 <div className="border-t border-gray-100 pt-3 flex justify-between items-center"><span className="font-black text-xl gradient-text">{formatPrice(totalPrice)} <CurrencySymbol currency={currency} /></span><span className="font-black text-brand-navy">الإجمالي</span></div>

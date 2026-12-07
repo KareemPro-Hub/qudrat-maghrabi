@@ -10,6 +10,7 @@ import {
   parseBody,
   toMinorUnits,
 } from '../../server/paymob.js'
+import { ACTIVE_WEB_PLAN_CODES } from '../../server/revenue-split.js'
 
 type QuoteBody = {
   courseId?: string
@@ -17,7 +18,7 @@ type QuoteBody = {
   discountPercent?: number
 }
 
-const PLAN_CODES = new Set(['monthly', 'quarterly', 'semiannual'])
+const PLAN_CODES = ACTIVE_WEB_PLAN_CODES
 const DISCOUNT_PERCENTAGES = new Set([0, 25, 50, 75, 100])
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -48,10 +49,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (hasPlan) {
       const { data: plan, error } = await supabase
         .from('store_subscription_plans')
-        .select('web_price_minor, web_currency, courses!inner(subject)')
-        .eq('courses.subject', 'quantitative')
+        .select('web_price_minor, web_currency')
         .eq('plan_code', planCode)
         .eq('is_active', true)
+        .eq('web_active', true)
         .maybeSingle()
 
       if (error || !plan) return res.status(404).json({ error: 'PLAN_NOT_FOUND' })
@@ -62,7 +63,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .from('courses')
         .select('price, currency')
         .eq('id', body!.courseId!)
-        .eq('subject', 'quantitative')
         .eq('is_published', true)
         .maybeSingle()
 

@@ -13,7 +13,7 @@ const trustStats = [
 ]
 
 const programs = [
-  { icon: 'foundation', title: 'تأسيس الكمي', desc: 'ابدأ من الصفر وثبّت أساسياتك.' },
+  { icon: 'foundation', title: 'تأسيس الكمي واللفظي', desc: 'ابدأ من الصفر وثبّت أساسياتك في القسمين.' },
   { icon: 'quiz', title: 'حل اختبار بعد كل درس', desc: 'طبّق مباشرة وتأكد من فهمك.' },
   { icon: 'archive', title: 'حلول تجميعات السنوات السابقة', desc: 'حلول مشروحة لأشهر التجميعات.', featured: true },
   { icon: 'group', title: 'جروب تفاعلي للدعم والمساعدة', desc: 'متابعة مستمرة وإجابة على استفساراتك.' },
@@ -28,7 +28,7 @@ const valuePoints = [
 
 const plans = [
   {
-    key: 'basic', planCode: 'monthly', kicker: 'لمدة شهر واحد', name: 'الأساسية', oldPrice: '79', price: '19',
+    key: 'quant', planCode: 'quant_6m', kicker: 'لمدة 6 أشهر', name: 'الكمي فقط', badge: 'قسم الكمي كاملًا', price: '119',
     features: [
       { text: 'دورة تأسيس من الصفر (25 حصة)', ok: true },
       { text: 'اختبار قياس مستوى على كل درس', ok: true },
@@ -38,7 +38,7 @@ const plans = [
     cta: 'ابدأ الآن', extra: '',
   },
   {
-    key: 'hot', planCode: 'quarterly', kicker: 'لمدة 3 أشهر', name: 'المميزة', oldPrice: '199', price: '39',
+    key: 'verbal', planCode: 'verbal_6m', kicker: 'لمدة 6 أشهر', name: 'بابا اللفظي', badge: 'القسم اللفظي فقط', price: '119',
     features: [
       { text: 'دورة تأسيس من الصفر (25 حصة)', ok: true },
       { text: 'اختبار قياس مستوى على كل درس', ok: true },
@@ -48,7 +48,7 @@ const plans = [
     cta: 'ابدأ الآن', extra: ' qm-hot',
   },
   {
-    key: 'pro', planCode: 'semiannual', kicker: 'لمدة 6 أشهر', name: 'الاحترافية', oldPrice: '299', price: '59',
+    key: 'combo', planCode: 'combo_6m', kicker: 'لمدة 6 أشهر', name: 'الباكدج الشامل', badge: 'الأوفر · الكمي + اللفظي', price: '199',
     features: [
       { text: 'دورة تأسيس من الصفر (25 حصة)', ok: true },
       { text: 'اختبار قياس مستوى على كل درس', ok: true },
@@ -284,8 +284,8 @@ export default function Home() {
               </span>
             </h1>
             <p className="qm-hero-lead">
-              <span>انضم لدفعة </span><strong>التميز</strong><span> واكتشف أسرار وتكنيكات </span><strong>«المغربي»</strong>
-              <span> التي حوّلت أعقد مسائل الرياضيات إلى </span><strong>خطوات سهلة ومضمونة لفوق الـ 95 بالكمي !</strong>
+              <span>انضم لدفعة </span><strong>التميز</strong><span> واكتشف أسرار وتكنيكات </span><strong>«قدرات المغربي»</strong>
+              <span> التي حوّلت أصعب أسئلة الكمي واللفظي إلى </span><strong>خطوات سهلة ومضمونة لفوق الـ 95 في القدرات !</strong>
             </p>
             <div className="qm-store-badges qm-hero-store-badges" aria-label="تحميل تطبيق قدرات المغربي">
               <a href="https://apps.apple.com/app/id6799747012" target="_blank" rel="noopener noreferrer" aria-label="حمّل تطبيق قدرات المغربي من App Store">
@@ -356,7 +356,7 @@ export default function Home() {
             <span className="qm-pricing-heading-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 3.5 20 8l-8 4.5L4 8l8-4.5Z" /><path d="m4 12 8 4.5L20 12" /><path d="m4 16 8 4.5L20 16" /></svg>
             </span>
-            <div><h2>اختر <span className="qm-pricing-accent">أفضل باقة</span> مناسبة لك</h2><p className="qm-section-sub">خطط مرنة تناسب هدفك وموعد اختبارك</p></div>
+            <div><h2>اختر <span className="qm-pricing-accent">مسارك</span> المناسب لك</h2><p className="qm-section-sub">اشتراك لمدة 6 أشهر في الكمي أو اللفظي أو الاثنين معًا</p></div>
           </header>
 
           <div className="qm-price-grid">
@@ -366,8 +366,7 @@ export default function Home() {
                   <h3>{plan.name}</h3>
                   <small className="qm-price-duration">{plan.kicker}</small>
                   <div className="qm-price-offer">
-                    <span>عرض الافتتاح</span>
-                    <del><b>{plan.oldPrice}</b><CurrencySymbol currency="SAR" className="qm-old-price-sar" /></del>
+                    <span>{plan.badge}</span>
                   </div>
                   <div className="qm-price-lockup"><strong>{plan.price}</strong><span><CurrencySymbol currency="SAR" className="qm-price-sar" /></span></div>
                 </header>

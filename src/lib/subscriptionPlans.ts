@@ -1,0 +1,68 @@
+export type PlanScope = 'quantitative' | 'verbal' | 'combo'
+export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m'
+
+export const VERBAL_COURSE_TITLE = 'بابا اللفظي'
+
+export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m'])
+
+export function isWebPlanCode(value: string | null | undefined): value is WebPlanCode {
+  return typeof value === 'string' && ACTIVE_WEB_PLAN_CODES.has(value.trim().toLowerCase())
+}
+
+export interface WebPlanDisplayMeta {
+  code: WebPlanCode
+  scope: PlanScope
+  nameAr: string
+  cardTitle: string
+  subtitle: string
+  kicker: string
+  priceSar: number
+  durationMonths: number
+  checkoutSummary: string
+  verbalShareLabel: string
+}
+
+export const WEB_PLANS_BY_CODE: Record<WebPlanCode, WebPlanDisplayMeta> = {
+  quant_6m: {
+    code: 'quant_6m',
+    scope: 'quantitative',
+    nameAr: 'كورس الكمي فقط',
+    cardTitle: 'الكمي فقط',
+    subtitle: 'قسم الكمي كاملًا مع أ. علي مغربي',
+    kicker: 'لمدة 6 أشهر',
+    priceSar: 119,
+    durationMonths: 6,
+    checkoutSummary: 'اشتراك لمدة 6 أشهر يفتح قسم الكمي كاملًا (دورة التأسيس وبنوك الأسئلة والأقسام الذهبية).',
+    verbalShareLabel: '0%',
+  },
+  verbal_6m: {
+    code: 'verbal_6m',
+    scope: 'verbal',
+    nameAr: VERBAL_COURSE_TITLE,
+    cardTitle: VERBAL_COURSE_TITLE,
+    subtitle: 'اللفظي فقط — تأسيس وتدريب شامل',
+    kicker: 'لمدة 6 أشهر',
+    priceSar: 119,
+    durationMonths: 6,
+    checkoutSummary: `اشتراك لمدة 6 أشهر يفتح كورس «${VERBAL_COURSE_TITLE}» (القسم اللفظي كاملًا).`,
+    verbalShareLabel: '50%',
+  },
+  combo_6m: {
+    code: 'combo_6m',
+    scope: 'combo',
+    nameAr: 'باكدج الكمي واللفظي',
+    cardTitle: 'باكدج الكمي واللفظي',
+    subtitle: `القسم الكمي + كورس ${VERBAL_COURSE_TITLE} معًا`,
+    kicker: 'لمدة 6 أشهر',
+    priceSar: 199,
+    durationMonths: 6,
+    checkoutSummary: `اشتراك لمدة 6 أشهر يفتح لك القسمين معًا تلقائيًا في حسابك: قسم الكمي كاملًا + كورس «${VERBAL_COURSE_TITLE}».`,
+    verbalShareLabel: '25%',
+  },
+}
+
+export function getWebPlanMeta(planCode: string | null | undefined): WebPlanDisplayMeta | null {
+  if (!planCode) return null
+  const normalized = planCode.trim().toLowerCase()
+  return isWebPlanCode(normalized) ? WEB_PLANS_BY_CODE[normalized] : null
+}
