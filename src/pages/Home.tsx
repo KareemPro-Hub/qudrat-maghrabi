@@ -327,7 +327,7 @@ export default function Home() {
           </div>
           <div className="qm-hero-art">
             <div className="qm-arch">
-              <img src="/home/hero-student.webp" alt="طالب سعودي يحمل آيفون يعرض شعار المنصة وبطاقة معادلة" />
+              <img src="/home/hero-student.webp" alt="طالب سعودي يحمل آيفون يعرض شعار قدرات المغربي وبطاقة كمي ولفظي قدرات +97%" />
             </div>
           </div>
         </div>
