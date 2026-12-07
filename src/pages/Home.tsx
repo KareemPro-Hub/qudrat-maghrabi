@@ -278,6 +278,11 @@ export default function Home() {
 
         <div className="qm-hero-grid qm-wrap">
           <div className="qm-hero-copy">
+            <a className="qm-hero-new-pill" href="#qm-prices">
+              <span className="qm-hero-new-tag">جديد 🔥</span>
+              <span>انطلق الآن كورس «بابا اللفظي» + الباكدج الشامل</span>
+              <span className="qm-hero-new-arrow" aria-hidden="true">←</span>
+            </a>
             <h1 className="qm-hero-title">
               <span className="qm-hero-title-row"><span>اكسر</span><span>خوفك</span></span>
               <span className="qm-hero-title-row">
@@ -286,9 +291,14 @@ export default function Home() {
               </span>
             </h1>
             <p className="qm-hero-lead">
-              <span>انضم لدفعة </span><strong>التميز</strong><span> واكتشف أسرار وتكنيكات </span><strong>«قدرات المغربي»</strong>
-              <span> التي حوّلت أصعب أسئلة الكمي واللفظي إلى </span><strong>خطوات سهلة ومضمونة لفوق الـ 95 في القدرات !</strong>
+              <span>منصة واحدة تجمع </span><strong>الكمي واللفظي</strong>
+              <span> بخطوات سهلة ومضمونة لفوق الـ </span><strong>95 في القدرات</strong>
+              <span> مع حصص مجانية للتجربة.</span>
             </p>
+            <div className="qm-hero-cta-row">
+              <Link className="qm-hero-btn qm-hero-btn-gold" to="/courses">جرّب 6 حصص مجانية الآن ←</Link>
+              <a className="qm-hero-btn qm-hero-btn-glass" href="#qm-prices">استعرض الباقات</a>
+            </div>
             <div className="qm-store-badges qm-hero-store-badges" aria-label="تحميل تطبيق قدرات المغربي">
               <a href="https://apps.apple.com/app/id6799747012" target="_blank" rel="noopener noreferrer" aria-label="حمّل تطبيق قدرات المغربي من App Store">
                 <img src="/app-badges/app-store.png" alt="حمّل التطبيق من App Store" />
