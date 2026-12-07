@@ -10,7 +10,6 @@ import {
   Clock,
   Lock,
   PlayCircle,
-  Sparkles,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
@@ -300,7 +299,6 @@ export default function CourseDetail() {
                     to={comboCheckoutPath}
                     className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition"
                   >
-                    <Sparkles size={15} />
                     أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
                   </Link>
                 </div>
