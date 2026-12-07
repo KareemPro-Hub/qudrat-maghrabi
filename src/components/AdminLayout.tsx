@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, Navigate } from 'react-router-dom'
-import { UserPlus } from 'lucide-react'
+import { Eye, UserPlus } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { avatarClass } from './admin/lightKit'
+import { AdminScopeContext, type AdminViewScope } from './admin/AdminScopeContext'
+import type { CourseSubject } from '../types'
 import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from '../lib/goldenSections'
 
 const navDefs: {
@@ -71,11 +73,29 @@ function initialsOf(name?: string) {
   return name?.split(' ').slice(0, 2).map((w) => w.charAt(0)).join('') || 'A'
 }
 
+const SCOPE_STORAGE_KEY = 'qm_owner_admin_scope'
+
+function readSavedOwnerScope(): AdminViewScope {
+  try {
+    const saved = sessionStorage.getItem(SCOPE_STORAGE_KEY)
+    if (saved === 'all' || saved === 'quantitative' || saved === 'verbal') return saved
+  } catch {
+    // ignore storage errors
+  }
+  return 'all'
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, profile, loading, signOut } = useAuth()
   const location = useLocation()
   const [search, setSearch] = useState('')
   const [unread, setUnread] = useState(0)
+  const [ownerScope, setOwnerScope] = useState<AdminViewScope>(readSavedOwnerScope)
+
+  const handleScopeChange = (next: AdminViewScope) => {
+    setOwnerScope(next)
+    try { sessionStorage.setItem(SCOPE_STORAGE_KEY, next) } catch { /* ignore */ }
+  }
 
   useEffect(() => {
     if (!user) return
@@ -98,6 +118,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => setSearch(''), [location.pathname])
 
+  const isQuizManager = profile?.role === 'quiz_manager'
+  const isVerbal = profile?.staff_subject === 'verbal'
+  const isPlatformOwner = profile?.role === 'admin' && !isVerbal
+  const ownSubject: CourseSubject = isVerbal ? 'verbal' : 'quantitative'
+  const activeScope: AdminViewScope = isPlatformOwner ? ownerScope : ownSubject
+  const isOwnerVerbalReadOnly = isPlatformOwner && activeScope === 'verbal'
+
+  const scopeValue = useMemo(() => ({
+    scope: activeScope,
+    setScope: handleScopeChange,
+    isPlatformOwner,
+    isVerbalStaff: isVerbal,
+    isOwnerVerbalReadOnly,
+    ownSubject,
+    canMutateSubject: (subject?: 'quantitative' | 'verbal' | null) => {
+      const target = subject ?? 'quantitative'
+      if (isVerbal) return target === 'verbal'
+      if (isPlatformOwner) return target === 'quantitative' && activeScope !== 'verbal'
+      return target === 'quantitative'
+    },
+    matchesScope: (subject?: 'quantitative' | 'verbal' | null) => {
+      const target = subject ?? 'quantitative'
+      if (activeScope === 'all') return true
+      return target === activeScope
+    },
+  }), [activeScope, isPlatformOwner, isVerbal, isOwnerVerbalReadOnly, ownSubject])
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -110,8 +157,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'].includes(profile.role)) {
     return <Navigate to="/dashboard" />
   }
-  const isQuizManager = profile.role === 'quiz_manager'
-  const isVerbal = profile.staff_subject === 'verbal'
   if (isVerbal && QUANTITATIVE_ONLY.includes(location.pathname)) return <Navigate to="/admin" replace />
   if (isQuizManager && !location.pathname.startsWith(QUIZ_MANAGER_ALLOWED_PATH)) {
     return <Navigate to={QUIZ_MANAGER_ALLOWED_PATH} replace />
@@ -135,7 +180,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     : navDefs.filter((item) => (!isVerbal || !QUANTITATIVE_ONLY.includes(item.to))
       && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
+  const overviewHeading = isVerbal
+    ? 'لوحة اللفظي'
+    : activeScope === 'all'
+      ? 'لوحة المنصة الكاملة'
+      : activeScope === 'verbal'
+        ? 'لوحة اللفظي (مشاهدة)'
+        : 'لوحة الكمي'
+
   return (
+    <AdminScopeContext.Provider value={scopeValue}>
     <div className="admin-app" dir="rtl">
       <aside className="admin-sidebar">
         <Link className="admin-brand" to="/" aria-label="العودة إلى منصة قدرات المغربي">
@@ -166,7 +220,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div>
             <strong>{profile.full_name}</strong>
-            <span>{isVerbal ? 'مدرّس اللفظي' : profile.role === 'admin' ? 'مدير المنصة · الكمي' : ROLE_LABEL[profile.role]}</span>
+            <span>{isVerbal ? 'مدرّس اللفظي' : profile.role === 'admin' ? 'مدير المنصة · الكل' : ROLE_LABEL[profile.role]}</span>
           </div>
           <div className="sidebar-profile-actions">
             <Link to="/profile" className="profile-settings-icon" aria-label="إعدادات الحساب وتفعيل البصمة" title="إعدادات الحساب وتفعيل البصمة">
@@ -181,8 +235,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       <main className="admin-main">
         <header className="admin-topbar">
-          <div className="topbar-copy"><h1>{location.pathname === '/admin' ? (isVerbal ? 'لوحة اللفظي' : 'لوحة الكمي') : meta.title}</h1><p>{meta.subtitle}</p></div>
+          <div className="topbar-copy"><h1>{location.pathname === '/admin' ? overviewHeading : meta.title}</h1><p>{meta.subtitle}</p></div>
           <div className="topbar-actions">
+            {isPlatformOwner && (
+              <div className="segmented" role="group" aria-label="نطاق العرض في لوحة التحكم">
+                <button type="button" className={activeScope === 'all' ? 'active' : ''} onClick={() => handleScopeChange('all')}>الكل</button>
+                <button type="button" className={activeScope === 'quantitative' ? 'active' : ''} onClick={() => handleScopeChange('quantitative')}>الكمي</button>
+                <button type="button" className={activeScope === 'verbal' ? 'active' : ''} onClick={() => handleScopeChange('verbal')}>اللفظي</button>
+              </div>
+            )}
             <label className="admin-search">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
               <input type="search" placeholder="ابحث في القسم الحالي..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -193,7 +254,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {unread > 0 && <b>{unread}</b>}
               </Link>
             )}
-            {!isQuizManager && !isVerbal && meta.action && (
+            {!isQuizManager && !isVerbal && !isOwnerVerbalReadOnly && meta.action && (
               <Link className="quick-button" to={meta.action.to} state={{ openAddStudent: true }}>
                 <UserPlus size={18} />
                 {meta.action.label}
@@ -203,9 +264,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         <div className="admin-content">
+          {isOwnerVerbalReadOnly && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '10px 16px',
+                marginBottom: 16,
+                borderRadius: 14,
+                background: '#f7f1ff',
+                border: '1px solid #dfd0f8',
+                color: '#53259c',
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              <Eye size={16} aria-hidden="true" />
+              <span>أنت تستعرض قسم اللفظي بوضع المشاهدة والإحصائيات فقط — التعديل متاح لمدرّس اللفظي فقط.</span>
+            </div>
+          )}
           <div className="admin-panel" key={location.pathname}>{children}</div>
         </div>
       </main>
     </div>
+    </AdminScopeContext.Provider>
   )
 }

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
-import { SectionToolbar, StatusBadge, Spinner, EmptyState, Modal, avatarClass, initials } from '../../components/admin/lightKit'
+import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal, avatarClass, initials } from '../../components/admin/lightKit'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
-import { useAuth } from '../../hooks/useAuth'
 import { VERBAL_COURSE_TITLE, type PlanScope } from '../../lib/subscriptionPlans'
 
 type RevenueSplitRecord = {
@@ -24,8 +24,10 @@ const statusLabels: Record<string, string> = { paid: 'مدفوع', pending: 'ب�
 const packageClass = ['', 'featured', 'pro']
 
 export default function AdminEnrollments() {
-  const { profile } = useAuth()
-  const isVerbal = profile?.staff_subject === 'verbal'
+  const { scope, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
+  const isVerbal = isVerbalStaff
+  const isVerbalView = isVerbalStaff || scope === 'verbal'
+  const isAllView = !isVerbalStaff && scope === 'all'
   const [enrollments, setEnrollments] = useState<any[]>([])
   const [search, setSearch] = useState('')
   const [showIncomplete, setShowIncomplete] = useState(false)
@@ -37,7 +39,7 @@ export default function AdminEnrollments() {
   const [grantForm, setGrantForm] = useState<{ email: string; course: string; expiry: string } | null>(null)
   const [granting, setGranting] = useState(false)
 
-  useEffect(() => { void loadEnrollments() }, [])
+  useEffect(() => { void loadEnrollments() }, [scope])
   useEffect(() => {
     if (!isVerbal) return
     void supabase.from('courses').select('id, title').eq('subject', 'verbal').order('title')
@@ -45,11 +47,30 @@ export default function AdminEnrollments() {
   }, [isVerbal])
 
   async function loadEnrollments() {
+      setLoading(true)
+      const enrollQuery = supabase
+        .from('enrollments')
+        .select('*, profiles(full_name, email), courses!inner(title, price, subject)')
+        .order('enrolled_at', { ascending: false })
+      if (!isAllView) {
+        enrollQuery.eq('courses.subject', isVerbalView ? 'verbal' : 'quantitative')
+      }
+
+      const splitsQuery = supabase
+        .from('payment_revenue_splits')
+        .select('attempt_id, plan_code, plan_scope, gross_display_minor, verbal_share_bps, verbal_share_minor, platform_share_minor, paid_at')
+        .order('paid_at', { ascending: false })
+      if (isVerbalView) {
+        splitsQuery.in('plan_scope', ['verbal', 'combo'])
+      } else if (!isAllView) {
+        splitsQuery.in('plan_scope', ['quantitative', 'combo'])
+      }
+
       const [{ data: rows }, { data: subs }, { data: plans }, { data: splits }] = await Promise.all([
-        supabase.from('enrollments').select('*, profiles(full_name, email), courses(title, price)').order('enrolled_at', { ascending: false }),
+        enrollQuery,
         supabase.from('store_subscriptions').select('latest_transaction_id, original_transaction_id, product_id'),
         supabase.from('store_subscription_plans').select('product_id, web_price_minor'),
-        supabase.from('payment_revenue_splits').select('attempt_id, plan_code, plan_scope, gross_display_minor, verbal_share_bps, verbal_share_minor, platform_share_minor, paid_at').order('paid_at', { ascending: false }),
+        splitsQuery,
       ])
       const planPrice: Record<string, number> = {}
       for (const plan of plans || []) planPrice[plan.product_id] = (plan.web_price_minor || 0) / 100
@@ -198,7 +219,7 @@ export default function AdminEnrollments() {
 
       <div className="revenue-hero">
         <div>
-          <small>{isVerbal ? 'إجمالي مستحقاتك (كل الوقت)' : 'إجمالي الإيرادات (كل الوقت)'}</small>
+          <small>{isVerbalView ? (isOwnerVerbalReadOnly ? 'إجمالي مستحقات قسم اللفظي (كل الوقت)' : 'إجمالي مستحقاتك (كل الوقت)') : isAllView ? 'إجمالي إيرادات المنصة بالكامل (كل الوقت)' : 'إجمالي إيرادات قسم الكمي (كل الوقت)'}</small>
           <strong>{formatMoney(totalRevenue)} <b><CurrencySymbol /></b></strong>
           <p><span>{growth >= 0 ? '↑' : '↓'} {Math.abs(growth)}%</span> مقارنة بالشهر الماضي</p>
         </div>
@@ -211,31 +232,31 @@ export default function AdminEnrollments() {
         <article className="admin-card data-card" style={{ marginBottom: 18 }}>
           <header className="card-head">
             <div>
-              <h3>{isVerbal ? `مستحقاتك من «${VERBAL_COURSE_TITLE}» والباكدج` : 'توزيع الإيرادات (الكمي واللفظي)'}</h3>
+              <h3>{isVerbalView ? (isOwnerVerbalReadOnly ? `مستحقات قسم «${VERBAL_COURSE_TITLE}» والباكدج` : `مستحقاتك من «${VERBAL_COURSE_TITLE}» والباكدج`) : 'توزيع الإيرادات (الكمي واللفظي)'}</h3>
               <p>
-                {isVerbal
-                  ? 'الحساب التلقائي لصافي نسبتك: 50% من اللفظي فقط، و25% من باكدج الكمي واللفظي.'
+                {isVerbalView
+                  ? 'الحساب التلقائي لصافي نسبة اللفظي: 50% من اللفظي فقط، و25% من باكدج الكمي واللفظي.'
                   : 'الحساب التلقائي للصافي: الكمي 100% للمنصة · اللفظي 50% / 50% · الباكدج 75% للمنصة و25% للفظي.'}
               </p>
             </div>
           </header>
           <div className="package-grid" style={{ marginBottom: 0 }}>
-            {isVerbal ? (
+            {isVerbalView ? (
               <>
                 <article className="package-card featured">
                   <header><span>{VERBAL_COURSE_TITLE} (50%)</span><b>{splitSummary.verbalStandaloneOrders} عملية</b></header>
                   <strong>{formatMoney(splitSummary.verbalStandaloneMinor / 100)} <CurrencySymbol /></strong>
-                  <p>صافي حصتك من مبيعات اللفظي فقط</p>
+                  <p>صافي حصة اللفظي من مبيعات اللفظي فقط</p>
                 </article>
                 <article className="package-card pro">
                   <header><span>باكدج الكمي واللفظي (25%)</span><b>{splitSummary.comboOrders} عملية</b></header>
                   <strong>{formatMoney(splitSummary.comboVerbalMinor / 100)} <CurrencySymbol /></strong>
-                  <p>صافي حصتك من مبيعات الباكدج المشترك</p>
+                  <p>صافي حصة اللفظي من مبيعات الباكدج المشترك</p>
                 </article>
                 <article className="package-card">
-                  <header><span>إجمالي صافي مستحقاتك</span><b>{splitSummary.totalOrders} عملية</b></header>
+                  <header><span>إجمالي صافي مستحقات اللفظي</span><b>{splitSummary.totalOrders} عملية</b></header>
                   <strong>{formatMoney(splitSummary.verbalMinor / 100)} <CurrencySymbol /></strong>
-                  <p>مجموع نسبتك من المبيعات المؤكدة عبر الموقع</p>
+                  <p>مجموع نسبة اللفظي من المبيعات المؤكدة عبر الموقع</p>
                 </article>
               </>
             ) : (
@@ -299,7 +320,12 @@ export default function AdminEnrollments() {
                   {filtered.map((e, i) => (
                     <tr key={e.id}>
                       <td><span className={`person-avatar ${avatarClass(i)}`}>{initials(e.profiles?.full_name)}</span><b>{e.profiles?.full_name || '—'}</b></td>
-                      <td>{e.courses?.title || '—'}</td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span>{e.courses?.title || '—'}</span>
+                          {isAllView && <TagBadge variant={e.courses?.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(e.courses?.subject)}</TagBadge>}
+                        </div>
+                      </td>
                       <td>{new Date(e.enrolled_at).toLocaleDateString('ar-SA')}</td>
                       <td><strong>{formatMoney(amountOf(e))} <CurrencySymbol /></strong></td>
                       <td>{e.payment_method || '—'}</td>

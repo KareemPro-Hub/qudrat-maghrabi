@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Wallet, Users, BookOpen, PlayCircle, GraduationCap } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
+import { useAdminScope } from '../../components/admin/AdminScopeContext'
 import { avatarClass, initials } from '../../components/admin/lightKit'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
@@ -49,9 +50,10 @@ function niceMaxAndStep(max: number, ticks = 4) {
 
 export default function AdminOverview() {
   const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const isVerbal = subject === 'verbal'
-  const canSeeGoldenCount = profile?.role === 'admin' && !isVerbal
+  const { scope, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
+  const isVerbalView = isVerbalStaff || scope === 'verbal'
+  const isAllView = !isVerbalStaff && scope === 'all'
+  const canSeeGoldenCount = profile?.role === 'admin' && !isVerbalView
   const [goldenCount, setGoldenCount] = useState<number | null>()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({ students: 0, courses: 0, lessons: 0, quizzes: 0, revenueMonth: 0, revenueMonthGrowth: 0 })
@@ -83,22 +85,49 @@ export default function AdminOverview() {
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
       const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
 
+      const coursesQuery = supabase.from('courses').select('id, parent_course_id').eq('is_published', true)
+      const lessonsQuery = supabase.from('lessons').select('id, courses!inner(subject)', { count: 'exact', head: true })
+      const quizzesQuery = supabase.from('quizzes').select('id, courses!inner(subject)', { count: 'exact', head: true })
+      const paidQuery = supabase.from('enrollments').select('amount_paid, enrolled_at, course_id, courses!inner(title, subject)').eq('payment_status', 'paid').gte('enrolled_at', sixMonthsAgo.toISOString())
+      const progressQuery = supabase.from('lesson_progress').select('watch_percentage, lessons!inner(course_id, courses!inner(title, subject))')
+      const recentQuery = supabase.from('enrollments').select('id, enrolled_at, profiles(full_name), courses!inner(title, subject)').eq('payment_status', 'paid').order('enrolled_at', { ascending: false }).limit(5)
+      const quizzesRecentQuery = supabase.from('quizzes').select('id, title, created_at, courses!inner(title, subject)').order('created_at', { ascending: false }).limit(3)
+      const resultsQuery = supabase.from('quiz_results').select('quiz_id, passed, quizzes!inner(courses!inner(subject))')
+      const activeQuery = supabase.from('enrollments').select('student_id, expires_at, courses!inner(subject)').eq('payment_status', 'paid')
+      const expiringQuery = supabase.from('enrollments').select('expires_at, profiles(full_name), courses!inner(title, subject)').eq('payment_status', 'paid').not('expires_at', 'is', null)
+      const pendingQuery = supabase.from('enrollments').select('enrolled_at, courses!inner(subject)').eq('payment_status', 'pending')
+
+      if (!isAllView) {
+        const filterSubject = isVerbalView ? 'verbal' : 'quantitative'
+        coursesQuery.eq('subject', filterSubject)
+        lessonsQuery.eq('courses.subject', filterSubject)
+        quizzesQuery.eq('courses.subject', filterSubject)
+        paidQuery.eq('courses.subject', filterSubject)
+        progressQuery.eq('lessons.courses.subject', filterSubject)
+        recentQuery.eq('courses.subject', filterSubject)
+        quizzesRecentQuery.eq('courses.subject', filterSubject)
+        resultsQuery.eq('quizzes.courses.subject', filterSubject)
+        activeQuery.eq('courses.subject', filterSubject)
+        expiringQuery.eq('courses.subject', filterSubject)
+        pendingQuery.eq('courses.subject', filterSubject)
+      }
+
       const [studentsRes, coursesRes, lessonsRes, quizzesRes, paidRes, progressRes, recentRes, quizzesRecentRes, resultsRes, activeRes, storeRes, expiringRes, pendingRes] = await Promise.all([
-        isVerbal
+        isVerbalView
           ? Promise.resolve({ count: 0 })
           : supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
-        supabase.from('courses').select('id, parent_course_id').eq('is_published', true).eq('subject', subject),
-        supabase.from('lessons').select('id, courses!inner(subject)', { count: 'exact', head: true }).eq('courses.subject', subject),
-        supabase.from('quizzes').select('id, courses!inner(subject)', { count: 'exact', head: true }).eq('courses.subject', subject),
-        supabase.from('enrollments').select('amount_paid, enrolled_at, course_id, courses!inner(title, subject)').eq('payment_status', 'paid').eq('courses.subject', subject).gte('enrolled_at', sixMonthsAgo.toISOString()),
-        supabase.from('lesson_progress').select('watch_percentage, lessons!inner(course_id, courses!inner(title, subject))').eq('lessons.courses.subject', subject),
-        supabase.from('enrollments').select('id, enrolled_at, profiles(full_name), courses!inner(title, subject)').eq('payment_status', 'paid').eq('courses.subject', subject).order('enrolled_at', { ascending: false }).limit(5),
-        supabase.from('quizzes').select('id, title, created_at, courses!inner(title, subject)').eq('courses.subject', subject).order('created_at', { ascending: false }).limit(3),
-        supabase.from('quiz_results').select('quiz_id, passed, quizzes!inner(courses!inner(subject))').eq('quizzes.courses.subject', subject),
-        supabase.from('enrollments').select('student_id, expires_at, courses!inner(subject)').eq('payment_status', 'paid').eq('courses.subject', subject),
+        coursesQuery,
+        lessonsQuery,
+        quizzesQuery,
+        paidQuery,
+        progressQuery,
+        recentQuery,
+        quizzesRecentQuery,
+        resultsQuery,
+        activeQuery,
         supabase.from('store_subscriptions').select('student_id, platform, status, current_period_end'),
-        supabase.from('enrollments').select('expires_at, profiles(full_name), courses!inner(title, subject)').eq('payment_status', 'paid').eq('courses.subject', subject).not('expires_at', 'is', null),
-        supabase.from('enrollments').select('enrolled_at, courses!inner(subject)').eq('payment_status', 'pending').eq('courses.subject', subject),
+        expiringQuery,
+        pendingQuery,
       ])
 
       // --- monthly revenue buckets (last 6 months) ---
@@ -208,7 +237,7 @@ export default function AdminOverview() {
 
       const verbalStudentsTotal = new Set((activeRes.data || []).map((e: any) => e.student_id).filter(Boolean)).size
       setStats({
-        students: isVerbal ? verbalStudentsTotal : (studentsRes.count || 0),
+        students: isVerbalView ? verbalStudentsTotal : (studentsRes.count || 0),
         courses: coursesCount,
         lessons: lessonsRes.count || 0,
         quizzes: quizzesRes.count || 0,
@@ -233,7 +262,7 @@ export default function AdminOverview() {
       setLoading(false)
     }
     load()
-  }, [subject, isVerbal])
+  }, [scope, isVerbalView, isAllView])
 
   const { niceMax, step } = niceMaxAndStep(Math.max(...months.map((m) => m.value), 0), 4)
   const gridTicks = [0, 1, 2, 3, 4].map((i) => step * i).filter((v) => v <= niceMax)
@@ -260,7 +289,15 @@ export default function AdminOverview() {
         <div>
           <div className="stats-kicker"><i /><span>قدرات المغربي · لوحة التحكم</span></div>
           <h1>الإحصائيات</h1>
-          <p className="stats-header-sub">{isVerbal ? 'نظرة شاملة على أداء قسم اللفظي خلال آخر 6 أشهر' : 'نظرة شاملة على أداء المنصة خلال آخر 6 أشهر'}</p>
+          <p className="stats-header-sub">
+            {isOwnerVerbalReadOnly
+              ? 'نظرة شاملة على أداء قسم اللفظي خلال آخر 6 أشهر (مشاهدة وإحصائيات فقط)'
+              : isVerbalView
+                ? 'نظرة شاملة على أداء قسم اللفظي خلال آخر 6 أشهر'
+                : isAllView
+                  ? 'نظرة شاملة على أداء المنصة بالكامل (الكمي واللفظي) خلال آخر 6 أشهر'
+                  : 'نظرة شاملة على أداء قسم الكمي خلال آخر 6 أشهر'}
+          </p>
         </div>
         <div className="stats-header-actions">
           <span className="stats-update-pill">آخر تحديث: اليوم</span>

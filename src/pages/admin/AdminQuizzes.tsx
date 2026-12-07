@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Link } from 'react-router-dom'
 import { GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../../lib/goldenSections'
 import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
 const CLOUDINARY_PRESET = 'qudrat_thumbnails'
@@ -149,8 +150,10 @@ function QuizPreview({ quiz, questions, onClose }: { quiz: any; questions: any[]
 
 export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const { user, profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const isVerbal = subject === 'verbal'
+  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const subject = ownSubject
+  const isVerbal = isVerbalStaff
+  const isAllView = !golden && scope === 'all'
   const isQuizManager = profile?.role === 'quiz_manager'
   const [quizzes, setQuizzes] = useState<any[]>([])
   const [courses, setCourses] = useState<any[]>([])
@@ -172,7 +175,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const [editQuizId, setEditQuizId] = useState<string | null>(null)
   const [editQuestion, setEditQuestion] = useState<any | null>(null)
 
-  useEffect(() => { fetchAll() }, [golden, subject])
+  useEffect(() => { fetchAll() }, [golden, scope, subject])
 
   function openNewQuiz() {
     setQuizForm(initialQuiz)
@@ -183,10 +186,15 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
 
   async function fetchAll() {
     setLoading(true)
-    const quizQuery = supabase.from('quizzes').select('*, courses!inner(title, subject)').eq('courses.subject', subject)
-    const scopedQuery = golden ? quizQuery.eq('course_id', GOLDEN_SECTIONS_COURSE_ID) : quizQuery.neq('course_id', GOLDEN_SECTIONS_COURSE_ID)
+    const quizQuery = supabase.from('quizzes').select('*, courses!inner(title, subject)')
+    if (golden) {
+      quizQuery.eq('courses.subject', 'quantitative').eq('course_id', GOLDEN_SECTIONS_COURSE_ID)
+    } else {
+      if (scope !== 'all') quizQuery.eq('courses.subject', scope)
+      quizQuery.neq('course_id', GOLDEN_SECTIONS_COURSE_ID)
+    }
     const [{ data: q, error }, { data: allCourses }] = await Promise.all([
-      scopedQuery.order('created_at', { ascending: golden }).order('id'),
+      quizQuery.order('created_at', { ascending: golden }).order('id'),
       supabase.from('courses').select('id, title, parent_course_id').eq('subject', subject).order('title'),
     ])
     if (error) toast.error('تعذّر تحميل قائمة الاختبارات')
@@ -450,9 +458,9 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   return (
     <>
       <SectionToolbar
-        title={golden ? 'إدارة الأقسام الذهبية' : 'الاختبارات والمحاكاة'}
-        subtitle={golden ? 'أدر اختبارات الأقسام وأسئلتها بترتيبها من الأول فصاعدًا.' : 'اختبارات ذكية تقيس المستوى وتحاكي تجربة يوم الاختبار.'}
-        action={<button className="primary-admin" onClick={openNewQuiz}><Plus size={16} /> {golden ? 'إضافة قسم' : 'إنشاء اختبار'}</button>}
+        title={golden ? 'إدارة الأقسام الذهبية' : isOwnerVerbalReadOnly ? 'اختبارات قسم اللفظي (مشاهدة)' : 'الاختبارات والمحاكاة'}
+        subtitle={golden ? 'أدر اختبارات الأقسام وأسئلتها بترتيبها من الأول فصاعدًا.' : isOwnerVerbalReadOnly ? 'معاينة اختبارات قسم اللفظي وأسئلتها وإحصائيات المحاولات فقط.' : 'اختبارات ذكية تقيس المستوى وتحاكي تجربة يوم الاختبار.'}
+        action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openNewQuiz}><Plus size={16} /> {golden ? 'إضافة قسم' : 'إنشاء اختبار'}</button> : undefined}
       />
       {isQuizManager && !golden && <Link className="row-action" to={GOLDEN_SECTIONS_ADMIN_PATH}>إدارة الأقسام الذهبية</Link>}
 
@@ -476,7 +484,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
       )}
 
       {loading ? <Spinner /> : quizzes.length === 0 ? (
-        <EmptyState text="لا توجد اختبارات بعد" action={<button className="primary-admin" onClick={openNewQuiz}>أضف أول اختبار</button>} />
+        <EmptyState text="لا توجد اختبارات بعد" action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openNewQuiz}>أضف أول اختبار</button> : undefined} />
       ) : (
         <article className="admin-card data-card" data-searchable>
           <header className="card-head"><div><h3>قائمة الاختبارات</h3><p>الاختبارات المنشورة والمسودات</p></div></header>
@@ -484,11 +492,18 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
             <table>
               <thead><tr><th>الاختبار</th><th>الكورس</th><th>الدرجة الكاملة</th><th>المدة</th>{!isQuizManager && (<><th>المحاولات</th><th>متوسط الدرجة</th></>)}<th>الحالة</th><th>الإجراءات</th></tr></thead>
               <tbody>
-                {quizzes.map((quiz) => (
+                {quizzes.map((quiz) => {
+                  const canEditQuiz = canMutateSubject(quiz.courses?.subject)
+                  return (
                   <Fragment key={quiz.id}>
                     <tr>
                       <td><b>{quiz.title}</b></td>
-                      <td><TagBadge variant="purple">{quiz.courses?.title}</TagBadge></td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                          <TagBadge variant="purple">{quiz.courses?.title}</TagBadge>
+                          {isAllView && <TagBadge variant={quiz.courses?.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(quiz.courses?.subject)}</TagBadge>}
+                        </div>
+                      </td>
                       <td>{quiz.total_marks} (نجاح {quiz.pass_marks})</td>
                       <td>{quiz.time_limit_minutes ? `${quiz.time_limit_minutes} دقيقة` : 'بدون وقت'}</td>
                       {!isQuizManager && (
@@ -500,27 +515,31 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                       <td><StatusBadge variant={quiz.is_published ? 'success' : 'neutral'}>{quiz.is_published ? 'منشور' : 'مسودة'}</StatusBadge></td>
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="row-action" onClick={() => { setShowQModal(quiz.id); if (!questions[quiz.id]) fetchQuestions(quiz.id) }}>+ سؤال</button>
+                          {canEditQuiz && <button className="row-action" onClick={() => { setShowQModal(quiz.id); if (!questions[quiz.id]) fetchQuestions(quiz.id) }}>+ سؤال</button>}
                           <button type="button" className="row-action quiz-preview-action" onClick={() => openQuizPreview(quiz)} disabled={previewLoadingId === quiz.id}>
                             <PlayCircle size={13} /> {previewLoadingId === quiz.id ? 'جاري التحميل' : 'معاينة الاختبار'}
                           </button>
-                          <button className="row-action" onClick={() => togglePublish(quiz)}>{quiz.is_published ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-                          {quiz.is_published && (
-                            <button
-                              type="button"
-                              className="row-action"
-                              title="إرسال إشعار للطلاب بنزول هذا الاختبار"
-                              onClick={() => {
-                                if (window.confirm(`إرسال إشعار فوري لجميع الطلاب بنزول «${quiz.title}»؟`)) {
-                                  void notifyStudentsAboutQuiz(quiz)
-                                }
-                              }}
-                            >
-                              <Bell size={12} /> إشعار
-                            </button>
+                          {canEditQuiz && (
+                            <>
+                              <button className="row-action" onClick={() => togglePublish(quiz)}>{quiz.is_published ? <EyeOff size={12} /> : <Eye size={12} />}</button>
+                              {quiz.is_published && (
+                                <button
+                                  type="button"
+                                  className="row-action"
+                                  title="إرسال إشعار للطلاب بنزول هذا الاختبار"
+                                  onClick={() => {
+                                    if (window.confirm(`إرسال إشعار فوري لجميع الطلاب بنزول «${quiz.title}»؟`)) {
+                                      void notifyStudentsAboutQuiz(quiz)
+                                    }
+                                  }}
+                                >
+                                  <Bell size={12} /> إشعار
+                                </button>
+                              )}
+                              <button className="row-action" onClick={() => openEditQuiz(quiz)}><Pencil size={12} /> تعديل</button>
+                              <button className="row-action" onClick={() => deleteQuiz(quiz.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                            </>
                           )}
-                          <button className="row-action" onClick={() => openEditQuiz(quiz)}><Pencil size={12} /> تعديل</button>
-                          <button className="row-action" onClick={() => deleteQuiz(quiz.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
                           <button className="row-action" onClick={() => { setExpanded(expanded === quiz.id ? null : quiz.id); if (!questions[quiz.id]) fetchQuestions(quiz.id) }}>
                             {expanded === quiz.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                           </button>
@@ -532,15 +551,19 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                         <td colSpan={isQuizManager ? 6 : 8} style={{ background: '#fbf9fd' }}>
                           <div style={{ padding: '10px 4px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 8, alignItems: 'start' }}>
                             {!questions[quiz.id] || questions[quiz.id].length === 0 ? (
-                              <div className="empty-state">لا توجد أسئلة بعد — اضغط "+ سؤال" لإضافة أسئلة</div>
+                              <div className="empty-state">{canEditQuiz ? 'لا توجد أسئلة بعد — اضغط "+ سؤال" لإضافة أسئلة' : 'لا توجد أسئلة في هذا الاختبار بعد'}</div>
                             ) : questions[quiz.id].map((q, i) => (
                               <div key={q.id} className="adm-question-card">
                                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                                   <p style={{ margin: 0, fontWeight: 700, fontSize: 11.5 }}><span style={{ color: '#7736e7' }}>{i + 1}.</span> {q.question_text}</p>
                                   <div className="adm-question-card-actions">
                                     <button type="button" onClick={() => setPreviewQuestion(q)} aria-label="معاينة السؤال"><Eye size={14} /></button>
-                                    <button type="button" onClick={() => openEditQuestion(q)} aria-label="تعديل السؤال"><Pencil size={13} /></button>
-                                    <button type="button" onClick={() => deleteQuestion(q.id, quiz.id)} aria-label="حذف السؤال"><Trash2 size={13} /></button>
+                                    {canEditQuiz && (
+                                      <>
+                                        <button type="button" onClick={() => openEditQuestion(q)} aria-label="تعديل السؤال"><Pencil size={13} /></button>
+                                        <button type="button" onClick={() => deleteQuestion(q.id, quiz.id)} aria-label="حذف السؤال"><Trash2 size={13} /></button>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
@@ -557,7 +580,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                       </tr>
                     )}
                   </Fragment>
-                ))}
+                )})}
               </tbody>
             </table>
           </div>

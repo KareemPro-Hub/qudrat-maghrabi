@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Plus, Trash2, Edit, ArrowRight, Video, Eye, EyeOff, FileText, Upload, Layers, LayoutGrid, Rows3, Table2, ListVideo } from 'lucide-react'
+import { Plus, Trash2, Edit, ArrowRight, Video, Eye, EyeOff, FileText, Upload, Layers, LayoutGrid, Rows3, Table2, ListVideo, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../hooks/useAuth'
 import { sendMobilePush } from '../../lib/pushNotifications'
 import { assertLessonFileAvailable, LESSON_FILES_BUCKET, MAX_LESSON_FILE_BYTES, lessonFileStoragePath } from '../../lib/lessonFileDelivery'
 import toast from 'react-hot-toast'
 import { SectionToolbar, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
+import { useAdminScope } from '../../components/admin/AdminScopeContext'
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
 const CLOUDINARY_PRESET = 'qudrat_thumbnails'
@@ -24,9 +24,9 @@ const UNASSIGNED = { id: null as string | null, title: 'دروس بدون باب
 export default function AdminLessons() {
   const { courseId } = useParams<{ courseId: string }>()
   const navigate = useNavigate()
-  const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const isVerbal = subject === 'verbal'
+  const { ownSubject, isVerbalStaff, isPlatformOwner, canMutateSubject } = useAdminScope()
+  const subject = ownSubject
+  const isVerbal = isVerbalStaff
   const [course, setCourse] = useState<any>(null)
   const [chapters, setChapters] = useState<any[]>([])
   const [allLessons, setAllLessons] = useState<any[]>([])
@@ -63,11 +63,13 @@ export default function AdminLessons() {
     localStorage.setItem('qm_admin_lesson_view', v)
   }
 
-  useEffect(() => { if (courseId) fetchData() }, [courseId, subject])
+  useEffect(() => { if (courseId) fetchData() }, [courseId, subject, isPlatformOwner])
 
   async function fetchData() {
     setLoading(true)
-    const { data: c } = await supabase.from('courses').select('*').eq('id', courseId).eq('subject', subject).maybeSingle()
+    const courseQuery = supabase.from('courses').select('*').eq('id', courseId)
+    if (!isPlatformOwner) courseQuery.eq('subject', subject)
+    const { data: c } = await courseQuery.maybeSingle()
     if (!c) {
       toast.error('لا يمكنك الوصول إلى هذا الكورس')
       navigate('/admin/courses', { replace: true })
@@ -82,6 +84,8 @@ export default function AdminLessons() {
     setAllLessons(l || [])
     setLoading(false)
   }
+
+  const readOnly = Boolean(course) && !canMutateSubject(course?.subject)
 
   const lessonsOf = (chapterId: string | null) => allLessons.filter((l) => (l.chapter_id || null) === chapterId)
   const unassignedCount = lessonsOf(null).length
@@ -388,7 +392,7 @@ export default function AdminLessons() {
     setPartsLoading(true)
     const data = await refreshParts(lesson)
     setPartsLoading(false)
-    if (data.length === 0) {
+    if (data.length === 0 && !readOnly) {
       setEditingPart(null)
       setPartForm({ ...emptyPartForm, order_index: 1 })
       setShowPartModal(true)
@@ -471,7 +475,7 @@ export default function AdminLessons() {
     const data = await refreshFiles(lesson)
     setFilesLoading(false)
     // مفيش ملفات لسه؟ يدخل على شاشة رفع الملف على طول من غير ما يعدي على شاشة فاضية
-    if (data.length === 0) {
+    if (data.length === 0 && !readOnly) {
       setEditingFile(null)
       setFileForm({ ...emptyFileForm, order_index: 1 })
       setShowFileModal(true)
@@ -580,11 +584,11 @@ export default function AdminLessons() {
             <button className="ghost-button" onClick={() => (showingChapters ? navigate('/admin/courses') : setActiveChapter(null))}>
               <ArrowRight size={14} /> {showingChapters ? 'رجوع للكورسات' : 'رجوع للأبواب'}
             </button>
-            {showingChapters ? (
+            {!readOnly && (showingChapters ? (
               <button className="primary-admin" onClick={openAddChapter}><Plus size={16} /> إضافة باب</button>
             ) : (
               <button className="primary-admin" onClick={openAdd}><Plus size={16} /> إضافة درس</button>
-            )}
+            ))}
           </div>
         }
       />
@@ -593,7 +597,7 @@ export default function AdminLessons() {
         <Spinner />
       ) : showingChapters ? (
         chapters.length === 0 && unassignedCount === 0 ? (
-          <EmptyState text="لا توجد أبواب أو دروس بعد" action={<button className="primary-admin" onClick={openAddChapter}>أضف أول باب</button>} />
+          <EmptyState text="لا توجد أبواب أو دروس بعد" action={!readOnly ? <button className="primary-admin" onClick={openAddChapter}>أضف أول باب</button> : undefined} />
         ) : (
           <div className="course-card-grid">
             {chapters.map((ch, i) => (
@@ -604,10 +608,12 @@ export default function AdminLessons() {
                 <div>
                   <h3>{ch.title}</h3>
                   <p>{fmtCount(lessonsOf(ch.id).length)}</p>
-                  <div className="card-actions" onClick={(e) => e.stopPropagation()}>
-                    <button className="row-action" onClick={() => openEditChapter(ch)}><Edit size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تعديل</button>
-                    <button className="row-action" onClick={() => deleteChapter(ch.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
-                  </div>
+                  {!readOnly && (
+                    <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+                      <button className="row-action" onClick={() => openEditChapter(ch)}><Edit size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تعديل</button>
+                      <button className="row-action" onClick={() => deleteChapter(ch.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -623,7 +629,7 @@ export default function AdminLessons() {
           </div>
         )
       ) : currentLessons.length === 0 ? (
-        <EmptyState text="لا توجد دروس في هذا الباب بعد" action={<button className="primary-admin" onClick={openAdd}>أضف أول درس</button>} />
+        <EmptyState text="لا توجد دروس في هذا الباب بعد" action={!readOnly ? <button className="primary-admin" onClick={openAdd}>أضف أول درس</button> : undefined} />
       ) : (
         lessonView === 'rows' ? (
         <div className="lesson-row-list">
@@ -642,18 +648,22 @@ export default function AdminLessons() {
                 </small>
               </div>
               <div className="lm-actions lr-actions">
-                <button className="lm-action" onClick={() => openEdit(lesson)}><Edit size={13} />تعديل</button>
+                {!readOnly && <button className="lm-action" onClick={() => openEdit(lesson)}><Edit size={13} />تعديل</button>}
                 <button className="lm-action" onClick={() => openParts(lesson)}><ListVideo size={13} />الأجزاء</button>
-                  <button className="lm-action" onClick={() => openFiles(lesson)}><FileText size={13} />الملفات</button>
-                <button
-                  className={`lm-action${lesson.is_free_preview ? ' is-on' : ''}`}
-                  onClick={() => toggleFreePreview(lesson)}
-                  title={lesson.is_free_preview ? 'إلغاء الإتاحة المجانية' : 'إتاحته مجانًا للزوار'}
-                >
-                  {lesson.is_free_preview ? <Eye size={13} /> : <EyeOff size={13} />}
-                  {lesson.is_free_preview ? 'مجاني' : 'مغلق'}
-                </button>
-                <button className="lm-action danger" onClick={() => deleteLesson(lesson.id)} title="حذف الدرس"><Trash2 size={13} /></button>
+                <button className="lm-action" onClick={() => openFiles(lesson)}><FileText size={13} />الملفات</button>
+                {!readOnly && (
+                  <>
+                    <button
+                      className={`lm-action${lesson.is_free_preview ? ' is-on' : ''}`}
+                      onClick={() => toggleFreePreview(lesson)}
+                      title={lesson.is_free_preview ? 'إلغاء الإتاحة المجانية' : 'إتاحته مجانًا للزوار'}
+                    >
+                      {lesson.is_free_preview ? <Eye size={13} /> : <EyeOff size={13} />}
+                      {lesson.is_free_preview ? 'مجاني' : 'مغلق'}
+                    </button>
+                    <button className="lm-action danger" onClick={() => deleteLesson(lesson.id)} title="حذف الدرس"><Trash2 size={13} /></button>
+                  </>
+                )}
               </div>
             </article>
           ))}
@@ -681,13 +691,17 @@ export default function AdminLessons() {
                     <td><TagBadge variant={lesson.is_free_preview ? 'purple' : 'orange'}>{lesson.is_free_preview ? 'مجاني' : 'عادي'}</TagBadge></td>
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button className="row-action" onClick={() => toggleFreePreview(lesson)} title={lesson.is_free_preview ? 'إلغاء المجاني' : 'جعله مجانيًا'}>
-                          {lesson.is_free_preview ? <Eye size={12} /> : <EyeOff size={12} />}
-                        </button>
-                        <button className="row-action" onClick={() => openEdit(lesson)} title="تعديل"><Edit size={12} /></button>
+                        {!readOnly && (
+                          <>
+                            <button className="row-action" onClick={() => toggleFreePreview(lesson)} title={lesson.is_free_preview ? 'إلغاء المجاني' : 'جعله مجانيًا'}>
+                              {lesson.is_free_preview ? <Eye size={12} /> : <EyeOff size={12} />}
+                            </button>
+                            <button className="row-action" onClick={() => openEdit(lesson)} title="تعديل"><Edit size={12} /></button>
+                          </>
+                        )}
                         <button className="row-action" onClick={() => openParts(lesson)} title="أجزاء الفيديو"><ListVideo size={12} /></button>
                         <button className="row-action" onClick={() => openFiles(lesson)} title="ملفات الدرس"><FileText size={12} /></button>
-                        <button className="row-action" onClick={() => deleteLesson(lesson.id)} title="حذف" style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                        {!readOnly && <button className="row-action" onClick={() => deleteLesson(lesson.id)} title="حذف" style={{ color: '#d33b55' }}><Trash2 size={12} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -717,18 +731,22 @@ export default function AdminLessons() {
               <div className="lm-body">
                 <h3>{lesson.title}</h3>
                 <div className="lm-actions">
-                  <button className="lm-action" onClick={() => openEdit(lesson)}><Edit size={13} />تعديل</button>
+                  {!readOnly && <button className="lm-action" onClick={() => openEdit(lesson)}><Edit size={13} />تعديل</button>}
                   <button className="lm-action" onClick={() => openParts(lesson)}><ListVideo size={13} />الأجزاء</button>
                   <button className="lm-action" onClick={() => openFiles(lesson)}><FileText size={13} />الملفات</button>
-                  <button
-                    className={`lm-action${lesson.is_free_preview ? ' is-on' : ''}`}
-                    onClick={() => toggleFreePreview(lesson)}
-                    title={lesson.is_free_preview ? 'إلغاء الإتاحة المجانية' : 'إتاحته مجانًا للزوار'}
-                  >
-                    {lesson.is_free_preview ? <Eye size={13} /> : <EyeOff size={13} />}
-                    {lesson.is_free_preview ? 'مجاني' : 'مغلق'}
-                  </button>
-                  <button className="lm-action danger" onClick={() => deleteLesson(lesson.id)} title="حذف الدرس"><Trash2 size={13} /></button>
+                  {!readOnly && (
+                    <>
+                      <button
+                        className={`lm-action${lesson.is_free_preview ? ' is-on' : ''}`}
+                        onClick={() => toggleFreePreview(lesson)}
+                        title={lesson.is_free_preview ? 'إلغاء الإتاحة المجانية' : 'إتاحته مجانًا للزوار'}
+                      >
+                        {lesson.is_free_preview ? <Eye size={13} /> : <EyeOff size={13} />}
+                        {lesson.is_free_preview ? 'مجاني' : 'مغلق'}
+                      </button>
+                      <button className="lm-action danger" onClick={() => deleteLesson(lesson.id)} title="حذف الدرس"><Trash2 size={13} /></button>
+                    </>
+                  )}
                 </div>
               </div>
             </article>
@@ -866,14 +884,18 @@ export default function AdminLessons() {
         </Modal>
       )}
 
-      {filesLesson && !showFileModal && (filesLoading || lessonFiles.length > 0) && (
+      {filesLesson && !showFileModal && (filesLoading || lessonFiles.length > 0 || readOnly) && (
         <Modal title={`ملفات درس: ${filesLesson.title}`} onClose={() => setFilesLesson(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="primary-admin" onClick={openAddFile}><Plus size={16} /> إضافة ملف</button>
-            </div>
+            {!readOnly && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button className="primary-admin" onClick={openAddFile}><Plus size={16} /> إضافة ملف</button>
+              </div>
+            )}
             {filesLoading ? (
               <Spinner />
+            ) : lessonFiles.length === 0 ? (
+              <EmptyState text="لا توجد ملفات مرفوعة لهذا الدرس" />
             ) : (
               <div className="table-wrap">
                 <table>
@@ -895,8 +917,21 @@ export default function AdminLessons() {
                         <td>{file.size_label || '—'}</td>
                         <td>
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="row-action" onClick={() => openEditFile(file)}><Edit size={12} /></button>
-                            <button className="row-action" onClick={() => deleteFile(file.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                            <a
+                              href={file.storage_path ? `/lesson-files/${file.id}` : file.file_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="row-action"
+                              title="فتح الملف"
+                            >
+                              <ExternalLink size={12} />
+                            </a>
+                            {!readOnly && (
+                              <>
+                                <button className="row-action" onClick={() => openEditFile(file)}><Edit size={12} /></button>
+                                <button className="row-action" onClick={() => deleteFile(file.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -909,23 +944,27 @@ export default function AdminLessons() {
         </Modal>
       )}
 
-      {partsLesson && !showPartModal && (partsLoading || lessonParts.length > 0) && (
+      {partsLesson && !showPartModal && (partsLoading || lessonParts.length > 0 || readOnly) && (
         <Modal title={`أجزاء درس: ${partsLesson.title}`} onClose={() => setPartsLesson(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <p style={{ margin: 0, fontSize: 13, color: '#8d8195' }}>
               الطالب يشوف الأجزاء بالترتيب، ولما يخلّص جزء يبدأ اللي بعده تلقائيًا.
               لو الدرس فيديو واحد، سيبه بدون أجزاء.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="primary-admin" onClick={openAddPart}><Plus size={16} /> إضافة جزء</button>
-            </div>
+            {!readOnly && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button className="primary-admin" onClick={openAddPart}><Plus size={16} /> إضافة جزء</button>
+              </div>
+            )}
             {partsLoading ? (
               <Spinner />
+            ) : lessonParts.length === 0 ? (
+              <EmptyState text="لا توجد أجزاء متعددة لهذا الدرس" />
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
-                    <tr><th>#</th><th>الجزء</th><th>رقم الفيديو</th><th>المدة</th><th>الإجراءات</th></tr>
+                    <tr><th>#</th><th>الجزء</th><th>رقم الفيديو</th><th>المدة</th>{!readOnly && <th>الإجراءات</th>}</tr>
                   </thead>
                   <tbody>
                     {lessonParts.map((part, i) => (
@@ -934,12 +973,14 @@ export default function AdminLessons() {
                         <td><b>{part.title || `الجزء ${i + 1}`}</b></td>
                         <td><span className="cell-sub" dir="ltr">{part.video_id}</span></td>
                         <td>{part.duration_minutes ? `${part.duration_minutes} دقيقة` : '—'}</td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="row-action" onClick={() => openEditPart(part)}><Edit size={12} /></button>
-                            <button className="row-action" onClick={() => deletePart(part.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
-                          </div>
-                        </td>
+                        {!readOnly && (
+                          <td>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button className="row-action" onClick={() => openEditPart(part)}><Edit size={12} /></button>
+                              <button className="row-action" onClick={() => deletePart(part.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

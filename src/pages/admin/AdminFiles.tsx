@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, Plus, Upload, Pencil, Trash2, ExternalLink, Lock, Unlock, ShieldCheck, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../hooks/useAuth'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
+import type { CourseSubject } from '../../types'
 import {
   LESSON_FILES_BUCKET,
   MAX_LESSON_FILE_BYTES,
@@ -17,7 +18,7 @@ interface LessonOption {
   course_id: string
   is_free_preview: boolean
   order_index: number
-  courses?: { title: string } | null
+  courses?: { title: string; subject?: CourseSubject } | null
 }
 
 interface AdminFileRow {
@@ -35,8 +36,8 @@ interface AdminFileRow {
 const GENERAL_SUBSCRIBERS_MODE = '__general_subscribers__'
 
 export default function AdminFiles() {
-  const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
+  const { scope, ownSubject, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const isAllView = scope === 'all'
   const [files, setFiles] = useState<AdminFileRow[]>([])
   const [lessons, setLessons] = useState<LessonOption[]>([])
   const [loading, setLoading] = useState(true)
@@ -64,21 +65,23 @@ export default function AdminFiles() {
 
   useEffect(() => {
     void fetchAll()
-  }, [subject])
+  }, [scope, ownSubject])
 
   async function fetchAll() {
     setLoading(true)
+    const filesQuery = supabase
+      .from('lesson_files')
+      .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at, lessons!inner(id, title, course_id, is_free_preview, order_index, courses!inner(title, subject))')
+      .order('order_index', { ascending: true })
+      .order('created_at', { ascending: false })
+    if (scope !== 'all') filesQuery.eq('lessons.courses.subject', scope)
+
     const [{ data: fileRows, error: filesError }, { data: lessonRows }] = await Promise.all([
-      supabase
-        .from('lesson_files')
-        .select('id, lesson_id, title, file_url, storage_path, size_label, order_index, created_at, lessons!inner(id, title, course_id, is_free_preview, order_index, courses!inner(title, subject))')
-        .eq('lessons.courses.subject', subject)
-        .order('order_index', { ascending: true })
-        .order('created_at', { ascending: false }),
+      filesQuery,
       supabase
         .from('lessons')
         .select('id, title, course_id, is_free_preview, order_index, courses!inner(title, subject)')
-        .eq('courses.subject', subject)
+        .eq('courses.subject', ownSubject)
         .eq('is_published', true)
         .order('order_index', { ascending: true }),
     ])
@@ -238,27 +241,27 @@ export default function AdminFiles() {
   return (
     <div data-searchable>
       <SectionToolbar
-        title="مكتبة ملفات الطلاب"
-        subtitle="ارفع كتاب التأسيس وملفات الاختبارات والملخصات لتظهر للطلاب مباشرة في قسم «الملفات»."
-        action={
+        title={isOwnerVerbalReadOnly ? 'ملفات قسم اللفظي (مشاهدة)' : 'مكتبة ملفات الطلاب'}
+        subtitle={isOwnerVerbalReadOnly ? 'استعراض ومعاينة الملفات المرفوعة في قسم اللفظي فقط.' : 'ارفع كتاب التأسيس وملفات الاختبارات والملخصات لتظهر للطلاب مباشرة في قسم «الملفات».'}
+        action={!isOwnerVerbalReadOnly ? (
           <button type="button" className="primary-admin" onClick={openAdd}>
             <Plus size={18} />
             رفع ملف جديد
           </button>
-        }
+        ) : undefined}
       />
 
       {loading ? (
         <Spinner />
       ) : files.length === 0 ? (
         <EmptyState
-          text="لا توجد ملفات مرفوعة بعد — اضغط على «رفع ملف جديد» لإضافة كتاب التأسيس أو ملفات الاختبارات للطلاب."
-          action={
+          text={isOwnerVerbalReadOnly ? 'لا توجد ملفات مرفوعة في قسم اللفظي بعد.' : 'لا توجد ملفات مرفوعة بعد — اضغط على «رفع ملف جديد» لإضافة كتاب التأسيس أو ملفات الاختبارات للطلاب.'}
+          action={!isOwnerVerbalReadOnly ? (
             <button type="button" className="primary-admin" onClick={openAdd}>
               <Plus size={18} />
               رفع أول ملف
             </button>
-          }
+          ) : undefined}
         />
       ) : (
         <div className="admin-table-wrap">
@@ -283,7 +286,10 @@ export default function AdminFiles() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <FileText size={18} style={{ color: '#7833dc', flexShrink: 0 }} />
                         <div>
-                          <div style={{ fontWeight: 800, color: '#2b193d' }}>{row.title}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 800, color: '#2b193d' }}>{row.title}</span>
+                            {isAllView && <TagBadge variant={row.lessons?.courses?.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(row.lessons?.courses?.subject)}</TagBadge>}
+                          </div>
                           {row.lessons?.title && (
                             <div style={{ fontSize: 12, color: '#8a7d91', marginTop: 2 }}>
                               {row.lessons.courses?.title ? `${row.lessons.courses.title} · ` : ''}
@@ -333,24 +339,28 @@ export default function AdminFiles() {
                           <ExternalLink size={15} />
                           فتح
                         </a>
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => openEdit(row)}
-                          title="تعديل أو استبدال الملف"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => handleDelete(row)}
-                          title="حذف الملف"
-                          style={{ padding: '6px 10px', color: '#dc2626' }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {canMutateSubject(row.lessons?.courses?.subject) && (
+                          <>
+                            <button
+                              type="button"
+                              className="ghost-button"
+                              onClick={() => openEdit(row)}
+                              title="تعديل أو استبدال الملف"
+                              style={{ padding: '6px 10px' }}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="ghost-button"
+                              onClick={() => handleDelete(row)}
+                              title="حذف الملف"
+                              style={{ padding: '6px 10px', color: '#dc2626' }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

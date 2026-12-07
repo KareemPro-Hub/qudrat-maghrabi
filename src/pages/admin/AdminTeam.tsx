@@ -26,7 +26,7 @@ const ADDABLE_ROLES: { value: string; label: string }[] = [
 const MANAGEABLE_ROLES = ADDABLE_ROLES
 const TEAM_CREATION_ROLES = [...ADDABLE_ROLES, { value: 'verbal_teacher', label: 'مدرّس اللفظي' }]
 
-type Member = { id: string; full_name: string; email: string; role: string; avatar_url?: string; courses: number; students: number; questions: number }
+type Member = { id: string; full_name: string; email: string; role: string; staff_subject?: string | null; avatar_url?: string; courses: number; students: number; questions: number }
 type InviteResult = { success?: boolean; existing?: boolean; invite_link?: string | null }
 type ManageResult = { success?: boolean }
 type EmailResult = { success?: boolean; error?: string; code?: string }
@@ -149,7 +149,7 @@ export default function AdminTeam() {
     })
 
     const mapped = list.map((m: any) => ({
-      id: m.id, full_name: m.full_name, email: m.email, role: m.role, avatar_url: m.avatar_url,
+      id: m.id, full_name: m.full_name, email: m.email, role: m.role, staff_subject: m.staff_subject || null, avatar_url: m.avatar_url,
       courses: courseCount[m.id] || 0, students: studentsByOwner[m.id] || 0, questions: questionCount[m.id] || 0,
     }))
     mapped.sort((a, b) => (ROLE_ORDER[a.role] ?? 99) - (ROLE_ORDER[b.role] ?? 99))
@@ -310,7 +310,9 @@ export default function AdminTeam() {
               </span>
               <h3>{m.full_name}</h3>
               <p>{m.email}</p>
-              <span className={`role ${ROLE_BADGE[m.role] || ''}`}>{ROLE_LABEL[m.role] || m.role}</span>
+              <span className={`role ${ROLE_BADGE[m.role] || ''}`}>
+                {m.staff_subject === 'verbal' ? 'مدرّس اللفظي' : (ROLE_LABEL[m.role] || m.role)}
+              </span>
               <div className="member-stats">
                 {m.role === 'quiz_manager' ? (
                   <span><b>{m.questions}</b> سؤال</span>
@@ -321,7 +323,7 @@ export default function AdminTeam() {
                   </>
                 )}
               </div>
-              {isAdmin && m.role !== 'admin' && (
+              {isAdmin && m.role !== 'admin' && m.staff_subject !== 'verbal' && (
                 <div className="member-actions">
                   <button
                     type="button"

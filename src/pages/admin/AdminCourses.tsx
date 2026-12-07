@@ -4,7 +4,8 @@ import { Plus, Edit, Trash2, Eye, EyeOff, Video, Upload, ArrowRight, Layers } fr
 import { supabase } from '../../lib/supabase'
 import { Course } from '../../types'
 import toast from 'react-hot-toast'
-import { SectionToolbar, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
+import { SectionToolbar, Spinner, EmptyState, Modal, TagBadge } from '../../components/admin/lightKit'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { useAuth } from '../../hooks/useAuth'
 import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../../lib/goldenSections'
@@ -22,8 +23,10 @@ type CourseStats = { lessons: number; students: number; completion: number }
 export default function AdminCourses() {
   const navigate = useNavigate()
   const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const canManageGoldenQuizzes = subject === 'quantitative' && (profile?.role === 'admin' || profile?.role === 'teacher')
+  const { scope, ownSubject, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const subject = ownSubject
+  const isAllView = scope === 'all'
+  const canManageGoldenQuizzes = scope !== 'verbal' && subject === 'quantitative' && (profile?.role === 'admin' || profile?.role === 'teacher')
   const [courses, setCourses] = useState<Course[]>([])
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({})
   const [loading, setLoading] = useState(true)
@@ -34,11 +37,13 @@ export default function AdminCourses() {
   const [uploading, setUploading] = useState(false)
   const [viewParentId, setViewParentId] = useState<string | null>(null)
 
-  useEffect(() => { fetchCourses() }, [])
+  useEffect(() => { setViewParentId(null); fetchCourses() }, [scope])
 
   async function fetchCourses() {
     setLoading(true)
-    const { data } = await supabase.from('courses').select('*').order('order_index', { ascending: true })
+    const query = supabase.from('courses').select('*').order('order_index', { ascending: true })
+    if (scope !== 'all') query.eq('subject', scope)
+    const { data } = await query
     const list = data || []
     setCourses(list)
 
@@ -142,8 +147,8 @@ export default function AdminCourses() {
   const totalStudents = Object.values(statsByCourse).reduce((s, c) => s + c.students, 0)
   const avgCompletion = courses.length ? Math.round(Object.values(statsByCourse).reduce((s, c) => s + c.completion, 0) / courses.length) : 0
 
-  // الكورسات المؤهلة تبقى "أب" — أي كورس مستقل (مش هو نفسه فرعي) وغير الكورس اللي بيتعدّل حاليًا
-  const parentOptions = courses.filter((c) => !c.parent_course_id && c.id !== editing?.id)
+  // الكورسات المؤهلة تبقى "أب" — فقط من نفس مادة المستخدم القابلة للتعديل
+  const parentOptions = courses.filter((c) => !c.parent_course_id && c.id !== editing?.id && canMutateSubject(c.subject))
   const childrenCountByParent: Record<string, number> = {}
   courses.forEach((c) => { if (c.parent_course_id) childrenCountByParent[c.parent_course_id] = (childrenCountByParent[c.parent_course_id] || 0) + 1 })
   const titleById: Record<string, string> = {}
@@ -165,11 +170,11 @@ export default function AdminCourses() {
   return (
     <>
       <SectionToolbar
-        title="إدارة الكورسات"
-        subtitle="نظّم المحتوى وتابع أداء كل مسار تعليمي."
-        action={<button className="primary-admin" onClick={openAdd}><Plus size={16} /> إضافة كورس جديد</button>}
+        title={isOwnerVerbalReadOnly ? 'كورسات قسم اللفظي (مشاهدة)' : 'إدارة الكورسات'}
+        subtitle={isOwnerVerbalReadOnly ? 'استعراض كورسات ودروس قسم اللفظي وإحصائياتها بوضع المشاهدة فقط.' : 'نظّم المحتوى وتابع أداء كل مسار تعليمي.'}
+        action={!isOwnerVerbalReadOnly && <button className="primary-admin" onClick={openAdd}><Plus size={16} /> إضافة كورس جديد</button>}
       />
-      {profile?.role === 'admin' && (
+      {profile?.role === 'admin' && !isOwnerVerbalReadOnly && (
         <button className="row-action" onClick={() => navigate(GOLDEN_LIVE_ADMIN_PATH)}>
           <Video size={14} /> إدارة دورة الأقسام الذهبية على زوم
         </button>
@@ -183,7 +188,7 @@ export default function AdminCourses() {
       </div>
 
       {loading ? <Spinner /> : courses.length === 0 ? (
-        <EmptyState text="لا يوجد كورسات بعد" action={<button className="primary-admin" onClick={openAdd}>أضف أول كورس</button>} />
+        <EmptyState text="لا يوجد كورسات بعد" action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openAdd}>أضف أول كورس</button> : undefined} />
       ) : (
         <>
           {gridCourses.length > 0 && (
@@ -207,11 +212,14 @@ export default function AdminCourses() {
                         {(c as any).thumbnail_url ? <img src={(c as any).thumbnail_url} alt="" /> : c.title.charAt(0)}
                       </span>
                       <div>
-                        {isBundle ? (
-                          <span className="course-bundle-badge"><Layers size={12} /> باقة · {childCount} كورس فرعي</span>
-                        ) : (
-                          <small className={`course-label ${levelClass[(c as any).level] || ''}`}>{levelLabels[(c as any).level] || 'مبتدئ'}</small>
-                        )}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {isBundle ? (
+                            <span className="course-bundle-badge"><Layers size={12} /> باقة · {childCount} كورس فرعي</span>
+                          ) : (
+                            <small className={`course-label ${levelClass[(c as any).level] || ''}`}>{levelLabels[(c as any).level] || 'مبتدئ'}</small>
+                          )}
+                          {isAllView && <TagBadge variant={c.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(c.subject)}</TagBadge>}
+                        </div>
                         <h3>{c.title}</h3>
                         {c.parent_course_id && titleById[c.parent_course_id] && (
                           <small className="cell-sub">فرعي ضمن: {titleById[c.parent_course_id]}</small>
@@ -229,9 +237,13 @@ export default function AdminCourses() {
                           {!isBundle && (
                             <button className="row-action" onClick={() => navigate(`/admin/lessons/${c.id}`)}><Video size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />الدروس</button>
                           )}
-                          <button className="row-action" onClick={() => openEdit(c)}><Edit size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تعديل</button>
-                          <button className="row-action" onClick={() => togglePublish(c)}>{c.is_published ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-                          <button className="row-action" onClick={() => deleteCourse(c.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                          {canMutateSubject(c.subject) && (
+                            <>
+                              <button className="row-action" onClick={() => openEdit(c)}><Edit size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تعديل</button>
+                              <button className="row-action" onClick={() => togglePublish(c)}>{c.is_published ? <EyeOff size={12} /> : <Eye size={12} />}</button>
+                              <button className="row-action" onClick={() => deleteCourse(c.id)} style={{ color: '#d33b55' }}><Trash2 size={12} /></button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </article>
@@ -242,7 +254,7 @@ export default function AdminCourses() {
           )}
 
           {gridCourses.length === 0 && (
-            <EmptyState text={viewParent ? 'مفيش كورسات فرعية جوه الكورس ده لسة' : 'لا يوجد كورسات رئيسية بعد'} action={<button className="primary-admin" onClick={openAdd}>أضف كورس</button>} />
+            <EmptyState text={viewParent ? 'مفيش كورسات فرعية جوه الكورس ده لسة' : 'لا يوجد كورسات رئيسية بعد'} action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openAdd}>أضف كورس</button> : undefined} />
           )}
         </>
       )}

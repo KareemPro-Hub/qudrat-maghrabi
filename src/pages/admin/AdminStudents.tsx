@@ -5,7 +5,9 @@ import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import StudentPasswordModal from '../../components/admin/StudentPasswordModal'
-import { SectionToolbar, StatusBadge, Spinner, EmptyState, Modal, avatarClass, initials } from '../../components/admin/lightKit'
+import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal, avatarClass, initials } from '../../components/admin/lightKit'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
+import type { CourseSubject } from '../../types'
 
 type StudentRow = {
   id: string
@@ -16,9 +18,11 @@ type StudentRow = {
   courses: number
   lastScore: number | null
   lastActivity: string | null
+  hasQuant: boolean
+  hasVerbal: boolean
 }
 
-type EnrollmentRow = { id: string; course_title: string; payment_status: string; enrolled_at: string }
+type EnrollmentRow = { id: string; course_title: string; subject: CourseSubject; payment_status: string; enrolled_at: string }
 
 function timeAgo(iso: string | null) {
   if (!iso) return '—'
@@ -65,9 +69,11 @@ async function functionErrorMessage(error: unknown, fallback: string) {
 
 export default function AdminStudents() {
   const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const isVerbal = subject === 'verbal'
-  const canResetPassword = profile?.role === 'admin' || profile?.role === 'student_manager'
+  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const subject = ownSubject
+  const isVerbal = isVerbalStaff
+  const isAllView = scope === 'all'
+  const canResetPassword = !isOwnerVerbalReadOnly && (profile?.role === 'admin' || profile?.role === 'student_manager')
   const location = useLocation()
   const navigate = useNavigate()
   const [students, setStudents] = useState<StudentRow[]>([])
@@ -100,10 +106,10 @@ export default function AdminStudents() {
   const [deleteConfirm, setDeleteConfirm] = useState('')
   const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [scope])
 
   useEffect(() => {
-    if ((location.state as any)?.openAddStudent) {
+    if ((location.state as any)?.openAddStudent && !isOwnerVerbalReadOnly) {
       openAdd()
       navigate(location.pathname, { replace: true, state: {} })
     }
@@ -117,14 +123,39 @@ export default function AdminStudents() {
     if (!list.length) { setStudents([]); setLoading(false); return }
     const ids = list.map((s: any) => s.id)
 
+    const resultsQuery = supabase
+      .from('quiz_results')
+      .select('student_id, score, total_marks, taken_at, quizzes!inner(courses!inner(subject))')
+      .in('student_id', ids)
+      .order('taken_at', { ascending: false })
+    const progressQuery = supabase
+      .from('lesson_progress')
+      .select('student_id, last_watched_at, lessons!inner(courses!inner(subject))')
+      .in('student_id', ids)
+      .order('last_watched_at', { ascending: false })
+
+    if (scope !== 'all') {
+      resultsQuery.eq('quizzes.courses.subject', scope)
+      progressQuery.eq('lessons.courses.subject', scope)
+    }
+
     const [enrollRes, resultsRes, progressRes] = await Promise.all([
-      supabase.from('enrollments').select('student_id').eq('payment_status', 'paid').in('student_id', ids),
-      supabase.from('quiz_results').select('student_id, score, total_marks, taken_at').in('student_id', ids).order('taken_at', { ascending: false }),
-      supabase.from('lesson_progress').select('student_id, last_watched_at').in('student_id', ids).order('last_watched_at', { ascending: false }),
+      supabase.from('enrollments').select('student_id, payment_status, courses!inner(subject)').in('student_id', ids),
+      resultsQuery,
+      progressQuery,
     ])
 
     const courseCount: Record<string, number> = {}
-    ;(enrollRes.data || []).forEach((e: any) => { courseCount[e.student_id] = (courseCount[e.student_id] || 0) + 1 })
+    const hasQuantByStudent: Record<string, boolean> = {}
+    const hasVerbalByStudent: Record<string, boolean> = {}
+    ;(enrollRes.data || []).forEach((e: any) => {
+      const subj: CourseSubject = e.courses?.subject === 'verbal' ? 'verbal' : 'quantitative'
+      if (subj === 'verbal') hasVerbalByStudent[e.student_id] = true
+      else hasQuantByStudent[e.student_id] = true
+      if (e.payment_status === 'paid' && (scope === 'all' || subj === scope)) {
+        courseCount[e.student_id] = (courseCount[e.student_id] || 0) + 1
+      }
+    })
 
     const lastScore: Record<string, number> = {}
     ;(resultsRes.data || []).forEach((r: any) => {
@@ -136,7 +167,13 @@ export default function AdminStudents() {
       if (!(p.student_id in lastActivity)) lastActivity[p.student_id] = p.last_watched_at
     })
 
-    setStudents(list.map((s: any) => ({
+    const scopedList = list.filter((s: any) => {
+      if (scope === 'verbal') return Boolean(hasVerbalByStudent[s.id])
+      if (scope === 'quantitative') return Boolean(hasQuantByStudent[s.id]) || !hasVerbalByStudent[s.id]
+      return true
+    })
+
+    setStudents(scopedList.map((s: any) => ({
       id: s.id,
       full_name: s.full_name,
       email: s.email,
@@ -145,6 +182,8 @@ export default function AdminStudents() {
       courses: courseCount[s.id] || 0,
       lastScore: lastScore[s.id] ?? null,
       lastActivity: lastActivity[s.id] ?? null,
+      hasQuant: Boolean(hasQuantByStudent[s.id]),
+      hasVerbal: Boolean(hasVerbalByStudent[s.id]),
     })))
     setLoading(false)
   }
@@ -290,10 +329,16 @@ export default function AdminStudents() {
     setEnrollLoading(true)
     const { data } = await supabase
       .from('enrollments')
-      .select('id, payment_status, enrolled_at, courses(title)')
+      .select('id, payment_status, enrolled_at, courses(title, subject)')
       .eq('student_id', s.id)
       .order('enrolled_at', { ascending: false })
-    setEnrollList((data || []).map((e: any) => ({ id: e.id, course_title: e.courses?.title || 'كورس محذوف', payment_status: e.payment_status, enrolled_at: e.enrolled_at })))
+    setEnrollList((data || []).map((e: any) => ({
+      id: e.id,
+      course_title: e.courses?.title || 'كورس محذوف',
+      subject: e.courses?.subject === 'verbal' ? 'verbal' : 'quantitative',
+      payment_status: e.payment_status,
+      enrolled_at: e.enrolled_at,
+    })))
     setEnrollLoading(false)
   }
 
@@ -317,9 +362,9 @@ export default function AdminStudents() {
   return (
     <>
       <SectionToolbar
-        title="إدارة الطلاب"
-        subtitle="تابع رحلة كل طالب وتقدمه ونتائجه في مكان واحد."
-        action={!isVerbal && <button className="primary-admin" onClick={openAdd}><UserPlus size={16} /> طالب جديد</button>}
+        title={isOwnerVerbalReadOnly ? 'طلاب قسم اللفظي (مشاهدة)' : 'إدارة الطلاب'}
+        subtitle={isOwnerVerbalReadOnly ? 'استعراض طلاب قسم اللفظي ودرجاتهم واشتراكاتهم بوضع المشاهدة فقط.' : 'تابع رحلة كل طالب وتقدمه ونتائجه في مكان واحد.'}
+        action={!isVerbal && !isOwnerVerbalReadOnly && <button className="primary-admin" onClick={openAdd}><UserPlus size={16} /> طالب جديد</button>}
       />
 
       <div className="mini-metrics">
@@ -349,7 +394,14 @@ export default function AdminStudents() {
                   <tr key={s.id}>
                     <td>
                       <span className={`person-avatar ${avatarClass(i)}`}>{initials(s.full_name)}</span>
-                      <div><b>{s.full_name}</b><small className="cell-sub">{s.email}</small></div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <b>{s.full_name}</b>
+                          {isAllView && s.hasQuant && <TagBadge variant="purple">كمي</TagBadge>}
+                          {isAllView && s.hasVerbal && <TagBadge variant="orange">لفظي</TagBadge>}
+                        </div>
+                        <small className="cell-sub">{s.email}</small>
+                      </div>
                     </td>
                     <td>{s.courses}</td>
                     <td>{s.lastScore !== null ? <strong className={`score ${s.lastScore >= 85 ? 'high' : s.lastScore >= 65 ? '' : 'low'}`}>{s.lastScore}%</strong> : '—'}</td>
@@ -357,13 +409,15 @@ export default function AdminStudents() {
                     <td><StatusBadge variant={s.is_active ? 'success' : 'danger'}>{s.is_active ? 'نشط' : 'محظور'}</StatusBadge></td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button className="row-action" onClick={() => openMessage(s)}><MessageSquare size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />رسالة</button>
+                        {!isOwnerVerbalReadOnly && (isVerbal || !s.hasVerbal || s.hasQuant) && (
+                          <button className="row-action" onClick={() => openMessage(s)}><MessageSquare size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />رسالة</button>
+                        )}
                         <button className="row-action" onClick={() => openEnrollments(s)}><BookOpen size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />الاشتراكات</button>
-                        {canResetPassword && <button className="row-action" onClick={() => setPasswordTarget(s)}><KeyRound size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />كلمة المرور</button>}
-                        {!isVerbal && <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
+                        {canResetPassword && !s.hasVerbal && <button className="row-action" onClick={() => setPasswordTarget(s)}><KeyRound size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />كلمة المرور</button>}
+                        {!isVerbal && !isOwnerVerbalReadOnly && !s.hasVerbal && <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
                           {s.is_active ? <><Ban size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حظر</> : <><UserCheck size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تفعيل</>}
                         </button>}
-                        {canResetPassword && <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
+                        {canResetPassword && !s.hasVerbal && <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
                           <Trash2 size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حذف
                         </button>}
                       </div>
@@ -461,13 +515,18 @@ export default function AdminStudents() {
               {enrollList.map((e) => (
                 <div key={e.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px', border: '1px solid var(--adm-line)', borderRadius: 12 }}>
                   <div>
-                    <b style={{ display: 'block', fontSize: 14 }}>{e.course_title}</b>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <b style={{ display: 'block', fontSize: 14 }}>{e.course_title}</b>
+                      <TagBadge variant={e.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(e.subject)}</TagBadge>
+                    </div>
                     <small className="cell-sub">
                       {e.payment_status === 'paid' ? 'مدفوع' : e.payment_status === 'pending' ? 'قيد الانتظار' : e.payment_status === 'refunded' ? 'مسترجَع' : 'فشل الدفع'}
                       {' · '}منذ {timeAgo(e.enrolled_at)}
                     </small>
                   </div>
-                  <button type="button" className="row-action" onClick={() => cancelEnrollment(e.id)} style={{ color: '#d33b55' }}><X size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />إلغاء</button>
+                  {canMutateSubject(e.subject) && (
+                    <button type="button" className="row-action" onClick={() => cancelEnrollment(e.id)} style={{ color: '#d33b55' }}><X size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />إلغاء</button>
+                  )}
                 </div>
               ))}
             </div>

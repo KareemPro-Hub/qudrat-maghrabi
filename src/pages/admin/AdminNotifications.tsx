@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { fetchPushStatus, sendMobilePush, type PushStatusResult } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
-import { SectionToolbar, Spinner, EmptyState } from '../../components/admin/lightKit'
+import { SectionToolbar, Spinner, EmptyState, TagBadge } from '../../components/admin/lightKit'
+import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
+import type { CourseSubject } from '../../types'
 
-type LogItem = { key: string; title: string; body: string; type: string; created_at: string; recipients: number }
+type LogItem = { key: string; title: string; body: string; type: string; subject: CourseSubject; created_at: string; recipients: number }
 type WhatsAppPreview = { configured: boolean; eligible: number; total: number; missingPhone: number; duplicates: number }
 
 const TYPE_ICON: Record<string, { cls: string; glyph: string }> = {
@@ -17,9 +18,10 @@ const TYPE_ICON: Record<string, { cls: string; glyph: string }> = {
 }
 
 export default function AdminNotifications() {
-  const { profile } = useAuth()
-  const subject = profile?.staff_subject ?? 'quantitative'
-  const isVerbal = subject === 'verbal'
+  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
+  const subject = ownSubject
+  const isVerbal = isVerbalStaff
+  const isAllView = scope === 'all'
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [audience, setAudience] = useState<'students' | 'team' | 'course'>('students')
@@ -38,9 +40,9 @@ export default function AdminNotifications() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.from('courses').select('id, title').order('title').then(({ data }) => setCourses(data || []))
+    supabase.from('courses').select('id, title').eq('subject', subject).order('title').then(({ data }) => setCourses(data || []))
     fetchLog()
-  }, [])
+  }, [scope, subject])
 
   useEffect(() => {
     if (!sendPush || (audience === 'course' && !courseId)) {
@@ -93,12 +95,15 @@ export default function AdminNotifications() {
 
   async function fetchLog() {
     setLoading(true)
-    const { data } = await supabase.from('notifications').select('title, body, type, created_at').order('created_at', { ascending: false }).limit(60)
+    const query = supabase.from('notifications').select('title, body, type, subject, created_at').order('created_at', { ascending: false }).limit(60)
+    if (scope !== 'all') query.eq('subject', scope)
+    const { data } = await query
     const groups: Record<string, LogItem> = {}
     ;(data || []).forEach((n: any) => {
       const minuteKey = n.created_at.slice(0, 16) // group by same title+minute = one "send"
-      const key = `${n.title}__${minuteKey}`
-      if (!groups[key]) groups[key] = { key, title: n.title, body: n.body, type: n.type, created_at: n.created_at, recipients: 0 }
+      const subj: CourseSubject = n.subject === 'verbal' ? 'verbal' : 'quantitative'
+      const key = `${subj}__${n.title}__${minuteKey}`
+      if (!groups[key]) groups[key] = { key, title: n.title, body: n.body, type: n.type, subject: subj, created_at: n.created_at, recipients: 0 }
       groups[key].recipients++
     })
     setLog(Object.values(groups).slice(0, 10))
@@ -113,7 +118,9 @@ export default function AdminNotifications() {
       return data || []
     }
     if (audience === 'team') {
-      const { data } = await supabase.from('profiles').select('id, email, full_name').in('role', ['admin', 'teacher', 'content_manager', 'student_manager'])
+      const teamQuery = supabase.from('profiles').select('id, email, full_name').in('role', ['admin', 'teacher', 'content_manager', 'student_manager'])
+      if (!isVerbal) teamQuery.is('staff_subject', null)
+      const { data } = await teamQuery
       return data || []
     }
     if (audience === 'course' && courseId) {
@@ -210,9 +217,13 @@ export default function AdminNotifications() {
 
   return (
     <>
-      <SectionToolbar title="مركز الإشعارات" subtitle="تواصل مع الطلاب والفريق من مكان واحد." />
+      <SectionToolbar
+        title={isOwnerVerbalReadOnly ? 'سجل إشعارات قسم اللفظي (مشاهدة)' : 'مركز الإشعارات'}
+        subtitle={isOwnerVerbalReadOnly ? 'استعراض سجل الإشعارات المرسلة في قسم اللفظي فقط.' : 'تواصل مع الطلاب والفريق من مكان واحد.'}
+      />
 
       <div className="notification-layout">
+        {!isOwnerVerbalReadOnly && (
         <article className="admin-card compose-card">
           <header className="card-head"><div><h3>إرسال إشعار جديد</h3><p>سيظهر الإشعار داخل حسابات المستلمين</p></div><span className="compose-icon">✦</span></header>
           <form className="admin-form" onSubmit={handleSend}>
@@ -290,8 +301,9 @@ export default function AdminNotifications() {
             </div>
           </form>
         </article>
+        )}
 
-        <article className="admin-card notifications-list" data-searchable>
+        <article className="admin-card notifications-list" data-searchable style={isOwnerVerbalReadOnly ? { gridColumn: '1 / -1' } : undefined}>
           <header className="card-head"><div><h3>آخر الإشعارات</h3><p>سجل آخر الإشعارات المُرسلة من لوحة التحكم</p></div></header>
           {loading ? <Spinner /> : log.length === 0 ? <EmptyState text="لا توجد إشعارات مرسلة بعد" /> : (
             <div className="notice-items">
@@ -301,7 +313,10 @@ export default function AdminNotifications() {
                   <div className="notice" key={n.key}>
                     <span className={`notice-icon ${icon.cls}`}>{icon.glyph}</span>
                     <div>
-                      <strong>{n.title}</strong>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong>{n.title}</strong>
+                        {isAllView && <TagBadge variant={n.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(n.subject)}</TagBadge>}
+                      </div>
                       <p>{n.body}</p>
                       <small>{new Date(n.created_at).toLocaleString('ar-SA')} · أُرسل إلى {n.recipients} مستخدم</small>
                     </div>
