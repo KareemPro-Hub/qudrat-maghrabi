@@ -9,6 +9,7 @@ import AnalyticsTracking from './components/AnalyticsTracking'
 import Home from './pages/Home'
 import Auth from './pages/Auth'
 import Courses from './pages/Courses'
+import CourseDetail from './pages/CourseDetail'
 import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailed from './pages/PaymentFailed'
@@ -159,8 +160,7 @@ export default function App() {
         <Route path="/" element={<Layout><Home /></Layout>} />
         <Route path="/courses" element={<Layout><Courses /></Layout>} />
         <Route path={GOLDEN_LIVE_PATH} element={<Layout><Suspense fallback={<AdminFallback />}><GoldenLive /></Suspense></Layout>} />
-        {/* صفحة تفاصيل الكورس اتشالت — أي رابط قديم بيروح لباقات الاشتراك مباشرة */}
-        <Route path="/courses/:id" element={<Navigate to="/#qm-prices" replace />} />
+        <Route path="/courses/:id" element={<Layout><CourseDetail /></Layout>} />
 
         {/* Auth */}
         <Route path="/login" element={<Auth />} />

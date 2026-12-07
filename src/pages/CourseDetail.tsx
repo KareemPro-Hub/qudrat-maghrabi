@@ -1,0 +1,509 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Clock,
+  Lock,
+  PlayCircle,
+  Sparkles,
+} from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth'
+import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import CurrencySymbol from '../components/CurrencySymbol'
+import type { CourseSubject } from '../types'
+
+type OutlineCourse = {
+  id: string
+  title: string
+  description: string
+  thumbnail_url?: string | null
+  subject: CourseSubject
+  price: number
+  currency: string
+}
+
+type OutlineChild = {
+  id: string
+  title: string
+  description?: string | null
+  thumbnail_url?: string | null
+  subject: CourseSubject
+  order_index: number
+}
+
+type OutlineChapter = {
+  id: string
+  course_id: string
+  title: string
+  order_index: number
+}
+
+type OutlineLesson = {
+  id: string
+  course_id: string
+  chapter_id: string | null
+  chapter: string | null
+  title: string
+  order_index: number
+  duration_minutes: number | null
+  is_free_preview: boolean
+}
+
+type OutlineQuiz = {
+  id: string
+  course_id: string
+  lesson_id: string | null
+  title: string
+}
+
+type CourseOutline = {
+  course: OutlineCourse
+  children: OutlineChild[]
+  chapters: OutlineChapter[]
+  lessons: OutlineLesson[]
+  quizzes: OutlineQuiz[]
+}
+
+const VERBAL_SYLLABUS_PREVIEW = [
+  { title: 'التناظر اللفظي', desc: 'تأسيس العلاقات اللفظية وأسرار استبعاد الخيارات الخاطئة بسرعة.' },
+  { title: 'إكمال الجمل', desc: 'استراتيجيات فهم السياق واختيار الكلمات الأدق دون حيرة.' },
+  { title: 'الخطأ السياقي', desc: 'اكتشاف الكلمة المخالفة للمعنى بخطوات واضحة ومضمونة.' },
+  { title: 'استيعاب المقروء والارتباط والاختلاف', desc: 'قراءة ذكية للقطع وحل تدريبات واختبارات محاكاة شاملة.' },
+]
+
+export default function CourseDetail() {
+  const { id } = useParams<{ id: string }>()
+  const { user, profile } = useAuth()
+  const [outline, setOutline] = useState<CourseOutline | null>(null)
+  const [isSubscribed, setIsSubscribed] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    setLoading(true)
+
+    const nowIso = new Date().toISOString()
+    Promise.all([
+      supabase.rpc('get_course_public_outline', { p_course_id: id }),
+      user && profile?.role === 'student'
+        ? supabase
+            .from('enrollments')
+            .select('course_id')
+            .eq('student_id', user.id)
+            .eq('payment_status', 'paid')
+            .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        : Promise.resolve({ data: [] as { course_id: string }[] }),
+    ]).then(([outlineRes, enrollRes]) => {
+      if (cancelled) return
+      const data = outlineRes.data as CourseOutline | null
+      setOutline(data)
+      if (data) {
+        const enrolledSet = new Set((enrollRes.data || []).map((row: any) => row.course_id))
+        const targetIds = [data.course.id, ...data.children.map((c) => c.id)]
+        setIsSubscribed(targetIds.some((cid) => enrolledSet.has(cid)))
+
+        const initialOpen: Record<string, boolean> = {}
+        if (data.children.length > 0) {
+          data.children.forEach((child, idx) => { initialOpen[child.id] = idx === 0 })
+        }
+        if (data.chapters.length > 0) {
+          initialOpen[`ch:${data.chapters[0].id}`] = true
+        }
+        setOpenSections(initialOpen)
+      }
+      setLoading(false)
+    })
+
+    return () => { cancelled = true }
+  }, [id, user?.id, profile?.role])
+
+  const sections = useMemo(() => {
+    if (!outline) return []
+    const targets: { id: string; title: string; description?: string | null }[] =
+      outline.children.length > 0
+        ? outline.children.map((c) => ({ id: c.id, title: c.title, description: c.description }))
+        : [{ id: outline.course.id, title: outline.course.title, description: outline.course.description }]
+
+    return targets.map((section) => {
+      const chapters = outline.chapters.filter((ch) => ch.course_id === section.id)
+      const lessons = outline.lessons.filter((l) => l.course_id === section.id)
+      const quizzes = outline.quizzes.filter((q) => q.course_id === section.id)
+      const lessonQuizzesByLesson = new Map<string, OutlineQuiz[]>()
+      const standaloneQuizzes: OutlineQuiz[] = []
+      quizzes.forEach((q) => {
+        if (q.lesson_id) {
+          const list = lessonQuizzesByLesson.get(q.lesson_id) || []
+          list.push(q)
+          lessonQuizzesByLesson.set(q.lesson_id, list)
+        } else {
+          standaloneQuizzes.push(q)
+        }
+      })
+
+      const chapterGroups = chapters.map((ch) => ({
+        id: ch.id,
+        title: ch.title,
+        lessons: lessons.filter((l) => l.chapter_id === ch.id),
+      }))
+      const unassignedLessons = lessons.filter((l) => !l.chapter_id || !chapters.some((ch) => ch.id === l.chapter_id))
+      if (unassignedLessons.length > 0) {
+        chapterGroups.push({
+          id: `unassigned-${section.id}`,
+          title: chapters.length > 0 ? 'دروس إضافية' : 'الدروس',
+          lessons: unassignedLessons,
+        })
+      }
+
+      return {
+        ...section,
+        chapterGroups,
+        lessonsCount: lessons.length,
+        quizzesCount: quizzes.length,
+        standaloneQuizzes,
+        lessonQuizzesByLesson,
+      }
+    })
+  }, [outline])
+
+  function toggleSection(key: string) {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-12 h-12 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" />
+      </div>
+    )
+  }
+
+  if (!outline) {
+    return (
+      <div className="min-h-screen py-20 text-center px-4">
+        <BookOpen size={48} className="mx-auto mb-4 text-gray-300" />
+        <h1 className="text-2xl font-black text-brand-navy mb-2">الكورس غير موجود</h1>
+        <p className="text-gray-500 mb-6">تأكد من الرابط أو تصفّح الكورسات المتاحة على المنصة.</p>
+        <Link to="/courses" className="btn-primary py-3 px-6 inline-flex items-center gap-2">
+          <ArrowRight size={16} />
+          العودة للكورسات
+        </Link>
+      </div>
+    )
+  }
+
+  const { course } = outline
+  const isVerbal = course.subject === 'verbal'
+  const planCode = isVerbal ? 'verbal_6m' : 'quant_6m'
+  const totalLessons = outline.lessons.length
+  const totalQuizzes = outline.quizzes.length
+  const studyPath = isVerbal ? VERBAL_DASHBOARD_PATH : '/dashboard'
+  const checkoutPath = `/checkout?plan=${planCode}`
+  const comboCheckoutPath = '/checkout?plan=combo_6m'
+
+  return (
+    <div className="min-h-screen py-10 bg-gray-50/70" dir="rtl">
+      <div className="max-w-5xl mx-auto px-4">
+        <div className="mb-6">
+          <Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-purple hover:underline">
+            <ArrowRight size={16} />
+            العودة إلى جميع الكورسات
+          </Link>
+        </div>
+
+        {/* Hero Card */}
+        <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-6 bg-black flex items-center justify-center">
+              {course.thumbnail_url ? (
+                <img
+                  src={course.thumbnail_url}
+                  alt={course.title}
+                  className="w-full h-full object-contain aspect-video"
+                />
+              ) : (
+                <div className="gradient-bg w-full aspect-video flex flex-col items-center justify-center gap-2 px-6 text-center">
+                  <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                    {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
+                  </span>
+                  <span className="text-white font-black text-3xl">{course.title}</span>
+                  <span className="text-white/85 text-sm font-bold">اشتراك لمدة 6 أشهر</span>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap mb-3">
+                  <span className={`rounded-full px-3 py-1 text-xs font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
+                    {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
+                  </span>
+                  <span className="rounded-full bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold">
+                    اشتراك لمدة 6 أشهر
+                  </span>
+                </div>
+
+                <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-3">{course.title}</h1>
+                {course.description && (
+                  <p className="text-gray-500 text-sm leading-7 mb-5">{course.description}</p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-6">
+                  {totalLessons > 0 && (
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <BookOpen size={15} className="text-brand-purple" />
+                      {totalLessons} درس
+                    </span>
+                  )}
+                  {totalQuizzes > 0 && (
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <ClipboardList size={15} className="text-brand-pink" />
+                      {totalQuizzes} اختبار وتدريب
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1.5 font-bold">
+                    <Clock size={15} className="text-brand-purple" />
+                    وصول لمدة 6 أشهر
+                  </span>
+                </div>
+              </div>
+
+              {isSubscribed ? (
+                <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
+                    <CheckCircle2 size={16} />
+                    أنت مشترك بالفعل في هذا الكورس
+                  </div>
+                  <Link to={studyPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                    ابدأ الدراسة الآن ←
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
+                    <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
+                      119 <CurrencySymbol currency="SAR" />
+                    </span>
+                  </div>
+                  <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                    اشترك الآن في {course.title}
+                  </Link>
+                  <Link
+                    to={comboCheckoutPath}
+                    className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition"
+                  >
+                    <Sparkles size={15} />
+                    أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Course Curriculum (Locked Preview) */}
+        <section className="space-y-5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 className="text-2xl font-black text-brand-navy">محتويات الكورس</h2>
+              <p className="text-sm text-gray-500 mt-1">
+                {isSubscribed
+                  ? 'جميع الدروس والاختبارات مفتوحة لك في حسابك.'
+                  : 'استعرض جميع الأقسام والدروس — المحتوى المدفوع يفتح تلقائيًا فور الاشتراك.'}
+              </p>
+            </div>
+            {!isSubscribed && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 text-brand-purple px-3.5 py-1.5 text-xs font-black">
+                <Lock size={13} />
+                معاينة المحتوى (مقفول للمشتركين)
+              </span>
+            )}
+          </div>
+
+          {totalLessons === 0 && totalQuizzes === 0 && isVerbal ? (
+            <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+              <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-lg font-black text-brand-navy">محاور كورس «{course.title}»</h3>
+                <span className="text-xs font-bold text-gray-400">تُضاف الدروس والاختبارات داخل المسار</span>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {VERBAL_SYLLABUS_PREVIEW.map((item, idx) => (
+                  <div key={item.title} className="py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <span className="w-8 h-8 rounded-xl bg-pink-50 text-brand-pink font-black text-sm flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div>
+                        <p className="font-black text-brand-navy text-sm sm:text-base">{item.title}</p>
+                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">{item.desc}</p>
+                      </div>
+                    </div>
+                    {!isSubscribed && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-400 shrink-0">
+                        <Lock size={14} />
+                        للمشتركين
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            sections.map((section) => {
+              const isMultiSection = sections.length > 1
+              const isSectionOpen = !isMultiSection || Boolean(openSections[section.id])
+
+              return (
+                <div key={section.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                  {isMultiSection && (
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(section.id)}
+                      className="w-full px-6 py-5 flex items-center justify-between gap-4 text-right hover:bg-purple-50/30 transition"
+                    >
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-black text-brand-navy">{section.title}</h3>
+                        <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                          {section.lessonsCount > 0 ? `${section.lessonsCount} درس` : ''}
+                          {section.lessonsCount > 0 && section.quizzesCount > 0 ? ' · ' : ''}
+                          {section.quizzesCount > 0 ? `${section.quizzesCount} اختبار وتدريب` : ''}
+                        </p>
+                      </div>
+                      <span className="w-9 h-9 rounded-xl bg-purple-50 text-brand-purple flex items-center justify-center shrink-0">
+                        {isSectionOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                      </span>
+                    </button>
+                  )}
+
+                  {isSectionOpen && (
+                    <div className={isMultiSection ? 'border-t border-gray-100 p-4 sm:p-6 space-y-4' : 'p-4 sm:p-6 space-y-4'}>
+                      {section.chapterGroups.map((group) => {
+                        const chKey = `ch:${group.id}`
+                        const chOpen = section.chapterGroups.length <= 1 || openSections[chKey] !== false
+                        return (
+                          <div key={group.id} className="rounded-2xl border border-gray-100 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setOpenSections((prev) => ({ ...prev, [chKey]: !chOpen }))}
+                              className="w-full px-4 sm:px-5 py-3.5 bg-gray-50/80 flex items-center justify-between gap-3 text-right"
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <BookOpen size={16} className="text-brand-purple shrink-0" />
+                                <span className="font-black text-brand-navy text-sm sm:text-base">{group.title}</span>
+                                <span className="text-xs font-bold text-gray-400">({group.lessons.length} درس)</span>
+                              </div>
+                              {section.chapterGroups.length > 1 && (
+                                chOpen ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />
+                              )}
+                            </button>
+
+                            {chOpen && (
+                              <ul className="divide-y divide-gray-100">
+                                {group.lessons.map((lesson, idx) => {
+                                  const canOpen = isSubscribed || lesson.is_free_preview
+                                  const lessonHref = lesson.chapter_id
+                                    ? `/learn/${lesson.course_id}/${lesson.chapter_id}/${lesson.id}`
+                                    : `/learn/${lesson.course_id}?lesson=${lesson.id}`
+                                  const linkedQuizzes = section.lessonQuizzesByLesson.get(lesson.id) || []
+
+                                  return (
+                                    <li key={lesson.id} className="px-4 sm:px-5 py-3.5">
+                                      <div className="flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${canOpen ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                                            {canOpen ? <PlayCircle size={17} /> : <Lock size={15} />}
+                                          </span>
+                                          <div className="min-w-0">
+                                            <p className="font-bold text-brand-navy text-sm truncate">
+                                              {idx + 1}. {lesson.title}
+                                            </p>
+                                            <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5 flex-wrap">
+                                              {lesson.duration_minutes ? <span>{lesson.duration_minutes} دقيقة</span> : null}
+                                              {linkedQuizzes.length > 0 && (
+                                                <span>· {linkedQuizzes.length} اختبار قياس مستوى</span>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        {canOpen ? (
+                                          <Link
+                                            to={lessonHref}
+                                            className="shrink-0 rounded-full bg-green-50 text-green-700 px-3.5 py-1.5 text-xs font-black hover:bg-green-100 transition"
+                                          >
+                                            {isSubscribed ? 'مشاهدة' : 'معاينة مجانية'}
+                                          </Link>
+                                        ) : (
+                                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-500 px-3 py-1 text-xs font-bold">
+                                            <Lock size={12} />
+                                            مقفول
+                                          </span>
+                                        )}
+                                      </div>
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                            )}
+                          </div>
+                        )
+                      })}
+
+                      {section.standaloneQuizzes.length > 0 && (
+                        <div className="rounded-2xl border border-purple-100/80 overflow-hidden">
+                          <div className="px-4 sm:px-5 py-3.5 bg-purple-50/50 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <ClipboardList size={16} className="text-brand-purple" />
+                              <span className="font-black text-brand-navy text-sm sm:text-base">
+                                الاختبارات والتدريبات ({section.standaloneQuizzes.length})
+                              </span>
+                            </div>
+                          </div>
+                          <ul className="divide-y divide-gray-100">
+                            {section.standaloneQuizzes.map((quiz, idx) => (
+                              <li key={quiz.id} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSubscribed ? 'bg-purple-50 text-brand-purple' : 'bg-gray-100 text-gray-400'}`}>
+                                    {isSubscribed ? <ClipboardList size={16} /> : <Lock size={15} />}
+                                  </span>
+                                  <span className="font-bold text-brand-navy text-sm truncate">
+                                    {idx + 1}. {quiz.title}
+                                  </span>
+                                </div>
+                                {isSubscribed ? (
+                                  <Link
+                                    to={`/quiz/${quiz.id}`}
+                                    className="shrink-0 rounded-full bg-purple-50 text-brand-purple px-3.5 py-1.5 text-xs font-black hover:bg-purple-100 transition"
+                                  >
+                                    ابدأ الاختبار
+                                  </Link>
+                                ) : (
+                                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-500 px-3 py-1 text-xs font-bold">
+                                    <Lock size={12} />
+                                    مقفول
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}

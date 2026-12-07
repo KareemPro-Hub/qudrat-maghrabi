@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { BookOpen, Users, Star, Lock, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
-import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { Course } from '../types'
 
 function subjectRank(course: Course) {
@@ -76,13 +75,7 @@ export default function Courses() {
   }, [user?.id, profile?.role])
 
   function targetLinkFor(course: Course) {
-    const isSubscribed = activeCourseIds.has(course.id)
-    if (isSubscribed) {
-      return course.subject === 'verbal' ? VERBAL_DASHBOARD_PATH : '/dashboard'
-    }
-    const isFreeStandalone = course.price <= 0 && !childCountByParent[course.id]
-    if (isFreeStandalone) return `/learn/${course.id}`
-    return course.subject === 'verbal' ? '/checkout?plan=verbal_6m' : '/checkout?plan=quant_6m'
+    return `/courses/${course.id}`
   }
 
   return (
@@ -168,7 +161,7 @@ export default function Courses() {
                         6 أشهر · 119 ريال
                       </div>
                       <span className="btn-primary py-2 px-6 text-sm">
-                        اشترك الآن
+                        استعرض المحتوى
                       </span>
                     </>
                   )}
