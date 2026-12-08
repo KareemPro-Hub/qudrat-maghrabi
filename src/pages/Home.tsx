@@ -28,7 +28,7 @@ const valuePoints = [
 
 const plans = [
   {
-    key: 'quant', planCode: 'quant_6m', kicker: 'لمدة 6 أشهر', name: 'بابا الكمي', badge: 'القسم الكمي فقط', price: '119',
+    key: 'quant', planCode: 'quant_6m', kicker: 'لمدة 6 أشهر', name: 'بابا الكمي', oldPrice: '200', price: '119',
     features: [
       { text: 'أول 3 حصص مجانية في الكمي للتجربة', ok: true },
       { text: 'دورة تأسيس الكمي من الصفر كاملة (30 حصة)', ok: true },
@@ -39,7 +39,7 @@ const plans = [
     cta: 'ابدأ الآن', extra: '',
   },
   {
-    key: 'verbal', planCode: 'verbal_6m', kicker: 'لمدة 6 أشهر', name: 'بابا اللفظي', badge: 'القسم اللفظي فقط', price: '119',
+    key: 'verbal', planCode: 'verbal_6m', kicker: 'لمدة 6 أشهر', name: 'بابا اللفظي', oldPrice: '200', price: '119',
     features: [
       { text: 'أول 3 حصص مجانية في اللفظي للتجربة', ok: true },
       { text: 'تأسيس شامل لكل مهارات القسم اللفظي من الصفر', ok: true },
@@ -50,7 +50,7 @@ const plans = [
     cta: 'ابدأ الآن', extra: ' qm-hot',
   },
   {
-    key: 'combo', planCode: 'combo_6m', kicker: 'لمدة 6 أشهر', name: 'الباكدج الشامل', badge: 'الأوفر · الكمي + اللفظي', price: '199',
+    key: 'combo', planCode: 'combo_6m', kicker: 'لمدة 6 أشهر', name: 'الباكدج الشامل', oldPrice: '300', price: '199',
     features: [
       { text: '6 حصص مجانية للتجربة (3 كمي + 3 لفظي)', ok: true },
       { text: 'القسم الكمي كاملًا (تأسيس + بنك 1000 سؤال + خطة اختبارك)', ok: true },
@@ -448,7 +448,7 @@ export default function Home() {
                   <h3>{plan.name}</h3>
                   <small className="qm-price-duration">{plan.kicker}</small>
                   <div className="qm-price-offer">
-                    <span>{plan.badge}</span>
+                    <del><b>{plan.oldPrice}</b><CurrencySymbol currency="SAR" className="qm-old-price-sar" /></del>
                   </div>
                   <div className="qm-price-lockup"><strong>{plan.price}</strong><span><CurrencySymbol currency="SAR" className="qm-price-sar" /></span></div>
                 </header>
