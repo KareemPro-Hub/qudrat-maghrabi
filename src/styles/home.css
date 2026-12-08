@@ -276,10 +276,17 @@
 .qm-price-pocket button:hover::after, .qm-price-pocket a:hover::after { left: 130%; }
 .qm-price-pocket button svg, .qm-price-pocket a svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
 .qm-price-pocket button:hover svg, .qm-price-pocket a:hover svg { transform: translateX(-5px); }
-.qm-price-card.qm-pro .qm-price-pocket a { overflow: visible; border-color: rgba(255,255,255,.52); background: rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 24px rgba(154,54,18,.22); }
-.qm-price-card.qm-pro .qm-price-pocket a::before { content: ""; position: absolute; z-index: 2; inset: -2px; border-radius: 10px; padding: 2.2px; pointer-events: none; background: conic-gradient(from var(--qm-pill-angle), transparent 0deg, transparent 235deg, rgba(255,236,158,.28) 285deg, rgba(255,255,255,1) 330deg, rgba(255,214,92,.95) 348deg, transparent 360deg); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: qmPillOrbit 5.5s linear infinite; }
-.qm-price-card.qm-pro .qm-price-pocket a::after { content: ""; position: absolute; z-index: -1; inset: -4px; width: auto; left: -4px; transform: none; border-radius: 12px; padding: 4px; pointer-events: none; opacity: .75; filter: blur(6px); background: conic-gradient(from var(--qm-pill-angle), transparent 0deg, transparent 250deg, rgba(255,232,140,.55) 310deg, rgba(255,255,255,.95) 336deg, rgba(255,190,60,.85) 350deg, transparent 360deg); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: qmPillOrbit 5.5s linear infinite; transition: none; }
-.qm-price-card.qm-pro .qm-price-pocket a:hover::after { left: -4px; }
+.qm-price-card.qm-pro .qm-price-pocket a { overflow: visible; border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 18px rgba(69,28,99,.12); }
+.qm-price-card.qm-pro .qm-price-pocket a::before,
+.qm-price-card.qm-pro .qm-price-pocket a::after { content: none; }
+.qm-price-card.qm-pro .qm-price-pocket a svg.qm-btn-neon-svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); pointer-events: none; overflow: visible; transform: none; fill: none; stroke: none; }
+.qm-price-card.qm-pro .qm-price-pocket a:hover svg.qm-btn-neon-svg { transform: none; }
+.qm-btn-neon-glow { fill: none; stroke: url(#qmComboNeonGrad); stroke-width: 6.5; stroke-linecap: round; stroke-dasharray: 28 72; filter: blur(4px); opacity: .95; animation: qmComboNeonOrbit 3.8s linear infinite; }
+.qm-btn-neon-core { fill: none; stroke: url(#qmComboNeonGrad); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 28 72; animation: qmComboNeonOrbit 3.8s linear infinite; }
+@keyframes qmComboNeonOrbit {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; }
+}
 @media (max-width: 1100px) and (min-width: 901px) {
   .qm-price-grid { grid-template-columns: repeat(3, 285px); gap: 25px; }
   .qm-price-card { width: 285px; }
@@ -522,7 +529,7 @@
   .qm-wa-float { transition: none; }
   .qm-hero-pointer-arrow { animation: none; }
   .qm-hero-new-pill::before, .qm-hero-new-pill::after { animation: none; }
-  .qm-price-card.qm-pro .qm-price-pocket a::before, .qm-price-card.qm-pro .qm-price-pocket a::after { animation: none; }
+  .qm-btn-neon-glow, .qm-btn-neon-core { animation: none; }
 }
 @media (max-width: 900px) {
   .qm-wa-float { inset-block-end: 18px; inset-inline-start: 16px; height: 54px; max-width: 54px; }

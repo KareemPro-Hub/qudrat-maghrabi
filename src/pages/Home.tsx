@@ -463,7 +463,23 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                  <Link to={`/checkout?plan=${plan.planCode}`}>{plan.cta} <svg viewBox="0 0 24 24"><path d="M19 12H5m5-5-5 5 5 5" /></svg></Link>
+                  <Link to={`/checkout?plan=${plan.planCode}`}>
+                    {plan.key === 'combo' && (
+                      <svg className="qm-btn-neon-svg" viewBox="0 0 250 55" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="qmComboNeonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#ff4d00" />
+                            <stop offset="45%" stopColor="#ffaa00" />
+                            <stop offset="85%" stopColor="#fff099" />
+                            <stop offset="100%" stopColor="#ffffff" />
+                          </linearGradient>
+                        </defs>
+                        <rect className="qm-btn-neon-glow" x="3" y="3" width="244" height="49" rx="9" ry="9" pathLength={100} />
+                        <rect className="qm-btn-neon-core" x="3" y="3" width="244" height="49" rx="9" ry="9" pathLength={100} />
+                      </svg>
+                    )}
+                    {plan.cta} <svg viewBox="0 0 24 24"><path d="M19 12H5m5-5-5 5 5 5" /></svg>
+                  </Link>
                 </div>
               </article>
             ))}
