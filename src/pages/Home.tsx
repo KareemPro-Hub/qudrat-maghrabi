@@ -352,6 +352,52 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ===== Reviews ===== */}
+      <section id="qm-reviews" className="qm-reviews qm-wrap qm-section">
+        <header className="qm-reviews-heading">
+          <span className="qm-reviews-heading-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M7.5 5.5C5 7 3.8 9.4 3.8 12.4c0 2.6 1.6 4.4 3.7 4.4 1.9 0 3.3-1.4 3.3-3.3 0-1.8-1.3-3.1-3-3.1-.3 0-.6 0-.8.1.3-1.7 1.4-3.2 3-4.2L7.5 5.5Zm9.2 0c-2.5 1.5-3.7 3.9-3.7 6.9 0 2.6 1.6 4.4 3.7 4.4 1.9 0 3.3-1.4 3.3-3.3 0-1.8-1.3-3.1-3-3.1-.3 0-.6 0-.8.1.3-1.7 1.4-3.2 3-4.2l-2.5-.8Z" /></svg>
+          </span>
+          <div>
+            <h2>قصص <span className="qm-reviews-accent">تفوقهم</span> بدأت هنا</h2>
+            <p className="qm-reviews-lead">من خوف الاختبار إلى قصص تستحق الفخر.</p>
+          </div>
+          <span className="qm-reviews-stars" aria-hidden="true">
+            <span className="qm-reviews-stars-row">
+              {[0, 1, 2, 3, 4].map((s) => (
+                <svg key={s} viewBox="0 0 24 24"><path d="m12 3 2.5 5.3L20 9l-4 4 .9 5.7-4.9-2.6-4.9 2.6L8 13 4 9l5.5-.7L12 3Z" /></svg>
+              ))}
+            </span>
+            <span className="qm-reviews-stars-label">تقييم طلابنا</span>
+          </span>
+        </header>
+        <div className="qm-review-row">
+          {testimonials.map((t) => (
+            <article key={t.name} className="qm-testimonial-card">
+              {t.kind === 'voice' ? (
+                <VoiceMedia t={t} />
+              ) : (
+                <div className="qm-testimonial-media qm-whatsapp-shot">
+                  <div className="qm-chat-top"><span className="qm-chat-avatar">{t.name.charAt(0)}</span><i /><b>محادثة واتساب</b></div>
+                  {t.image
+                    ? <img className="qm-chat-image" src={t.image} alt={`محادثة واتساب من ${t.name}`} loading="lazy" />
+                    : <div className="qm-chat-bubbles">{t.chat!.map((c) => <span key={c}>{c}</span>)}</div>}
+                </div>
+              )}
+              {t.quote && <blockquote>“{t.quote}”</blockquote>}
+              <footer>
+                <span className="qm-student-avatar">{t.name.charAt(0)}</span>
+                <div className={t.city ? undefined : 'qm-reviewer-big'}><b>{t.name}</b>{t.city && <small>{t.city}</small>}</div>
+                <span className="qm-verified">✓ تجربة موثّقة</span>
+              </footer>
+            </article>
+          ))}
+        </div>
+        <StudentResults />
+      </section>
+
+      <InstructorAwards />
+
       {/* ===== Value ===== */}
       <section className="qm-value qm-wrap qm-section">
         <div className="qm-value-photo-frame">
@@ -416,52 +462,6 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </section>
-
-      <InstructorAwards />
-
-      {/* ===== Reviews ===== */}
-      <section id="qm-reviews" className="qm-reviews qm-wrap qm-section">
-        <header className="qm-reviews-heading">
-          <span className="qm-reviews-heading-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M7.5 5.5C5 7 3.8 9.4 3.8 12.4c0 2.6 1.6 4.4 3.7 4.4 1.9 0 3.3-1.4 3.3-3.3 0-1.8-1.3-3.1-3-3.1-.3 0-.6 0-.8.1.3-1.7 1.4-3.2 3-4.2L7.5 5.5Zm9.2 0c-2.5 1.5-3.7 3.9-3.7 6.9 0 2.6 1.6 4.4 3.7 4.4 1.9 0 3.3-1.4 3.3-3.3 0-1.8-1.3-3.1-3-3.1-.3 0-.6 0-.8.1.3-1.7 1.4-3.2 3-4.2l-2.5-.8Z" /></svg>
-          </span>
-          <div>
-            <h2>قصص <span className="qm-reviews-accent">تفوقهم</span> بدأت هنا</h2>
-            <p className="qm-reviews-lead">من خوف الاختبار إلى قصص تستحق الفخر.</p>
-          </div>
-          <span className="qm-reviews-stars" aria-hidden="true">
-            <span className="qm-reviews-stars-row">
-              {[0, 1, 2, 3, 4].map((s) => (
-                <svg key={s} viewBox="0 0 24 24"><path d="m12 3 2.5 5.3L20 9l-4 4 .9 5.7-4.9-2.6-4.9 2.6L8 13 4 9l5.5-.7L12 3Z" /></svg>
-              ))}
-            </span>
-            <span className="qm-reviews-stars-label">تقييم طلابنا</span>
-          </span>
-        </header>
-        <div className="qm-review-row">
-          {testimonials.map((t) => (
-            <article key={t.name} className="qm-testimonial-card">
-              {t.kind === 'voice' ? (
-                <VoiceMedia t={t} />
-              ) : (
-                <div className="qm-testimonial-media qm-whatsapp-shot">
-                  <div className="qm-chat-top"><span className="qm-chat-avatar">{t.name.charAt(0)}</span><i /><b>محادثة واتساب</b></div>
-                  {t.image
-                    ? <img className="qm-chat-image" src={t.image} alt={`محادثة واتساب من ${t.name}`} loading="lazy" />
-                    : <div className="qm-chat-bubbles">{t.chat!.map((c) => <span key={c}>{c}</span>)}</div>}
-                </div>
-              )}
-              {t.quote && <blockquote>“{t.quote}”</blockquote>}
-              <footer>
-                <span className="qm-student-avatar">{t.name.charAt(0)}</span>
-                <div className={t.city ? undefined : 'qm-reviewer-big'}><b>{t.name}</b>{t.city && <small>{t.city}</small>}</div>
-                <span className="qm-verified">✓ تجربة موثّقة</span>
-              </footer>
-            </article>
-          ))}
-        </div>
-        <StudentResults />
       </section>
 
       {/* ===== زر واتساب ثابت ===== */}
