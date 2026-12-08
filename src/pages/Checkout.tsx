@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth'
 import {
   ACTIVE_WEB_PLAN_CODES,
   getWebPlanMeta,
+  QUANT_COURSE_TITLE,
   VERBAL_COURSE_TITLE,
   type PlanScope,
   type WebPlanCode,
@@ -414,7 +415,7 @@ export default function Checkout() {
               <h3 className="mb-2 text-right font-black text-brand-navy">{title}</h3>
               {planScope === 'combo' && (
                 <p className="mb-4 rounded-xl bg-purple-50 px-3 py-2 text-right text-xs font-bold text-brand-purple">
-                  يفتح تلقائيًا في حسابك: قسم الكمي كاملًا + كورس «{VERBAL_COURSE_TITLE}» لمدة 6 أشهر.
+                  يفتح تلقائيًا في حسابك: كورس «{QUANT_COURSE_TITLE}» + كورس «{VERBAL_COURSE_TITLE}» لمدة 6 أشهر.
                 </p>
               )}
               <div className="space-y-3 text-sm text-right">

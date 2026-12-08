@@ -1,6 +1,7 @@
 export type PlanScope = 'quantitative' | 'verbal' | 'combo'
 export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m'
 
+export const QUANT_COURSE_TITLE = 'بابا الكمي'
 export const VERBAL_COURSE_TITLE = 'بابا اللفظي'
 
 export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m'])
@@ -26,13 +27,13 @@ export const WEB_PLANS_BY_CODE: Record<WebPlanCode, WebPlanDisplayMeta> = {
   quant_6m: {
     code: 'quant_6m',
     scope: 'quantitative',
-    nameAr: 'كورس الكمي فقط',
-    cardTitle: 'الكمي فقط',
-    subtitle: 'قسم الكمي كاملًا مع أ. علي مغربي',
+    nameAr: QUANT_COURSE_TITLE,
+    cardTitle: QUANT_COURSE_TITLE,
+    subtitle: 'القسم الكمي كاملًا مع أ. علي مغربي',
     kicker: 'لمدة 6 أشهر',
     priceSar: 119,
     durationMonths: 6,
-    checkoutSummary: 'اشتراك لمدة 6 أشهر يفتح قسم الكمي كاملًا (دورة التأسيس وبنوك الأسئلة والأقسام الذهبية).',
+    checkoutSummary: `اشتراك لمدة 6 أشهر يفتح كورس «${QUANT_COURSE_TITLE}» كاملًا (دورة التأسيس وبنوك الأسئلة والأقسام الذهبية).`,
     verbalShareLabel: '0%',
   },
   verbal_6m: {
@@ -50,13 +51,13 @@ export const WEB_PLANS_BY_CODE: Record<WebPlanCode, WebPlanDisplayMeta> = {
   combo_6m: {
     code: 'combo_6m',
     scope: 'combo',
-    nameAr: 'باكدج الكمي واللفظي',
-    cardTitle: 'باكدج الكمي واللفظي',
-    subtitle: `القسم الكمي + كورس ${VERBAL_COURSE_TITLE} معًا`,
+    nameAr: 'الباكدج الشامل',
+    cardTitle: 'الباكدج الشامل',
+    subtitle: `كورس ${QUANT_COURSE_TITLE} + كورس ${VERBAL_COURSE_TITLE} معًا`,
     kicker: 'لمدة 6 أشهر',
     priceSar: 199,
     durationMonths: 6,
-    checkoutSummary: `اشتراك لمدة 6 أشهر يفتح لك القسمين معًا تلقائيًا في حسابك: قسم الكمي كاملًا + كورس «${VERBAL_COURSE_TITLE}».`,
+    checkoutSummary: `اشتراك لمدة 6 أشهر يفتح لك القسمين معًا تلقائيًا في حسابك: كورس «${QUANT_COURSE_TITLE}» + كورس «${VERBAL_COURSE_TITLE}».`,
     verbalShareLabel: '25%',
   },
 }

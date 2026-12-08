@@ -17,7 +17,7 @@ export const PLAN_SPLIT_CONFIG: Record<WebPlanCode, {
     durationMonths: 6,
     priceMinor: 11900,
     currency: 'SAR',
-    nameAr: 'كورس الكمي فقط',
+    nameAr: 'بابا الكمي',
   },
   verbal_6m: {
     scope: 'verbal',
@@ -33,7 +33,7 @@ export const PLAN_SPLIT_CONFIG: Record<WebPlanCode, {
     durationMonths: 6,
     priceMinor: 19900,
     currency: 'SAR',
-    nameAr: 'باكدج الكمي واللفظي',
+    nameAr: 'الباكدج الشامل',
   },
 }
 

@@ -4,7 +4,7 @@ import { CheckCircle, BookOpen, CalendarCheck, Clock3, RefreshCw, XCircle } from
 import { supabase } from '../lib/supabase'
 import { EXAM_PLAN_COURSE_IDS, EXAM_PLAN_PATH } from '../lib/examPlan'
 import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
-import { getWebPlanMeta, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
+import { getWebPlanMeta, QUANT_COURSE_TITLE, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import { trackConfirmedPurchase } from '../lib/analytics'
 
 type PaymentState = 'checking' | 'paid' | 'pending' | 'failed' | 'error'
@@ -126,10 +126,10 @@ export default function PaymentSuccess() {
   const isVerbalOnly = planMeta?.scope === 'verbal'
   const isCombo = planMeta?.scope === 'combo'
   const paidMessage = isCombo
-    ? `مبروك ! تم تأكيد الاشتراك وتفعيل قسم الكمي وكورس «${VERBAL_COURSE_TITLE}» معًا في حسابك لمدة 6 أشهر.`
+    ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» وكورس «${VERBAL_COURSE_TITLE}» معًا في حسابك لمدة 6 أشهر.`
     : isVerbalOnly
       ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${VERBAL_COURSE_TITLE}» في حسابك لمدة 6 أشهر.`
-      : 'مبروك ! تم تأكيد الاشتراك وتفعيل اشتراكك في حسابك، ويمكنك البدء الآن.'
+      : `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» في حسابك، ويمكنك البدء الآن.`
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(135deg, #2D174B 0%, #3D1070 100%)' }}>
@@ -168,7 +168,7 @@ export default function PaymentSuccess() {
           )}
           {paid && !isVerbalOnly && courseId && (
             <Link to={`/learn/${courseId}`} className="btn-primary w-full py-4 text-lg block text-center">
-              {isCombo ? 'ابدأ قسم الكمي الآن ←' : 'ابدأ الدراسة الآن ←'}
+              {isCombo ? `ابدأ كورس «${QUANT_COURSE_TITLE}» الآن ←` : 'ابدأ الدراسة الآن ←'}
             </Link>
           )}
           {paid && isCombo && (

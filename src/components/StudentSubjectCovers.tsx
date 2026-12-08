@@ -1,6 +1,6 @@
 import { BookOpen, Calculator } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
+import { QUANT_COURSE_TITLE, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course, CourseSubject } from '../types'
 
 export const QUANTITATIVE_LEARNING_PATH = '/dashboard?tab=learning'
@@ -12,7 +12,7 @@ export default function StudentSubjectCovers({
   const quantitative = courses.find((course) => course.subject === 'quantitative')
   const verbal = courses.find((course) => course.subject === 'verbal')
   const covers = [
-    { course: quantitative, subject: 'quantitative', label: 'قسم الكمي', path: QUANTITATIVE_LEARNING_PATH, Icon: Calculator },
+    { course: quantitative, subject: 'quantitative', label: quantitative?.title || QUANT_COURSE_TITLE, path: QUANTITATIVE_LEARNING_PATH, Icon: Calculator },
     { course: verbal, subject: 'verbal', label: verbal?.title || VERBAL_COURSE_TITLE, path: VERBAL_DASHBOARD_PATH, Icon: BookOpen },
   ] as const
 
