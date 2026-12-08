@@ -438,7 +438,7 @@ export default function Home() {
             <span className="qm-pricing-heading-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 3.5 20 8l-8 4.5L4 8l8-4.5Z" /><path d="m4 12 8 4.5L20 12" /><path d="m4 16 8 4.5L20 16" /></svg>
             </span>
-            <div><h2>اختر <span className="qm-pricing-accent">مسارك</span> المناسب لك</h2><p className="qm-section-sub">اشتراك لمدة 6 أشهر في الكمي أو اللفظي أو الاثنين معًا</p></div>
+            <div><h2>اختر <span className="qm-pricing-accent">مسارك</span> المناسب</h2><p className="qm-section-sub">اشتراك 6 أشهر في الكمي أو اللفظي أو الباكدج</p></div>
           </header>
 
           <div className="qm-price-grid">
