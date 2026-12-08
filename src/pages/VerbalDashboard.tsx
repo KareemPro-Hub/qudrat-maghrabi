@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
+import { groupVerbalQuizzes } from '../lib/verbalQuizGroups'
 
 type Activity = {
   courses: Course[]
@@ -84,17 +85,17 @@ export default function VerbalDashboard() {
               ))}
             </div>
           </section>
-          {activity.quizzes.length > 0 && (
-            <section className="mt-6">
-              <h2 className="mb-3 text-xl font-bold">الاختبارات والتدريب</h2>
+          {groupVerbalQuizzes(activity.quizzes).map((group) => (
+            <section key={group.title || 'general'} className="mt-6">
+              <h2 className="mb-3 text-xl font-bold">{group.title || 'الاختبارات والتدريب'}</h2>
               <div className="grid gap-3">
-                {activity.quizzes.map((quiz) => (
+                {group.quizzes.map((quiz) => (
                   <Link className="rounded-xl border border-brand-purple/15 bg-white p-4 font-bold text-brand-purple hover:underline"
                     key={quiz.id} to={`/quiz/${quiz.id}`}>{quiz.title}</Link>
                 ))}
               </div>
             </section>
-          )}
+          ))}
         </>
       )}
     </main>

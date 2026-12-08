@@ -16,6 +16,7 @@ import { useAuth } from '../hooks/useAuth'
 import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import CurrencySymbol from '../components/CurrencySymbol'
 import type { CourseSubject } from '../types'
+import { groupVerbalQuizzes } from '../lib/verbalQuizGroups'
 
 type OutlineCourse = {
   id: string
@@ -126,10 +127,10 @@ export default function CourseDetail() {
 
   const sections = useMemo(() => {
     if (!outline) return []
-    const targets: { id: string; title: string; description?: string | null }[] =
+    const targets: { id: string; title: string; subject: CourseSubject; description?: string | null }[] =
       outline.children.length > 0
-        ? outline.children.map((c) => ({ id: c.id, title: c.title, description: c.description }))
-        : [{ id: outline.course.id, title: outline.course.title, description: outline.course.description }]
+        ? outline.children.map((c) => ({ id: c.id, title: c.title, subject: c.subject, description: c.description }))
+        : [{ id: outline.course.id, title: outline.course.title, subject: outline.course.subject, description: outline.course.description }]
 
     return targets.map((section) => {
       const chapters = outline.chapters.filter((ch) => ch.course_id === section.id)
@@ -166,7 +167,9 @@ export default function CourseDetail() {
         chapterGroups,
         lessonsCount: lessons.length,
         quizzesCount: quizzes.length,
-        standaloneQuizzes,
+        standaloneQuizGroups: section.subject === 'verbal'
+          ? groupVerbalQuizzes(standaloneQuizzes)
+          : [{ title: null, quizzes: standaloneQuizzes }].filter((group) => group.quizzes.length > 0),
         lessonQuizzesByLesson,
       }
     })
@@ -455,25 +458,25 @@ export default function CourseDetail() {
                         )
                       })}
 
-                      {section.standaloneQuizzes.length > 0 && (
-                        <div className="rounded-2xl border border-purple-100/80 overflow-hidden">
+                      {section.standaloneQuizGroups.map((group) => (
+                        <div key={group.title || 'general'} className="rounded-2xl border border-purple-100/80 overflow-hidden">
                           <div className="px-4 sm:px-5 py-3.5 bg-purple-50/50 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5">
                               <ClipboardList size={16} className="text-brand-purple" />
                               <span className="font-black text-brand-navy text-sm sm:text-base">
-                                الاختبارات والتدريبات ({section.standaloneQuizzes.length})
+                                {group.title || 'الاختبارات والتدريبات'} ({group.quizzes.length})
                               </span>
                             </div>
                           </div>
                           <ul className="divide-y divide-gray-100">
-                            {section.standaloneQuizzes.map((quiz, idx) => (
+                            {group.quizzes.map((quiz, idx) => (
                               <li key={quiz.id} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 min-w-0">
                                   <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSubscribed ? 'bg-purple-50 text-brand-purple' : 'bg-gray-100 text-gray-400'}`}>
                                     {isSubscribed ? <ClipboardList size={16} /> : <Lock size={15} />}
                                   </span>
                                   <span className="font-bold text-brand-navy text-sm truncate">
-                                    {idx + 1}. {quiz.title}
+                                    {group.title ? quiz.title : `${idx + 1}. ${quiz.title}`}
                                   </span>
                                 </div>
                                 {isSubscribed ? (
@@ -493,7 +496,7 @@ export default function CourseDetail() {
                             ))}
                           </ul>
                         </div>
-                      )}
+                      ))}
                     </div>
                   )}
                 </div>
