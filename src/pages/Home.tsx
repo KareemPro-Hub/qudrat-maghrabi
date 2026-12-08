@@ -21,7 +21,7 @@ const programs = [
 
 const valuePoints = [
   { title: 'شرح احترافي بجودة عالية', desc: 'دروس واضحة ومركزة بدون تطويل.', path: 'rect' },
-  { title: 'بث مباشر أسبوعي مع الطلاب', desc: 'لتحقيق أقصى استفادة من المنصة.', path: 'exam' },
+  { title: 'حصص مجانية للتجربة', desc: 'جرّب 6 حصص في الكمي واللفظي واحكم بنفسك قبل الاشتراك.', path: 'free' },
   { title: 'متابعة دقيقة لتقدمك', desc: 'اعرف مستواك ودرجاتك أولًا بأول.', path: 'growth' },
   { title: 'تطبيق للجوال والآيباد', desc: 'تعلّم في أي وقت ومن أي مكان.', path: 'device' },
 ]
@@ -207,6 +207,13 @@ function ProgramIcon({ type }: { type: string }) {
 
 function ValueIcon({ path }: { path: string }) {
   if (path === 'rect') return <i className="qm-icon-play" />
+  if (path === 'free') return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+      <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+      <circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none" />
+    </svg>
+  )
   if (path === 'exam') return <i className="qm-icon-live" />
   if (path === 'community') return <svg viewBox="0 0 24 24"><path d="M8.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path d="M3 19c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M14 14c3.8-.5 6 1.2 6.5 4" /></svg>
   if (path === 'device') return <i className="qm-icon-device" />
