@@ -16,7 +16,7 @@ import { useAuth } from '../hooks/useAuth'
 import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import CurrencySymbol from '../components/CurrencySymbol'
 import type { CourseSubject } from '../types'
-import { groupVerbalQuizzes } from '../lib/verbalQuizGroups'
+import { groupVerbalQuizzes, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 
 type OutlineCourse = {
   id: string
@@ -143,7 +143,7 @@ export default function CourseDetail() {
           const list = lessonQuizzesByLesson.get(q.lesson_id) || []
           list.push(q)
           lessonQuizzesByLesson.set(q.lesson_id, list)
-        } else {
+        } else if (verbalComprehensiveModelNumber(q) === null) {
           standaloneQuizzes.push(q)
         }
       })

@@ -5,6 +5,7 @@ import type { Course, CourseSubject } from '../types'
 
 export const QUANTITATIVE_LEARNING_PATH = '/dashboard?tab=learning'
 export const VERBAL_DASHBOARD_PATH = '/dashboard/verbal'
+export const VERBAL_COMPREHENSIVE_PATH = `${VERBAL_DASHBOARD_PATH}?tab=comprehensive`
 
 export default function StudentSubjectCovers({
   courses, current,

@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { BookOpen, ClipboardList } from 'lucide-react'
+import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
-import { groupVerbalQuizzes } from '../lib/verbalQuizGroups'
+import { groupVerbalQuizzes, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 
 type Activity = {
   courses: Course[]
   verbalCourses: Course[]
-  quizzes: { id: string; title: string }[]
+  quizzes: { id: string; title: string; course_id: string }[]
 }
 
 export default function VerbalDashboard() {
   const { user, profile, loading } = useAuth()
+  const [searchParams] = useSearchParams()
+  const showingComprehensive = searchParams.get('tab') === 'comprehensive'
   const [activity, setActivity] = useState<Activity | null>(null)
   const [failed, setFailed] = useState(false)
   const userId = user?.id
@@ -50,7 +53,7 @@ export default function VerbalDashboard() {
       const parents = new Set(childCourses.map((course) => course.parent_course_id))
       const verbalCourses = [...new Map([...purchasedVerbal.filter((course) => !parents.has(course.id)), ...childCourses]
         .map((course) => [course.id, course])).values()]
-      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title')
+      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title, course_id')
         .in('course_id', [...new Set([...purchasedIds, ...verbalCourses.map((course) => course.id)])])
         .eq('is_published', true).order('created_at')
       if (cancelled) return
@@ -62,42 +65,82 @@ export default function VerbalDashboard() {
   }, [userId, profile?.role])
 
   if (!loading && (!user || !profile)) {
-    return <Navigate to={`/login?returnTo=${encodeURIComponent(VERBAL_DASHBOARD_PATH)}`} replace />
+    const returnTo = showingComprehensive ? VERBAL_COMPREHENSIVE_PATH : VERBAL_DASHBOARD_PATH
+    return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
   }
   if (!loading && profile?.role !== 'student') return <Navigate to="/admin" replace />
   if (activity && !activity.verbalCourses.length) return <Navigate to="/dashboard" replace />
 
+  const comprehensive = (activity?.quizzes || []).flatMap((quiz) => {
+    const number = verbalComprehensiveModelNumber(quiz)
+    return number === null ? [] : [{ id: quiz.id, number }]
+  }).sort((a, b) => a.number - b.number)
+  const regular = (activity?.quizzes || []).filter((quiz) => verbalComprehensiveModelNumber(quiz) === null)
+
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-8 sm:px-8" dir="rtl">
-      <h1 className="text-3xl font-extrabold text-brand-purple">{VERBAL_COURSE_TITLE}</h1>
-      <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>
-      {failed ? <p role="alert" className="mt-6">تعذّر تحميل دورة اللفظي. جرّب تحديث الصفحة.</p> : !activity ? (
-        <p role="status" className="mt-6">جارٍ تحميل دوراتك…</p>
-      ) : (
-        <>
-          <StudentSubjectCovers courses={activity.courses} current="verbal" />
-          <section className="mt-6">
-            <h2 className="mb-3 text-xl font-bold">الدروس</h2>
-            <div className="grid gap-3">
-              {activity.verbalCourses.map((course) => (
-                <Link className="rounded-xl border border-brand-purple/15 bg-white p-4 font-bold text-brand-purple hover:underline"
-                  key={course.id} to={`/learn/${course.id}`}>{course.title}</Link>
+    <div className="student-shell" dir="rtl">
+      {activity && (
+        <aside className="student-sidebar" aria-label="قائمة طالب اللفظي">
+          <Link className="student-brand" to="/" aria-label="العودة إلى الصفحة الرئيسية">
+            <img src="/admin/logo.png" alt="قدرات المغربي" />
+          </Link>
+          <nav className="student-nav" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }} aria-label="التنقل في اللفظي">
+            {[
+              { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive },
+              { to: VERBAL_COMPREHENSIVE_PATH, label: VERBAL_COMPREHENSIVE_QUIZZES_TITLE, Icon: ClipboardList, active: showingComprehensive },
+            ].map(({ to, label, Icon, active }) => (
+              <Link key={to} to={to} className={`student-nav-item min-[781px]:col-span-2${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+                <span className="nav-icon"><Icon aria-hidden="true" /></span>
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+        </aside>
+      )}
+      <main className="student-main">
+        <h1 className="text-3xl font-extrabold text-brand-purple">{showingComprehensive ? VERBAL_COMPREHENSIVE_QUIZZES_TITLE : VERBAL_COURSE_TITLE}</h1>
+        {!showingComprehensive && <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>}
+        {failed ? <p role="alert" className="mt-6">تعذّر تحميل دورة اللفظي. جرّب تحديث الصفحة.</p> : !activity ? (
+          <p role="status" className="mt-6">جارٍ تحميل دوراتك…</p>
+        ) : showingComprehensive ? (
+          comprehensive.length ? (
+            <ol className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {comprehensive.map(({ id, number }) => (
+                <li key={id}>
+                  <Link to={`/quiz/${id}`} className="flex items-center justify-between gap-3 rounded-xl border border-brand-purple/15 bg-white p-4 font-bold text-brand-purple hover:border-brand-purple">
+                    <span>النموذج {number}</span>
+                    <span className="text-sm">ابدأ الاختبار</span>
+                  </Link>
+                </li>
               ))}
-            </div>
-          </section>
-          {groupVerbalQuizzes(activity.quizzes).map((group) => (
-            <section key={group.title || 'general'} className="mt-6">
-              <h2 className="mb-3 text-xl font-bold">{group.title || 'الاختبارات والتدريب'}</h2>
+            </ol>
+          ) : <p className="mt-6 text-gray-600">لا توجد اختبارات شاملة متاحة حاليًا.</p>
+        ) : (
+          <>
+            <StudentSubjectCovers courses={activity.courses} current="verbal" />
+            <section className="mt-6">
+              <h2 className="mb-3 text-xl font-bold">الدروس</h2>
               <div className="grid gap-3">
-                {group.quizzes.map((quiz) => (
+                {activity.verbalCourses.map((course) => (
                   <Link className="rounded-xl border border-brand-purple/15 bg-white p-4 font-bold text-brand-purple hover:underline"
-                    key={quiz.id} to={`/quiz/${quiz.id}`}>{quiz.title}</Link>
+                    key={course.id} to={`/learn/${course.id}`}>{course.title}</Link>
                 ))}
               </div>
             </section>
-          ))}
-        </>
-      )}
-    </main>
+            {groupVerbalQuizzes(regular).map((group) => (
+              <section key={group.title || 'general'} className="mt-6">
+                <h2 className="mb-3 text-xl font-bold">{group.title || 'الاختبارات والتدريب'}</h2>
+                <div className="grid gap-3">
+                  {group.quizzes.map((quiz) => (
+                    <Link className="rounded-xl border border-brand-purple/15 bg-white p-4 font-bold text-brand-purple hover:underline"
+                      key={quiz.id} to={`/quiz/${quiz.id}`}>{quiz.title}</Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
+      </main>
+    </div>
   )
 }

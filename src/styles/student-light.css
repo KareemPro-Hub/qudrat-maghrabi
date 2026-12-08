@@ -341,6 +341,7 @@
 @media(max-width:780px){
   .student-sidebar{overflow:visible}
   .student-nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .student-nav--with-verbal{grid-template-columns:repeat(8,minmax(37px,1fr));overflow-x:auto}
   .student-nav-item{min-width:0;line-height:1.15;font-size:11px}
   .student-nav-item.student-live-nav{height:58px;min-height:0;padding-inline:1px}
   .student-nav-item.student-live-nav .nav-icon{background:none}

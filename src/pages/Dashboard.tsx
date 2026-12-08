@@ -4,12 +4,13 @@ import { CalendarCheck, ChevronDown, ClipboardList, Lock, Play, Video } from 'lu
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import StudentNotifications from '../components/StudentNotifications'
-import StudentSubjectCovers, { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID, type GoldenSectionCatalogEntry } from '../lib/goldenSections'
 import type { Course } from '../types'
+import { VERBAL_COMPREHENSIVE_QUIZZES_TITLE } from '../lib/verbalQuizGroups'
 
 type PanelKey = 'home' | 'files' | 'plan' | 'learning' | 'tests' | 'account'
 const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'plan', 'learning', 'tests', 'account'])
@@ -551,8 +552,8 @@ export default function Dashboard() {
   )
 
   if (!user) return <Navigate to={loginPath} replace />
-  if (subjectCourses.some((course) => course.subject === 'verbal')
-      && !subjectCourses.some((course) => course.subject === 'quantitative')) {
+  const hasVerbalCourse = subjectCourses.some((course) => course.subject === 'verbal')
+  if (hasVerbalCourse && !subjectCourses.some((course) => course.subject === 'quantitative')) {
     return <Navigate to={VERBAL_DASHBOARD_PATH} replace />
   }
 
@@ -581,7 +582,7 @@ export default function Dashboard() {
           </span>
         </Link>
 
-        <nav className="student-nav">
+        <nav className={`student-nav${hasVerbalCourse ? ' student-nav--with-verbal' : ''}`}>
           {NAV_ITEMS.map((item) => 'to' in item ? (
             <Link key={item.to} to={item.to} className="student-nav-item student-live-nav" aria-label={item.label}>
               <span className="nav-icon">{item.icon}</span>
@@ -600,6 +601,13 @@ export default function Dashboard() {
               <span>{item.label}</span>
             </button>
           ))}
+          {hasVerbalCourse && (
+            <Link to={VERBAL_COMPREHENSIVE_PATH} className="student-nav-item" aria-label={VERBAL_COMPREHENSIVE_QUIZZES_TITLE}>
+              <span className="nav-icon"><ClipboardList aria-hidden="true" /></span>
+              <span className="student-live-nav-label">{VERBAL_COMPREHENSIVE_QUIZZES_TITLE}</span>
+              <span className="student-live-nav-mobile">الشاملة</span>
+            </Link>
+          )}
         </nav>
 
         <div className="sidebar-note">
