@@ -7,6 +7,7 @@ import { EXAM_PLAN_PATH } from '../lib/examPlan'
 import { isBunnyPlayerOrigin, useBunnyPlayback, warmBunnyPlayerConnection } from '../hooks/useBunnyPlayback'
 import { measuresFirstLesson, trackFirstLesson } from '../lib/analytics'
 import { useAnalyticsConsent } from '../components/AnalyticsTracking'
+import { groupQuizzesByLesson, type LessonQuiz } from '../lib/lessonQuizzes'
 
 function BunnyPlayer({ videoId, courseId, sessionToken, watermark, studentId, onEnded }: { videoId: string, courseId: string, sessionToken: string, watermark: string, studentId?: string, onEnded?: () => void }) {
   const { frameRef, error, loading, src, retry } = useBunnyPlayback(videoId, courseId, sessionToken)
@@ -150,6 +151,7 @@ export default function Learn() {
   const { courseId, chapterId, lessonId } = useParams<{ courseId: string; chapterId?: string; lessonId?: string }>()
   const [searchParams] = useSearchParams()
   const requestedLessonId = lessonId || searchParams.get('lesson')
+  const opensTraining = searchParams.get('tab') === 'training'
   const fromExamPlan = useLocation().state?.fromExamPlan === true
   const { user, profile, loading: authLoading } = useAuth()
   const navigate = useNavigate()
@@ -165,7 +167,7 @@ export default function Learn() {
   const [currentLesson, setCurrentLesson] = useState<any>(null)
   const [enrolled, setEnrolled] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [quizByLesson, setQuizByLesson] = useState<Record<string, any>>({})
+  const [quizzesByLesson, setQuizzesByLesson] = useState<Record<string, LessonQuiz[]>>({})
   const [passedQuizIds, setPassedQuizIds] = useState<Set<string>>(new Set())
   const [lessonFiles, setLessonFiles] = useState<any[]>([])
   const [questionCount, setQuestionCount] = useState(0)
@@ -205,7 +207,7 @@ export default function Learn() {
       outlineQuery,
       supabase.rpc('has_active_course_access', { p_student_id: user!.id, p_course_id: courseId! }),
       supabase.from('lesson_progress').select('lesson_id, completed').eq('student_id', user!.id),
-      supabase.from('quizzes').select('*').eq('course_id', courseId!).not('lesson_id', 'is', null),
+      supabase.from('quizzes').select('id, lesson_id, title, time_limit_minutes').eq('course_id', courseId!).not('lesson_id', 'is', null).eq('is_published', true).order('created_at'),
       supabase.from('quiz_results').select('quiz_id').eq('student_id', user!.id).eq('passed', true),
       partsQuery,
       supabase.from('lesson_video_progress').select('lesson_video_id, completed').eq('student_id', user!.id),
@@ -241,9 +243,7 @@ export default function Learn() {
     p?.forEach((item: any) => { progressMap[item.lesson_id] = item.completed })
     setProgress(progressMap)
 
-    const quizMap: Record<string, any> = {}
-    q?.forEach((quiz: any) => { if (quiz.lesson_id) quizMap[quiz.lesson_id] = quiz })
-    setQuizByLesson(quizMap)
+    setQuizzesByLesson(groupQuizzesByLesson(q || []))
 
     const passed = new Set<string>(qr?.map((r: any) => r.quiz_id) || [])
     setPassedQuizIds(passed)
@@ -293,17 +293,24 @@ export default function Learn() {
 
   useEffect(() => {
     if (!currentLesson) return
-    setActiveTab('summary')
     supabase.from('lesson_files').select('*').eq('lesson_id', currentLesson.id).order('order_index')
       .then(({ data }) => setLessonFiles(data || []))
   }, [currentLesson?.id])
 
   useEffect(() => {
-    const quiz = currentLesson ? quizByLesson[currentLesson.id] : null
-    if (!quiz) { setQuestionCount(0); return }
+    setActiveTab(opensTraining && currentLesson?.id === requestedLessonId ? 'training' : 'summary')
+  }, [currentLesson?.id, opensTraining, requestedLessonId])
+
+  useEffect(() => {
+    const linked = currentLesson ? quizzesByLesson[currentLesson.id] : undefined
+    setQuestionCount(0)
+    if (linked?.length !== 1) return
+    const [quiz] = linked
+    let active = true
     supabase.rpc('get_quiz_questions_for_student', { p_quiz_id: quiz.id })
-      .then(({ data }) => setQuestionCount(data?.length || 0))
-  }, [currentLesson?.id, quizByLesson])
+      .then(({ data }) => { if (active) setQuestionCount(data?.length || 0) })
+    return () => { active = false }
+  }, [currentLesson?.id, quizzesByLesson])
 
   /// إنهاء جزء: يُسجَّل، ثم يبدأ الجزء التالي تلقائيًا. آخر جزء ⇒ الدرس مكتمل.
   async function completePart(part: any, parts: any[], index: number) {
@@ -377,15 +384,20 @@ export default function Learn() {
 
   function startTraining() {
     goToTab('training')
-    showToast('التدريب جاهز', questionCount > 0 ? `${questionCount} أسئلة متدرجة — ابدأ عندما تكون مستعدًا.` : 'لا يوجد تدريب لهذا الدرس بعد.')
+    if (!hasMultipleQuizzes) {
+      showToast('التدريب جاهز', questionCount > 0 ? `${questionCount} أسئلة متدرجة — ابدأ عندما تكون مستعدًا.` : 'لا يوجد تدريب لهذا الدرس بعد.')
+    }
   }
 
   // كانت بتعدّ كل دروس الطالب في المنصة كلها مقابل دروس الباب الحالي بس،
   // فالنسبة كانت ممكن تعدّي 100% أول ما يتضاف أي درس في باب تاني.
   const completedCount = lessons.filter((l: any) => progress[l.id]).length
   const progressPct = lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0
-  const currentQuiz = currentLesson ? quizByLesson[currentLesson.id] : null
+  const currentQuizzes = currentLesson ? quizzesByLesson[currentLesson.id] || [] : []
+  const hasMultipleQuizzes = currentQuizzes.length > 1
+  const [currentQuiz] = currentQuizzes
   const quizPassed = currentQuiz ? passedQuizIds.has(currentQuiz.id) : false
+  const trainingCount = fmtCount(currentQuizzes.length, 'اختبار', 'اختبارات')
   const isCurrentCompleted = currentLesson ? !!progress[currentLesson.id] : false
   const summaryPoints = (currentLesson?.description || '').split('\n').map((s: string) => s.trim()).filter(Boolean)
   const initial = (profile?.full_name || 'ط').charAt(0)
@@ -550,7 +562,7 @@ export default function Learn() {
             </button>
             <button className="journey-item training" type="button" onClick={() => goToTab('training')}>
               <span className="journey-icon"><svg><use href="#icon-training"></use></svg></span>
-              <span><b>تدريب الدرس</b><small>{currentQuiz ? `${fmtCount(questionCount, 'سؤال', 'أسئلة')} • ${currentQuiz.time_limit_minutes ? `${currentQuiz.time_limit_minutes} دقيقة` : 'بدون حد زمني'}` : 'لا يوجد تدريب بعد'}</small></span>
+              <span><b>تدريب الدرس</b><small>{hasMultipleQuizzes ? trainingCount : currentQuiz ? `${fmtCount(questionCount, 'سؤال', 'أسئلة')} • ${currentQuiz.time_limit_minutes ? `${currentQuiz.time_limit_minutes} دقيقة` : 'بدون حد زمني'}` : 'لا يوجد تدريب بعد'}</small></span>
             </button>
             <button className="start-training-button" type="button" onClick={startTraining}>
               <svg><use href="#icon-training"></use></svg><span>ابدأ التدريب</span>
@@ -617,7 +629,7 @@ export default function Learn() {
               {currentQuiz && (
                 <button className="training-preview" type="button" onClick={() => setActiveTab('training')}>
                   <span className="training-preview-icon"><svg><use href="#icon-training"></use></svg></span>
-                  <p><b>{fmtCount(questionCount, 'سؤال', 'أسئلة')}</b><small>{currentQuiz.time_limit_minutes ? `${currentQuiz.time_limit_minutes} دقيقة تقديرية` : 'وقت غير محدد'}</small></p>
+                  <p><b>{hasMultipleQuizzes ? trainingCount : fmtCount(questionCount, 'سؤال', 'أسئلة')}</b><small>{hasMultipleQuizzes ? 'اختر نموذجًا' : currentQuiz.time_limit_minutes ? `${currentQuiz.time_limit_minutes} دقيقة تقديرية` : 'وقت غير محدد'}</small></p>
                   <svg className="round-arrow" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"></path></svg>
                 </button>
               )}
@@ -647,7 +659,23 @@ export default function Learn() {
           </div>
 
           <div className={`tab-panel${activeTab === 'training' ? ' active' : ''}`} data-panel="training">
-            {currentQuiz ? (
+            {hasMultipleQuizzes ? (
+              <div className="col-span-full">
+                <div className="training-panel-copy">
+                  <h2>اختبارات الدرس</h2>
+                </div>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {currentQuizzes.map((quiz) => (
+                    <li key={quiz.id}>
+                      <Link className="flex h-full items-center justify-between gap-2 rounded-xl border border-purple-100 bg-purple-50 px-4 py-3 text-sm font-bold text-brand-navy hover:border-purple-300" to={`/quiz/${quiz.id}`}>
+                        <span>{quiz.title}</span>
+                        <span className="shrink-0 text-purple-700">{passedQuizIds.has(quiz.id) ? 'مراجعة' : 'ابدأ'}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : currentQuiz ? (
               <>
                 <div className="training-panel-copy">
                   <span className="large-training-icon"><svg><use href="#icon-training"></use></svg></span>

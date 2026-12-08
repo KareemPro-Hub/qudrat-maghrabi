@@ -3,6 +3,7 @@ import { useParams, Navigate, Link, useNavigate } from 'react-router-dom'
 import { Lock, BookOpen, ArrowLeft, Play, Check, ClipboardList } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { groupQuizzesByLesson, type LessonQuiz } from '../lib/lessonQuizzes'
 
 export default function LearnChapterLessons() {
   const { courseId, chapterId } = useParams<{ courseId: string; chapterId: string }>()
@@ -12,7 +13,7 @@ export default function LearnChapterLessons() {
   const [chapter, setChapter] = useState<any>(null)
   const [lessons, setLessons] = useState<any[]>([])
   const [progress, setProgress] = useState<Record<string, boolean>>({})
-  const [quizByLesson, setQuizByLesson] = useState<Record<string, any>>({})
+  const [quizzesByLesson, setQuizzesByLesson] = useState<Record<string, LessonQuiz[]>>({})
   const [passedQuizIds, setPassedQuizIds] = useState<Set<string>>(new Set())
   const [enrolled, setEnrolled] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -30,7 +31,7 @@ export default function LearnChapterLessons() {
       supabase.from('lesson_public_outline').select('*').eq('course_id', courseId).eq('chapter_id', chapterId).order('order_index'),
       supabase.rpc('has_active_course_access', { p_student_id: user!.id, p_course_id: courseId! }),
       supabase.from('lesson_progress').select('lesson_id, completed').eq('student_id', user!.id),
-      supabase.from('quizzes').select('*').eq('course_id', courseId!).not('lesson_id', 'is', null),
+      supabase.from('quizzes').select('id, lesson_id, title, time_limit_minutes').eq('course_id', courseId!).not('lesson_id', 'is', null).eq('is_published', true).order('created_at'),
       supabase.from('quiz_results').select('quiz_id').eq('student_id', user!.id).eq('passed', true),
     ])
     setCourse(c)
@@ -42,9 +43,7 @@ export default function LearnChapterLessons() {
     p?.forEach((item: any) => { progressMap[item.lesson_id] = item.completed })
     setProgress(progressMap)
 
-    const quizMap: Record<string, any> = {}
-    q?.forEach((quiz: any) => { if (quiz.lesson_id) quizMap[quiz.lesson_id] = quiz })
-    setQuizByLesson(quizMap)
+    setQuizzesByLesson(groupQuizzesByLesson(q || []))
 
     setPassedQuizIds(new Set<string>(qr?.map((r: any) => r.quiz_id) || []))
     setLoading(false)
@@ -114,7 +113,9 @@ export default function LearnChapterLessons() {
             const lessonTo = isLocked
               ? `/courses/${courseId}`
               : `/learn/${courseId}/${chapterId}/${lesson.id}`
-            const quiz = quizByLesson[lesson.id]
+            const lessonQuizzes = quizzesByLesson[lesson.id] || []
+            const [quiz] = lessonQuizzes
+            const hasMultipleQuizzes = lessonQuizzes.length > 1
             const quizPassed = quiz ? passedQuizIds.has(quiz.id) : false
 
             return (
@@ -146,6 +147,12 @@ export default function LearnChapterLessons() {
                       <span><b>الواجب</b> · يفتح مع الدرس</span>
                       <em>مقفول</em>
                     </div>
+                  ) : hasMultipleQuizzes ? (
+                    <Link to={`${lessonTo}?tab=training`} className="lesson-tile-hw">
+                      <i><ClipboardList size={14} /></i>
+                      <span><b>اختبارات الدرس</b> · {lessonQuizzes.length} نماذج</span>
+                      <em>عرض ←</em>
+                    </Link>
                   ) : (
                     <Link to={`/quiz/${quiz.id}`} className={`lesson-tile-hw${quizPassed ? ' is-done' : ''}`}>
                       <i>{quizPassed ? <Check size={14} /> : <ClipboardList size={14} />}</i>
