@@ -321,7 +321,7 @@ export default function CourseDetail() {
                           {childChaptersCount > 0 && (
                             <span className="flex items-center gap-1">
                               <BookOpen size={13} className="text-brand-purple" />
-                              {childChaptersCount} أقسام
+                              {childChaptersCount} أبواب
                             </span>
                           )}
                           {childLessonsCount > 0 && (
@@ -330,12 +330,28 @@ export default function CourseDetail() {
                               {childLessonsCount} درس
                             </span>
                           )}
-                          {childQuizzesCount > 0 && (
+                          {child.title.includes('تأسيس') ? (
+                            <>
+                              <span className="flex items-center gap-1">
+                                <ClipboardList size={13} className="text-brand-pink" />
+                                310 سؤال
+                              </span>
+                              <span className="flex items-center gap-1 text-green-600">
+                                <CheckCircle2 size={13} />
+                                3 حصص مجانية
+                              </span>
+                            </>
+                          ) : child.title.includes('الذهبية') ? (
+                            <span className="flex items-center gap-1">
+                              <ClipboardList size={13} className="text-brand-pink" />
+                              1100 سؤال
+                            </span>
+                          ) : childQuizzesCount > 0 ? (
                             <span className="flex items-center gap-1">
                               <ClipboardList size={13} className="text-brand-pink" />
                               {childQuizzesCount} اختبار وتدريب
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -359,11 +375,11 @@ export default function CourseDetail() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
+                    <div className="flex items-baseline gap-2">
                       <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
                         119 <CurrencySymbol currency="SAR" />
                       </span>
+                      <span className="text-sm font-bold text-gray-500">(6 أشهر)</span>
                     </div>
                     <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
                       اشترك الآن في {course.title}
@@ -450,11 +466,11 @@ export default function CourseDetail() {
                   </div>
                 ) : (
                   <div className="space-y-3 pt-4 border-t border-gray-100">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
+                    <div className="flex items-baseline gap-2">
                       <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
                         119 <CurrencySymbol currency="SAR" />
                       </span>
+                      <span className="text-sm font-bold text-gray-500">(6 أشهر)</span>
                     </div>
                     <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
                       اشترك الآن في {course.title}
