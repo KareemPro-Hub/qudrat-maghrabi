@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
-  Clock,
   Lock,
   PlayCircle,
 } from 'lucide-react'
@@ -223,6 +222,7 @@ export default function CourseDetail() {
   const planCode = isVerbal ? 'verbal_6m' : 'quant_6m'
   const totalLessons = outline.lessons.length
   const totalQuizzes = outline.quizzes.length
+  const freePreviewCount = outline.lessons.filter((l) => l.is_free_preview).length
   const studyPath = isVerbal ? VERBAL_DASHBOARD_PATH : '/dashboard'
   const checkoutPath = `/checkout?plan=${planCode}`
   const comboCheckoutPath = '/checkout?plan=combo_6m'
@@ -414,65 +414,88 @@ export default function CourseDetail() {
           </section>
         ) : (
           <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="lg:col-span-6 bg-gradient-to-br from-purple-50/70 via-white to-pink-50/50 p-4 sm:p-5 flex items-center justify-center">
-                {course.thumbnail_url ? (
-                  <div className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80">
+            <div className="bg-gradient-to-b from-pink-50/70 via-white to-purple-50/30 px-5 pt-7 pb-6 sm:px-7">
+              {/* Centered framed root title */}
+              <div className="flex flex-col items-center">
+                <div className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff7d3a] p-[2px] shadow-md shadow-pink-200/70">
+                  <div className="rounded-[14px] bg-white px-8 py-3">
+                    <h1 className="text-2xl sm:text-3xl font-black bg-gradient-to-l from-brand-pink to-brand-purple bg-clip-text text-transparent">
+                      {course.title}
+                    </h1>
+                  </div>
+                </div>
+
+                {/* Clean vertical connector */}
+                <div className="flex flex-col items-center py-1.5">
+                  <span className="w-0.5 h-7 bg-gradient-to-b from-brand-purple to-brand-pink rounded-full" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-brand-pink" />
+                </div>
+              </div>
+
+              {/* Centered course card matching Quant style */}
+              <div className="max-w-xl mx-auto bg-white rounded-2xl border border-pink-100/90 shadow-sm overflow-hidden flex flex-col">
+                <div className="w-full aspect-video overflow-hidden">
+                  {course.thumbnail_url ? (
                     <img
                       src={course.thumbnail_url}
                       alt={course.title}
                       className="w-full h-full object-cover block"
                     />
-                  </div>
-                ) : (
-                  <div className="gradient-bg w-full aspect-video rounded-2xl flex flex-col items-center justify-center gap-2 px-6 text-center">
-                    <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
-                      {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
-                    </span>
-                    <span className="text-white font-black text-3xl">{course.title}</span>
-                    <span className="text-white/85 text-sm font-bold">اشتراك لمدة 6 أشهر</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap mb-3">
-                    <span className={`rounded-full px-3 py-1 text-xs font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
-                      {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
-                    </span>
-                    <span className="rounded-full bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold">
-                      اشتراك لمدة 6 أشهر
-                    </span>
-                  </div>
-
-                  <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-3">{course.title}</h1>
-                  {course.description && (
-                    <p className="text-gray-500 text-sm leading-7 mb-5">{course.description}</p>
+                  ) : (
+                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center">
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                        {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
+                      </span>
+                      <span className="text-white font-black text-3xl">{course.title}</span>
+                    </div>
                   )}
-
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-6">
+                </div>
+                <div className="p-4 sm:p-5">
+                  <p className="text-xs sm:text-sm text-gray-500 leading-relaxed mb-3">
+                    {isVerbal
+                      ? 'من الصفر إلى أعلى درجة في اللفظي — شرح مبسّط لكل المهارات وتدريب مكثّف يختصر عليك شهور المذاكرة.'
+                      : course.description}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-gray-500 pt-2.5 border-t border-gray-100">
+                    {outline.chapters.length > 0 && (
+                      <span className="flex items-center gap-1">
+                        <BookOpen size={13} className="text-brand-pink" />
+                        {outline.chapters.length} أبواب
+                      </span>
+                    )}
                     {totalLessons > 0 && (
-                      <span className="flex items-center gap-1.5 font-bold">
-                        <BookOpen size={15} className="text-brand-purple" />
+                      <span className="flex items-center gap-1">
+                        <PlayCircle size={13} className="text-brand-pink" />
                         {totalLessons} درس
                       </span>
                     )}
-                    {totalQuizzes > 0 && (
-                      <span className="flex items-center gap-1.5 font-bold">
-                        <ClipboardList size={15} className="text-brand-pink" />
+                    {isVerbal ? (
+                      <span className="flex items-center gap-1">
+                        <ClipboardList size={13} className="text-brand-purple" />
+                        أكثر من 1000 بنك سؤال
+                      </span>
+                    ) : totalQuizzes > 0 ? (
+                      <span className="flex items-center gap-1">
+                        <ClipboardList size={13} className="text-brand-purple" />
                         {totalQuizzes} اختبار وتدريب
                       </span>
+                    ) : null}
+                    {freePreviewCount > 0 && (
+                      <span className="flex items-center gap-1 text-green-600">
+                        <CheckCircle2 size={13} />
+                        {freePreviewCount} حصص مجانية
+                      </span>
                     )}
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <Clock size={15} className="text-brand-purple" />
-                      وصول لمدة 6 أشهر
-                    </span>
                   </div>
                 </div>
+              </div>
+            </div>
 
+            {/* Clean centered Payment Box underneath */}
+            <div className="p-6 sm:p-7 border-t border-gray-100 bg-white">
+              <div className="max-w-xl mx-auto">
                 {isSubscribed ? (
-                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <div className="space-y-3 text-center">
                     <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
                       <CheckCircle2 size={16} />
                       أنت مشترك بالفعل في هذا الكورس
@@ -482,7 +505,7 @@ export default function CourseDetail() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <div className="space-y-3">
                     <div className="flex items-baseline gap-2">
                       <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
                         119 <CurrencySymbol currency="SAR" />
@@ -494,7 +517,7 @@ export default function CourseDetail() {
                     </Link>
                     <Link
                       to={comboCheckoutPath}
-                      className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition"
+                      className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition text-center"
                     >
                       أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
                     </Link>
@@ -512,9 +535,13 @@ export default function CourseDetail() {
             <p className="text-sm text-gray-500 mt-1">
               {isSubscribed ? (
                 'جميع الدروس والاختبارات مفتوحة لك في حسابك.'
+              ) : freePreviewCount > 0 ? (
+                <>
+                  <strong className="font-black text-brand-navy">جرّب أول {freePreviewCount} حصص مجانًا الآن</strong> — وشاهد أسلوب الشرح بنفسك، وباقي المنهج يفتح لك فورًا بعد الاشتراك.
+                </>
               ) : (
                 <>
-                  <strong className="font-black text-brand-navy">جرّب أول 3 حصص مجانًا الآن</strong> — وشاهد أسلوب الشرح بنفسك، وباقي المنهج يفتح لك فورًا بعد الاشتراك.
+                  <strong className="font-black text-brand-navy">استعرض المنهج كاملًا الآن</strong> — وفور اشتراكك تنفتح لك جميع الدروس والاختبارات تلقائيًا خلال ثوانٍ.
                 </>
               )}
             </p>
