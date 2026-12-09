@@ -552,8 +552,14 @@ export default function CourseDetail() {
                         <h3 className="text-lg sm:text-xl font-black text-brand-navy">{section.title}</h3>
                         <p className="text-xs sm:text-sm text-gray-500 mt-1">
                           {section.lessonsCount > 0 ? `${section.lessonsCount} درس` : ''}
-                          {section.lessonsCount > 0 && section.quizzesCount > 0 ? ' · ' : ''}
-                          {section.quizzesCount > 0 ? `${section.quizzesCount} اختبار وتدريب` : ''}
+                          {section.lessonsCount > 0 && (section.title.includes('تأسيس') || section.title.includes('الذهبية') || section.quizzesCount > 0) ? ' · ' : ''}
+                          {section.title.includes('تأسيس')
+                            ? '310 سؤال'
+                            : section.title.includes('الذهبية')
+                              ? '1100 سؤال'
+                              : section.quizzesCount > 0
+                                ? `${section.quizzesCount} اختبار وتدريب`
+                                : ''}
                         </p>
                       </div>
                       <span className="w-9 h-9 rounded-xl bg-purple-50 text-brand-purple flex items-center justify-center shrink-0">
