@@ -221,50 +221,73 @@ export default function CourseDetail() {
         </div>
 
         {/* Hero Card */}
-        <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-6 bg-gradient-to-br from-purple-50/70 via-white to-pink-50/50 p-4 sm:p-5 flex flex-col justify-center gap-3.5">
-              {outline.children.some((child) => Boolean(child.thumbnail_url)) ? (
-                outline.children.map((child) => (
-                  <div
-                    key={child.id}
-                    className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80"
-                  >
-                    {child.thumbnail_url ? (
-                      <img
-                        src={child.thumbnail_url}
-                        alt={child.title}
-                        className="w-full h-full object-cover block"
-                      />
-                    ) : (
-                      <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1 px-4 text-center">
-                        <span className="text-white font-black text-xl">{child.title}</span>
+        {outline.children.length > 0 ? (
+          <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
+            {/* Two sub-course cards side by side */}
+            <div className="bg-gradient-to-br from-purple-50/60 via-white to-pink-50/40 p-5 sm:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {outline.children.map((child) => {
+                  const childSection = sections.find((s) => s.id === child.id)
+                  const childChaptersCount = outline.chapters.filter((ch) => ch.course_id === child.id).length
+                  const childLessonsCount = childSection?.lessonsCount ?? 0
+                  const childQuizzesCount = childSection?.quizzesCount ?? 0
+
+                  return (
+                    <div
+                      key={child.id}
+                      className="bg-white rounded-2xl border border-purple-100/90 shadow-sm overflow-hidden flex flex-col"
+                    >
+                      <div className="w-full aspect-video overflow-hidden">
+                        {child.thumbnail_url ? (
+                          <img
+                            src={child.thumbnail_url}
+                            alt={child.title}
+                            className="w-full h-full object-cover block"
+                          />
+                        ) : (
+                          <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1 px-4 text-center">
+                            <span className="text-white font-black text-xl">{child.title}</span>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))
-              ) : course.thumbnail_url ? (
-                <div className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80">
-                  <img
-                    src={course.thumbnail_url}
-                    alt={course.title}
-                    className="w-full h-full object-cover block"
-                  />
-                </div>
-              ) : (
-                <div className="gradient-bg w-full aspect-video rounded-2xl flex flex-col items-center justify-center gap-2 px-6 text-center">
-                  <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
-                    {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
-                  </span>
-                  <span className="text-white font-black text-3xl">{course.title}</span>
-                  <span className="text-white/85 text-sm font-bold">اشتراك لمدة 6 أشهر</span>
-                </div>
-              )}
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h2 className="text-base sm:text-lg font-black text-brand-navy mb-2">{child.title}</h2>
+                          {child.description ? (
+                            <p className="text-xs text-gray-500 leading-relaxed mb-3 line-clamp-2">{child.description}</p>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-gray-500 pt-2 border-t border-gray-100">
+                          {childChaptersCount > 0 && (
+                            <span className="flex items-center gap-1">
+                              <BookOpen size={13} className="text-brand-purple" />
+                              {childChaptersCount} أقسام
+                            </span>
+                          )}
+                          {childLessonsCount > 0 && (
+                            <span className="flex items-center gap-1">
+                              <PlayCircle size={13} className="text-brand-purple" />
+                              {childLessonsCount} درس
+                            </span>
+                          )}
+                          {childQuizzesCount > 0 && (
+                            <span className="flex items-center gap-1">
+                              <ClipboardList size={13} className="text-brand-pink" />
+                              {childQuizzesCount} اختبار وتدريب
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
 
-            <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap mb-3">
+            {/* Payment & Summary Bar underneath */}
+            <div className="p-6 sm:p-7 border-t border-gray-100 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-6">
+                <div className="flex items-center gap-2 flex-wrap mb-2.5">
                   <span className={`rounded-full px-3 py-1 text-xs font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
                     {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
                   </span>
@@ -273,12 +296,12 @@ export default function CourseDetail() {
                   </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-3">{course.title}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-2">{course.title}</h1>
                 {course.description && (
-                  <p className="text-gray-500 text-sm leading-7 mb-5">{course.description}</p>
+                  <p className="text-gray-500 text-sm leading-7 mb-4">{course.description}</p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-6">
+                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
                   {totalLessons > 0 && (
                     <span className="flex items-center gap-1.5 font-bold">
                       <BookOpen size={15} className="text-brand-purple" />
@@ -298,38 +321,131 @@ export default function CourseDetail() {
                 </div>
               </div>
 
-              {isSubscribed ? (
-                <div className="space-y-3 pt-4 border-t border-gray-100">
-                  <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
-                    <CheckCircle2 size={16} />
-                    أنت مشترك بالفعل في هذا الكورس
+              <div className="lg:col-span-6">
+                {isSubscribed ? (
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
+                      <CheckCircle2 size={16} />
+                      أنت مشترك بالفعل في هذا الكورس
+                    </div>
+                    <Link to={studyPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                      ابدأ الدراسة الآن ←
+                    </Link>
                   </div>
-                  <Link to={studyPath} className="btn-primary w-full py-3.5 text-center block text-base">
-                    ابدأ الدراسة الآن ←
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-3 pt-4 border-t border-gray-100">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
-                    <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
-                      119 <CurrencySymbol currency="SAR" />
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
+                      <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
+                        119 <CurrencySymbol currency="SAR" />
+                      </span>
+                    </div>
+                    <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                      اشترك الآن في {course.title}
+                    </Link>
+                    <Link
+                      to={comboCheckoutPath}
+                      className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition text-center"
+                    >
+                      أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              <div className="lg:col-span-6 bg-gradient-to-br from-purple-50/70 via-white to-pink-50/50 p-4 sm:p-5 flex items-center justify-center">
+                {course.thumbnail_url ? (
+                  <div className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80">
+                    <img
+                      src={course.thumbnail_url}
+                      alt={course.title}
+                      className="w-full h-full object-cover block"
+                    />
+                  </div>
+                ) : (
+                  <div className="gradient-bg w-full aspect-video rounded-2xl flex flex-col items-center justify-center gap-2 px-6 text-center">
+                    <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                      {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
+                    </span>
+                    <span className="text-white font-black text-3xl">{course.title}</span>
+                    <span className="text-white/85 text-sm font-bold">اشتراك لمدة 6 أشهر</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap mb-3">
+                    <span className={`rounded-full px-3 py-1 text-xs font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
+                      {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
+                    </span>
+                    <span className="rounded-full bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold">
+                      اشتراك لمدة 6 أشهر
                     </span>
                   </div>
-                  <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
-                    اشترك الآن في {course.title}
-                  </Link>
-                  <Link
-                    to={comboCheckoutPath}
-                    className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition"
-                  >
-                    أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
-                  </Link>
+
+                  <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-3">{course.title}</h1>
+                  {course.description && (
+                    <p className="text-gray-500 text-sm leading-7 mb-5">{course.description}</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-6">
+                    {totalLessons > 0 && (
+                      <span className="flex items-center gap-1.5 font-bold">
+                        <BookOpen size={15} className="text-brand-purple" />
+                        {totalLessons} درس
+                      </span>
+                    )}
+                    {totalQuizzes > 0 && (
+                      <span className="flex items-center gap-1.5 font-bold">
+                        <ClipboardList size={15} className="text-brand-pink" />
+                        {totalQuizzes} اختبار وتدريب
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <Clock size={15} className="text-brand-purple" />
+                      وصول لمدة 6 أشهر
+                    </span>
+                  </div>
                 </div>
-              )}
+
+                {isSubscribed ? (
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
+                      <CheckCircle2 size={16} />
+                      أنت مشترك بالفعل في هذا الكورس
+                    </div>
+                    <Link to={studyPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                      ابدأ الدراسة الآن ←
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-gray-500">سعر الاشتراك (6 أشهر)</span>
+                      <span className="text-3xl font-black text-brand-navy inline-flex items-center gap-1">
+                        119 <CurrencySymbol currency="SAR" />
+                      </span>
+                    </div>
+                    <Link to={checkoutPath} className="btn-primary w-full py-3.5 text-center block text-base">
+                      اشترك الآن في {course.title}
+                    </Link>
+                    <Link
+                      to={comboCheckoutPath}
+                      className="w-full py-2.5 px-4 rounded-xl border border-purple-200 bg-purple-50/70 text-brand-purple font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-purple-100/70 transition"
+                    >
+                      أو احصل على الباكدج الشامل (الكمي + اللفظي) بـ 199 ريال ووفّر 39 ريال
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Course Curriculum (Locked Preview) */}
         <section className="space-y-5">
