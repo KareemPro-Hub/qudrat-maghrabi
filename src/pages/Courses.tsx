@@ -26,20 +26,22 @@ function CoursePriceDisplay({
 }) {
   return (
     <div className="flex flex-col items-start leading-none">
-      <div className="flex items-center gap-2 mb-1">
-        <span className="relative inline-flex items-center gap-0.5 text-xs font-extrabold text-gray-400">
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="relative inline-flex items-center gap-0.5 text-[18px] font-black text-slate-600">
           <span>{oldPrice}</span>
-          <CurrencySymbol currency="SAR" />
+          <CurrencySymbol currency="SAR" className="text-[14px]" />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-1 top-1/2 h-[2px] -translate-y-1/2 -rotate-6 rounded-full bg-[#f5b726]"
+            className="pointer-events-none absolute -inset-x-1 top-1/2 h-[2px] -translate-y-1/2 -rotate-6 rounded-full bg-amber-400"
           />
         </span>
-        <span className="text-[11px] font-bold text-gray-400">{durationMonths} أشهر</span>
+        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-500">
+          {durationMonths} أشهر
+        </span>
       </div>
       <div className={`inline-flex items-baseline gap-1 font-black ${accentClass}`}>
-        <span className="text-2xl leading-none tracking-tight">{price}</span>
-        <CurrencySymbol currency="SAR" className="text-base" />
+        <span className="text-[28px] leading-none tracking-tight">{price}</span>
+        <CurrencySymbol currency="SAR" className="text-lg" />
       </div>
     </div>
   )
