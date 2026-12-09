@@ -10,7 +10,7 @@ import {
   ClipboardList,
   Lock,
   PlayCircle,
-  Sparkles,
+  BadgePercent,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
@@ -309,7 +309,7 @@ export default function ComboCourseDetail() {
             {/* Centered framed root title */}
             <div className="flex flex-col items-center">
               <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-brand-purple to-brand-pink px-3.5 py-1 text-xs font-black text-white shadow-sm">
-                <Sparkles size={13} />
+                <BadgePercent size={14} />
                 الأكثر توفيرًا · كمي + لفظي معًا
               </span>
               <div className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff7d3a] p-[2px] shadow-md shadow-purple-200/70">

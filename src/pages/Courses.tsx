@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, HelpCircle, CheckCircle2, Sparkles } from 'lucide-react'
+import { BookOpen, Users, HelpCircle, CheckCircle2, BadgePercent } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
@@ -345,7 +345,7 @@ export default function Courses() {
                 <div className="flex-1">
                   <div className="mb-1.5 flex items-center gap-1.5 flex-wrap">
                     <span className="rounded-full bg-gradient-to-l from-brand-purple to-brand-pink px-2.5 py-0.5 text-[11px] font-black text-white inline-flex items-center gap-1">
-                      <Sparkles size={11} />
+                      <BadgePercent size={12} />
                       الأكثر توفيرًا
                     </span>
                     <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-black text-brand-purple">
