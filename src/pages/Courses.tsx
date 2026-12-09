@@ -67,6 +67,7 @@ export default function Courses() {
   const [courses, setCourses] = useState<Course[]>([])
   const [childCountByParent, setChildCountByParent] = useState<Record<string, number>>({})
   const [activeCourseIds, setActiveCourseIds] = useState<Set<string>>(new Set())
+  const [registeredStudentsCount, setRegisteredStudentsCount] = useState<number | null>(null)
   const [comboCoverMissing, setComboCoverMissing] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -75,7 +76,7 @@ export default function Courses() {
     const nowIso = new Date().toISOString()
 
     async function loadCourses() {
-      const [coursesRes, statsRes, enrollRes] = await Promise.all([
+      const [coursesRes, statsRes, enrollRes, studentsCountRes] = await Promise.all([
         supabase
           .from('courses')
           .select('*')
@@ -90,6 +91,7 @@ export default function Courses() {
               .eq('payment_status', 'paid')
               .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
           : Promise.resolve({ data: [] as { course_id: string }[] }),
+        supabase.rpc('get_public_registered_students_count'),
       ])
 
       const statsByCourse: Record<string, { lessons_count: number; enrolled_count: number }> = {}
@@ -171,6 +173,11 @@ export default function Courses() {
       }
 
       if (cancelled) return
+      const parsedStudentsCount =
+        typeof studentsCountRes.data === 'number' && !studentsCountRes.error
+          ? studentsCountRes.data
+          : null
+      setRegisteredStudentsCount(parsedStudentsCount)
       setChildCountByParent(childCounts)
       setActiveCourseIds(new Set((enrollRes.data || []).map((row: any) => row.course_id)))
       setCourses(rootCourses)
@@ -195,6 +202,7 @@ export default function Courses() {
     hasQuantAndVerbal && courses.every((course) => activeCourseIds.has(course.id))
   const totalLessons = courses.reduce((sum, course) => sum + (course.lessons_count || 0), 0)
   const totalEnrolled = courses.reduce((sum, course) => sum + (course.enrolled_count || 0), 0)
+  const comboStudentsCount = registeredStudentsCount ?? totalEnrolled
 
   return (
     <div className="min-h-screen py-10">
@@ -222,7 +230,10 @@ export default function Courses() {
               const isSubscribed = activeCourseIds.has(course.id)
               const isFreeStandalone = course.price <= 0 && !childCountByParent[course.id]
               const isVerbal = course.subject === 'verbal'
-              const showStudentCount = !isVerbal ? (course.enrolled_count || 0) > 0 : (course.enrolled_count || 0) > 0
+              const displayStudentsCount = !isVerbal
+                ? (registeredStudentsCount ?? course.enrolled_count ?? 0)
+                : (course.enrolled_count ?? 0)
+              const showStudentCount = displayStudentsCount > 0
               return (
               <Link key={course.id} to={targetLinkFor(course)} className="card !p-4 hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer">
                 {/* Thumbnail */}
@@ -261,7 +272,7 @@ export default function Courses() {
                     {showStudentCount && (
                       <span className="flex items-center gap-1">
                         <Users size={13} className={isVerbal ? 'text-brand-pink' : 'text-brand-purple'} />
-                        {(course.enrolled_count || 0).toLocaleString('en-US')} طالب
+                        {displayStudentsCount.toLocaleString('en-US')} طالب
                       </span>
                     )}
                     <span className="flex items-center gap-1">
@@ -351,10 +362,10 @@ export default function Courses() {
                       <BookOpen size={13} className="text-[#ff6a2b]" />
                       {totalLessons.toLocaleString('en-US')} درس
                     </span>
-                    {totalEnrolled > 0 && (
+                    {comboStudentsCount > 0 && (
                       <span className="flex items-center gap-1">
                         <Users size={13} className="text-[#ff6a2b]" />
-                        {totalEnrolled.toLocaleString('en-US')} طالب
+                        {comboStudentsCount.toLocaleString('en-US')} طالب
                       </span>
                     )}
                     <span className="flex items-center gap-1">
