@@ -107,8 +107,7 @@ class _QuizAttemptScreenState extends State<QuizAttemptScreen>
     );
   }
 
-  /// فيديو شرح الإجابة — يُفتح بعد أن يجيب الطالب على السؤال، وهو لسه في
-  /// الاختبار، فيتعلّم فورًا بدل انتظار شاشة النتيجة.
+  /// يفتح شرح السؤال داخل صفحة فيديو مستقلة أثناء الاختبار.
   void _openExplanationVideo({required String videoId}) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -424,18 +423,7 @@ class _QuestionView extends StatelessWidget {
                 label: Text(question.linkText ?? 'فتح الرابط المرفق'),
               ),
             ],
-            const SizedBox(height: 18),
-            for (final entry in question.options.entries) ...[
-              _AnswerOption(
-                label: labels[entry.key] ?? entry.key,
-                text: entry.value,
-                selected: selected == entry.key,
-                onTap: () => onSelected(entry.key),
-              ),
-              if (entry.key != 'd') const SizedBox(height: 11),
-            ],
-            // يظهر بعد الإجابة فقط، ولو كان للسؤال فيديو شرح.
-            if (selected != null && question.explanationVideoId != null) ...[
+            if (question.explanationVideoId?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -449,6 +437,16 @@ class _QuestionView extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+            const SizedBox(height: 18),
+            for (final entry in question.options.entries) ...[
+              _AnswerOption(
+                label: labels[entry.key] ?? entry.key,
+                text: entry.value,
+                selected: selected == entry.key,
+                onTap: () => onSelected(entry.key),
+              ),
+              if (entry.key != 'd') const SizedBox(height: 11),
             ],
           ],
         ),

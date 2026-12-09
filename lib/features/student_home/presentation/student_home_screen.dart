@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/account/data/account_repository.dart';
@@ -20,6 +21,9 @@ import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_sn
 import 'package:qudrat_maghrabi_app/features/student_home/presentation/verbal_section_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/presentation/course_overview_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_practice/golden_simulation_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_practice/student_mistakes_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_practice/student_practice_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_list_screen.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/data/subscription_repository.dart';
@@ -42,6 +46,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onAccountDeleted,
     required this.onSignOut,
     this.examPlanRepository,
+    this.practiceRepository,
     this.openExamPlanOnStart = false,
     this.onExamPlanOpened,
     this.whatsNewService = const WhatsNewService(),
@@ -55,6 +60,7 @@ class StudentHomeScreen extends StatefulWidget {
   final StudentQuizRepository quizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
   final ExamPlanRepository? examPlanRepository;
+  final StudentPracticeRepository? practiceRepository;
   final bool openExamPlanOnStart;
   final VoidCallback? onExamPlanOpened;
   final SubscriptionRepository subscriptionRepository;
@@ -74,6 +80,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   final _scrollController = ScrollController();
   late Future<StudentHomeSnapshot> _snapshotFuture;
   int _selectedNavigationIndex = 0;
+  bool _quantitativeCatalog = false;
   bool _paymentReminderDismissed = false;
   late final PushNotificationService _pushNotifications =
       widget.pushNotificationService ?? PushNotificationService();
@@ -129,6 +136,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         builder: (_) => NotificationScreen(
           userId: widget.profile.id,
           repository: widget.notificationRepository,
+          onOpenExamPlan: widget.examPlanRepository == null
+              ? null
+              : _openExamPlan,
         ),
       ),
     );
@@ -169,8 +179,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     await next;
   }
 
-  void _onNavigationTap(int index) {
-    setState(() => _selectedNavigationIndex = index);
+  void _onNavigationTap(int index, {bool quantitativeCatalog = false}) {
+    setState(() {
+      _selectedNavigationIndex = index;
+      _quantitativeCatalog = quantitativeCatalog;
+    });
     if (index != 0) return;
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
@@ -201,6 +214,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         watermark: _watermarkLabel,
         onSubscribe: _showSubscriptions,
         onBack: () => _onNavigationTap(0),
+        onOpenSimulation: widget.practiceRepository == null
+            ? null
+            : _openSimulation,
         onOpenLiveCourse: liveRepository == null
             ? null
             : () => Navigator.of(context).push<void>(
@@ -280,12 +296,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   onNotificationTap: _openNotifications,
                 ),
                 const SizedBox(height: 24),
-                if (snapshot.hasVerbalAccess) ...[
+                if (snapshot.verbalCoverCourse != null) ...[
                   _SubjectCoversStrip(
                     quantitativeCourse: snapshot.quantitativeCoverCourse,
                     verbalCourse: snapshot.verbalCoverCourse,
-                    onOpenQuantitative: () => _onNavigationTap(1),
-                    onOpenVerbal: () => _openVerbalSection(snapshot),
+                    onOpenQuantitative: () =>
+                        _onNavigationTap(1, quantitativeCatalog: true),
+                    onOpenVerbal: () => _openVerbalCover(snapshot),
                   ),
                   const SizedBox(height: 20),
                 ],
@@ -294,6 +311,34 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     onPressed: _openExamPlan,
                     icon: const Icon(Icons.calendar_month_outlined),
                     label: const Text('خطة اختبارك'),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (widget.practiceRepository != null ||
+                    snapshot.hasVerbalAccess) ...[
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      if (widget.practiceRepository != null) ...[
+                        OutlinedButton.icon(
+                          onPressed: _openMistakes,
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: const Text('أخطائي'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _openSimulation,
+                          icon: const Icon(Icons.timer_outlined),
+                          label: const Text('تحدّي المحاكاة'),
+                        ),
+                      ],
+                      if (snapshot.hasVerbalAccess)
+                        OutlinedButton.icon(
+                          onPressed: _openComprehensive,
+                          icon: const Icon(Icons.assignment_outlined),
+                          label: const Text('الاختبارات الشاملة'),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -393,6 +438,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
   Widget _buildCoursesContent(StudentHomeSnapshot snapshot) {
     final isTablet = MediaQuery.sizeOf(context).width >= 700;
+    final courses = _quantitativeCatalog
+        ? snapshot.quantitativeCourses
+        : snapshot.availableCourses;
 
     return RefreshIndicator(
       color: QmColors.pink,
@@ -410,7 +458,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'كل الكورسات',
+                    _quantitativeCatalog ? 'بابا الكمي' : 'كل الكورسات',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       color: QmColors.textPrimary,
                       fontWeight: FontWeight.w900,
@@ -428,7 +476,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               ),
             ),
           ),
-          if (snapshot.availableCourses.isEmpty)
+          if (courses.isEmpty)
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 130),
               sliver: SliverToBoxAdapter(child: _EmptyCoursesCard()),
@@ -444,13 +492,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   mainAxisSpacing: 20,
                 ),
                 delegate: SliverChildBuilderDelegate((context, index) {
-                  final course = snapshot.availableCourses[index];
+                  final course = courses[index];
                   return _CourseCard(
                     key: ValueKey('catalog-${course.id}'),
                     course: course,
                     onTap: () => _openCourse(course),
                   );
-                }, childCount: snapshot.availableCourses.length),
+                }, childCount: courses.length),
               ),
             ),
         ],
@@ -470,7 +518,65 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         canPreviewLockedContent) {
       return _showCourseDetails(course);
     }
-    return _showSubscriptions();
+    return course.isVerbal ? _showVerbalAccess() : _showSubscriptions();
+  }
+
+  Future<void> _openVerbalCover(StudentHomeSnapshot snapshot) async {
+    if (snapshot.hasVerbalAccess) {
+      await _openVerbalSection(snapshot);
+      return;
+    }
+    final courses = snapshot.verbalCourses;
+    final course =
+        courses
+            .where((course) => course.id == CourseLabels.verbalCourseId)
+            .firstOrNull ??
+        courses.where((course) => course.hasFreePreview).firstOrNull ??
+        courses.firstOrNull;
+    if (course != null) {
+      await _openCourse(course);
+    } else {
+      await _showVerbalAccess();
+    }
+  }
+
+  Future<void> _openMistakes() async {
+    final repository = widget.practiceRepository;
+    if (repository == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => StudentMistakesScreen(
+          repository: repository,
+          quizRepository: widget.quizRepository,
+          watermark: _watermarkLabel,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSimulation() async {
+    final repository = widget.practiceRepository;
+    if (repository == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GoldenSimulationScreen(
+          repository: repository,
+          studentId: widget.profile.id,
+          onSubscribe: _showVerbalAccess,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openComprehensive() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VerbalComprehensiveQuizzesScreen(
+          repository: widget.quizRepository,
+          watermark: _watermarkLabel,
+        ),
+      ),
+    );
   }
 
   Future<void> _openVerbalSection(StudentHomeSnapshot snapshot) async {
@@ -483,6 +589,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         builder: (_) => VerbalSectionScreen(
           courses: snapshot.myVerbalCourses,
           verbalBundleIds: verbalBundleIds,
+          onOpenComprehensive: _openComprehensive,
+          onOpenMistakes: widget.practiceRepository == null
+              ? null
+              : _openMistakes,
+          onOpenSimulation: widget.practiceRepository == null
+              ? null
+              : _openSimulation,
           studentId: widget.profile.id,
           watermark: _watermarkLabel,
           learningRepository: widget.learningRepository,
@@ -507,7 +620,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           watermark: _watermarkLabel,
           repository: widget.learningRepository,
           quizRepository: widget.quizRepository,
-          onSubscribe: _showSubscriptions,
+          onSubscribe: course.isVerbal ? _showVerbalAccess : _showSubscriptions,
         ),
       ),
     );
@@ -522,6 +635,24 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     if (phone.isNotEmpty) return phone;
     final id = widget.profile.id;
     return id.length > 8 ? id.substring(0, 8) : id;
+  }
+
+  Future<void> _showVerbalAccess() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('اشتراك بابا اللفظي'),
+        content: const Text(
+          'تقدر تبدأ بالحصص المجانية. لو عندك اشتراك اللفظي أو الباكدج الشامل، ادخل بنفس حساب اشتراكك لفتح باقي الدروس. شراء اللفظي من داخل التطبيق غير متاح حاليًا.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('حسنًا'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showSubscriptions() async {
@@ -552,7 +683,7 @@ class _SubscriptionStatusCard extends StatelessWidget {
         ? expiry == null
               ? '${subscription!.planName} • وصول مستمر'
               : '${subscription!.planName} • متبقّي ${subscription!.remainingDays} يومًا'
-        : 'اختر شهرًا أو 3 أو 6 أشهر وافتح كل المحتوى';
+        : 'اختر باقة الكمي المناسبة لك';
     return Material(
       color: QmColors.surface.withValues(alpha: .88),
       borderRadius: BorderRadius.circular(24),
@@ -1511,7 +1642,7 @@ class _SubjectCoversStrip extends StatelessWidget {
           Expanded(
             child: _SubjectCoverTile(
               key: const Key('subject-cover-quantitative'),
-              label: 'قسم الكمي',
+              label: 'بابا الكمي',
               thumbnailUrl: quantitativeCourse!.thumbnailUrl,
               icon: Icons.calculate_rounded,
               onTap: onOpenQuantitative,
@@ -1523,7 +1654,7 @@ class _SubjectCoversStrip extends StatelessWidget {
           Expanded(
             child: _SubjectCoverTile(
               key: const Key('subject-cover-verbal'),
-              label: 'قسم اللفظي',
+              label: 'بابا اللفظي',
               thumbnailUrl: verbalCourse!.thumbnailUrl,
               icon: Icons.menu_book_rounded,
               onTap: onOpenVerbal,

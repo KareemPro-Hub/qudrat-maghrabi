@@ -9,6 +9,7 @@ class AppNotification {
     required this.type,
     required this.isRead,
     required this.createdAt,
+    this.featureKey,
   });
 
   final String id;
@@ -17,4 +18,5 @@ class AppNotification {
   final String type;
   final bool isRead;
   final DateTime createdAt;
+  final String? featureKey;
 }

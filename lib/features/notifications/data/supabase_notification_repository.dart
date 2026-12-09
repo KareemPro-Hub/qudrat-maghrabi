@@ -11,7 +11,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
   Future<List<AppNotification>> load({required String userId}) async {
     final response = await _client
         .from('notifications')
-        .select('id, title, body, type, is_read, created_at')
+        .select('id, title, body, type, is_read, created_at, feature_key')
         .eq('user_id', userId)
         .order('created_at', ascending: false)
         .limit(100);
@@ -19,6 +19,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
       final row = value as Map<String, dynamic>;
       return AppNotification(
         id: row['id'] as String,
+        featureKey: row['feature_key'] as String?,
         title: (row['title'] as String?)?.trim() ?? 'إشعار',
         body: (row['body'] as String?)?.trim() ?? '',
         type: (row['type'] as String?) ?? 'info',

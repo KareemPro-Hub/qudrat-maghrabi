@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/student_course.dart';
+import 'package:qudrat_maghrabi_app/features/student_home/domain/verbal_quiz_catalog.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/presentation/course_overview_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -17,6 +18,9 @@ class VerbalSectionScreen extends StatefulWidget {
     required this.learningRepository,
     required this.quizRepository,
     required this.onSubscribe,
+    this.onOpenComprehensive,
+    this.onOpenMistakes,
+    this.onOpenSimulation,
     super.key,
   });
 
@@ -27,6 +31,9 @@ class VerbalSectionScreen extends StatefulWidget {
   final StudentLearningRepository learningRepository;
   final StudentQuizRepository quizRepository;
   final Future<void> Function() onSubscribe;
+  final VoidCallback? onOpenComprehensive;
+  final VoidCallback? onOpenMistakes;
+  final VoidCallback? onOpenSimulation;
 
   @override
   State<VerbalSectionScreen> createState() => _VerbalSectionScreenState();
@@ -97,7 +104,7 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('قسم اللفظي')),
+      appBar: AppBar(title: const Text('بابا اللفظي')),
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: QmGradients.softBackground),
         child: RefreshIndicator(
@@ -109,8 +116,33 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
               parent: BouncingScrollPhysics(),
             ),
             children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (widget.onOpenComprehensive != null)
+                    FilledButton.icon(
+                      onPressed: widget.onOpenComprehensive,
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: const Text(comprehensiveVerbalTitle),
+                    ),
+                  if (widget.onOpenMistakes != null)
+                    OutlinedButton.icon(
+                      onPressed: widget.onOpenMistakes,
+                      icon: const Icon(Icons.fact_check_outlined),
+                      label: const Text('أخطائي'),
+                    ),
+                  if (widget.onOpenSimulation != null)
+                    OutlinedButton.icon(
+                      onPressed: widget.onOpenSimulation,
+                      icon: const Icon(Icons.timer_outlined),
+                      label: const Text('تحدّي المحاكاة'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
               Text(
-                'دورات اللفظي',
+                'دروس اللفظي',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: QmColors.textPrimary,
                   fontWeight: FontWeight.w900,
@@ -139,14 +171,6 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
                   const SizedBox(height: 12),
                 ],
               const SizedBox(height: 20),
-              Text(
-                'الاختبارات والتدريب',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: QmColors.textPrimary,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 12),
               FutureBuilder<List<StudentQuiz>>(
                 future: _quizzesFuture,
                 builder: (context, snapshot) {
@@ -179,8 +203,8 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
                       ),
                     );
                   }
-                  final quizzes = snapshot.data ?? const [];
-                  if (quizzes.isEmpty) {
+                  final groups = groupVerbalQuizzes(snapshot.data ?? const []);
+                  if (groups.isEmpty) {
                     return Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
@@ -196,12 +220,26 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
                   }
                   return Column(
                     children: [
-                      for (final quiz in quizzes) ...[
-                        _VerbalQuizTile(
-                          quiz: quiz,
-                          onTap: () => _openQuiz(quiz),
+                      for (final group in groups.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              group.key,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 10),
+                        if (group.key == 'الاختبارات والتدريب')
+                          for (final item in group.value) _quizTile(item)
+                        else
+                          Card(
+                            child: ExpansionTile(
+                              title: Text('${group.value.length} نماذج'),
+                              children: group.value.map(_quizTile).toList(),
+                            ),
+                          ),
                       ],
                     ],
                   );
@@ -213,6 +251,15 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
       ),
     );
   }
+
+  Widget _quizTile(VerbalQuizItem item) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: _VerbalQuizTile(
+      quiz: item.quiz,
+      title: item.title,
+      onTap: () => _openQuiz(item.quiz),
+    ),
+  );
 }
 
 class _VerbalCourseTile extends StatelessWidget {
@@ -305,9 +352,10 @@ class _VerbalCoverFallback extends StatelessWidget {
 }
 
 class _VerbalQuizTile extends StatelessWidget {
-  const _VerbalQuizTile({required this.quiz, required this.onTap});
+  const _VerbalQuizTile({required this.quiz, required this.onTap, this.title});
 
   final StudentQuiz quiz;
+  final String? title;
   final VoidCallback onTap;
 
   @override
@@ -341,7 +389,7 @@ class _VerbalQuizTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      quiz.title,
+                      title ?? quiz.title,
                       style: TextStyle(
                         color: QmColors.textPrimary,
                         fontWeight: FontWeight.w900,
@@ -372,4 +420,90 @@ class _VerbalQuizTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class VerbalComprehensiveQuizzesScreen extends StatefulWidget {
+  const VerbalComprehensiveQuizzesScreen({
+    required this.repository,
+    required this.watermark,
+    super.key,
+  });
+
+  final StudentQuizRepository repository;
+  final String watermark;
+
+  @override
+  State<VerbalComprehensiveQuizzesScreen> createState() =>
+      _VerbalComprehensiveQuizzesScreenState();
+}
+
+class _VerbalComprehensiveQuizzesScreenState
+    extends State<VerbalComprehensiveQuizzesScreen> {
+  late Future<List<StudentQuiz>> _future = widget.repository
+      .loadAvailableQuizzes();
+
+  void _reload() =>
+      setState(() => _future = widget.repository.loadAvailableQuizzes());
+
+  Future<void> _open(StudentQuiz quiz) async {
+    if (!quiz.isReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أسئلة هذا الاختبار غير متاحة حاليًا.')),
+      );
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => QuizAttemptScreen(
+          quiz: quiz,
+          repository: widget.repository,
+          watermark: widget.watermark,
+        ),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text(comprehensiveVerbalTitle)),
+    body: SafeArea(
+      child: FutureBuilder(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton.icon(
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh),
+                label: const Text('تعذّر تحميل الاختبارات. إعادة المحاولة'),
+              ),
+            );
+          }
+          final models = comprehensiveVerbalQuizzes(snapshot.data ?? const []);
+          if (models.isEmpty) {
+            return const Center(
+              child: Text('لا توجد اختبارات شاملة متاحة حاليًا.'),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: models.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final item = models[index];
+              return _VerbalQuizTile(
+                quiz: item.quiz,
+                title: 'النموذج ${item.number}',
+                onTap: () => _open(item.quiz),
+              );
+            },
+          );
+        },
+      ),
+    ),
+  );
 }

@@ -16,6 +16,7 @@ class QuizListScreen extends StatefulWidget {
     required this.watermark,
     required this.onSubscribe,
     this.onOpenLiveCourse,
+    this.onOpenSimulation,
     this.onBack,
     super.key,
   });
@@ -26,6 +27,7 @@ class QuizListScreen extends StatefulWidget {
   final String watermark;
   final Future<void> Function() onSubscribe;
   final VoidCallback? onOpenLiveCourse;
+  final VoidCallback? onOpenSimulation;
   final VoidCallback? onBack;
 
   @override
@@ -226,6 +228,14 @@ class _QuizListScreenState extends State<QuizListScreen> {
         average: average,
         onTap: _openHistory,
       ),
+      if (widget.onOpenSimulation != null) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: widget.onOpenSimulation,
+          icon: const Icon(Icons.timer_outlined),
+          label: const Text('تحدّي المحاكاة'),
+        ),
+      ],
       const SizedBox(height: 28),
       Text(
         'شرح واختبارات الأقسام الذهبية',

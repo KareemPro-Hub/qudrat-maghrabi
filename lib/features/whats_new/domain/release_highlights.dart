@@ -20,6 +20,25 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.13': [
+      ReleaseHighlight(
+        icon: Icons.menu_book_rounded,
+        title: 'بابا اللفظي والاختبارات الشاملة',
+        description: 'افتح دروس اللفظي وبنوك المهارات، وحلّ 30 نموذجًا شاملًا.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.fact_check_outlined,
+        title: 'أخطائي',
+        description:
+            'تدرّب على أسئلتك السابقة في الكمي واللفظي، وتابع الأسئلة اللي صححتها.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.timer_outlined,
+        title: 'تحدّي المحاكاة',
+        description:
+            'حلّ 11 سؤالًا من الأقسام الذهبية في 11 دقيقة مع مسودة لكل سؤال.',
+      ),
+    ],
     '1.1.12': [
       ReleaseHighlight(
         icon: Icons.menu_book_rounded,

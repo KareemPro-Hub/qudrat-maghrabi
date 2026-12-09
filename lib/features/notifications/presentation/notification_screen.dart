@@ -8,11 +8,13 @@ class NotificationScreen extends StatefulWidget {
   const NotificationScreen({
     required this.userId,
     required this.repository,
+    this.onOpenExamPlan,
     super.key,
   });
 
   final String userId;
   final NotificationRepository repository;
+  final VoidCallback? onOpenExamPlan;
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -83,8 +85,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 36),
                 itemCount: notifications.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) =>
-                    _NotificationCard(notification: notifications[index]),
+                itemBuilder: (context, index) {
+                  final notification = notifications[index];
+                  return _NotificationCard(
+                    notification: notification,
+                    onOpenExamPlan: notification.featureKey == 'exam_plan_ready'
+                        ? widget.onOpenExamPlan
+                        : null,
+                  );
+                },
               ),
             );
           },
@@ -95,9 +104,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
 }
 
 class _NotificationCard extends StatelessWidget {
-  const _NotificationCard({required this.notification});
+  const _NotificationCard({required this.notification, this.onOpenExamPlan});
 
   final AppNotification notification;
+  final VoidCallback? onOpenExamPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +169,11 @@ class _NotificationCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (onOpenExamPlan != null)
+                  TextButton(
+                    onPressed: onOpenExamPlan,
+                    child: const Text('لنبدأ'),
+                  ),
               ],
             ),
           ),

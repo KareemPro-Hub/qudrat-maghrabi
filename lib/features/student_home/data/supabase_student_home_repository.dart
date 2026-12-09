@@ -117,9 +117,10 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
     final activeBundleIds = activeBundleEnrollmentRows
         .map((row) => row['course_id'] as String)
         .toSet();
-    final bundleCourseNames = <String, String>{
+    final subscriptionCourseNames = <String, String>{
       for (final row in courseRows)
-        if (bundleIds.contains(row['id']))
+        if (bundleIds.contains(row['id']) ||
+            row['id'] == CourseLabels.verbalCourseId)
           row['id'] as String:
               (row['title'] as String?)?.trim() ?? 'باقة المنصة',
     };
@@ -129,8 +130,8 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
     final activeSubscription =
         activeStoreSubscriptionFromRows(storeSubscriptionRows) ??
         activeEnrollmentSubscriptionFromRows(
-          activeBundleEnrollmentRows,
-          bundleCourseNames: bundleCourseNames,
+          activeEnrollmentRows,
+          bundleCourseNames: subscriptionCourseNames,
         );
 
     final courses = courseRows.map((row) {
