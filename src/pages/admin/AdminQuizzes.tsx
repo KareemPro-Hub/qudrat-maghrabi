@@ -155,6 +155,8 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const isVerbal = isVerbalStaff
   const isAllView = !golden && scope === 'all'
   const isQuizManager = profile?.role === 'quiz_manager'
+  const canOpenGoldenSections = !golden && canMutateSubject('quantitative')
+    && (profile?.role === 'admin' || profile?.role === 'teacher' || isQuizManager)
   const [quizzes, setQuizzes] = useState<any[]>([])
   const [courses, setCourses] = useState<any[]>([])
   const [lessons, setLessons] = useState<any[]>([])
@@ -460,9 +462,17 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
       <SectionToolbar
         title={golden ? 'إدارة الأقسام الذهبية' : isOwnerVerbalReadOnly ? 'اختبارات قسم اللفظي (مشاهدة)' : 'الاختبارات والمحاكاة'}
         subtitle={golden ? 'أدر اختبارات الأقسام وأسئلتها بترتيبها من الأول فصاعدًا.' : isOwnerVerbalReadOnly ? 'معاينة اختبارات قسم اللفظي وأسئلتها وإحصائيات المحاولات فقط.' : 'اختبارات ذكية تقيس المستوى وتحاكي تجربة يوم الاختبار.'}
-        action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openNewQuiz}><Plus size={16} /> {golden ? 'إضافة قسم' : 'إنشاء اختبار'}</button> : undefined}
+        action={!isOwnerVerbalReadOnly && (
+          <div className="flex flex-wrap items-center gap-2.5 max-[540px]:mt-3 [&>.primary-admin]:!mt-0">
+            <button type="button" className="primary-admin" onClick={openNewQuiz}>
+              <Plus size={16} /> {golden ? 'إضافة قسم' : 'إنشاء اختبار'}
+            </button>
+            {canOpenGoldenSections && (
+              <Link className="row-action min-h-11 px-4 text-sm" to={GOLDEN_SECTIONS_ADMIN_PATH}>إدارة الأقسام الذهبية</Link>
+            )}
+          </div>
+        )}
       />
-      {isQuizManager && !golden && <Link className="row-action" to={GOLDEN_SECTIONS_ADMIN_PATH}>إدارة الأقسام الذهبية</Link>}
 
       {!isQuizManager && !loading && quizzes.length > 0 && (
         <div className="insight-banner tests-banner">
