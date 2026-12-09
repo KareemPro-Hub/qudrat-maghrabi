@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, ClipboardList, ListChecks } from 'lucide-react'
+import { BookOpen, ClipboardList, ListChecks, Target } from 'lucide-react'
 import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
@@ -8,6 +8,7 @@ import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
 import { groupVerbalQuizzes, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
+import { GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
 
 type Activity = {
   courses: Course[]
@@ -85,11 +86,12 @@ export default function VerbalDashboard() {
           <Link className="student-brand" to="/" aria-label="العودة إلى الصفحة الرئيسية">
             <img src="/admin/logo.png" alt="قدرات المغربي" />
           </Link>
-          <nav className="student-nav student-nav--mistakes" aria-label="التنقل في اللفظي">
+          <nav className="student-nav student-nav--compact-four" aria-label="التنقل في اللفظي">
             {[
               { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive },
               { to: VERBAL_COMPREHENSIVE_PATH, label: VERBAL_COMPREHENSIVE_QUIZZES_TITLE, Icon: ClipboardList, active: showingComprehensive },
               { to: STUDENT_MISTAKES_PATH, label: STUDENT_MISTAKES_LABEL, Icon: ListChecks, active: false },
+              { to: GOLDEN_SIMULATION_PATH, label: GOLDEN_SIMULATION_LABEL, Icon: Target, active: false },
             ].map(({ to, label, Icon, active }) => (
               <Link key={to} to={to} className={`student-nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
                 <span className="nav-icon"><Icon aria-hidden="true" /></span>

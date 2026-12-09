@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Target, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import StudentNotifications from '../components/StudentNotifications'
@@ -12,6 +12,7 @@ import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID, type GoldenSectionCatalogE
 import type { Course } from '../types'
 import { VERBAL_COMPREHENSIVE_QUIZZES_TITLE } from '../lib/verbalQuizGroups'
 import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
+import { GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
 
 type PanelKey = 'home' | 'files' | 'plan' | 'learning' | 'tests' | 'account'
 const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'plan', 'learning', 'tests', 'account'])
@@ -605,6 +606,11 @@ export default function Dashboard() {
           <Link to={STUDENT_MISTAKES_PATH} className="student-nav-item">
             <span className="nav-icon"><ListChecks aria-hidden="true" /></span>
             <span>{STUDENT_MISTAKES_LABEL}</span>
+          </Link>
+          <Link to={GOLDEN_SIMULATION_PATH} className="student-nav-item" aria-label={GOLDEN_SIMULATION_LABEL}>
+            <span className="nav-icon"><Target aria-hidden="true" /></span>
+            <span className="student-live-nav-label">{GOLDEN_SIMULATION_LABEL}</span>
+            <span className="student-live-nav-mobile">المحاكاة</span>
           </Link>
           {hasVerbalCourse && (
             <Link to={VERBAL_COMPREHENSIVE_PATH} className="student-nav-item" aria-label={VERBAL_COMPREHENSIVE_QUIZZES_TITLE}>

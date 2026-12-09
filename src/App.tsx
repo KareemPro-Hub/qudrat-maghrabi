@@ -64,6 +64,7 @@ function lazyWithReload<T extends ComponentType<any>>(factory: () => Promise<{ d
 const AdminLayout = lazyWithReload(() => import('./components/AdminLayout'))
 const VerbalDashboard = lazyWithReload(() => import('./pages/VerbalDashboard'))
 const StudentMistakes = lazyWithReload(() => import('./pages/StudentMistakes'))
+const GoldenSimulation = lazyWithReload(() => import('./pages/GoldenSimulation'))
 const AdminPerformance = lazyWithReload(() => import('./pages/admin/AdminPerformance'))
 const AdminOverview = lazyWithReload(() => import('./pages/admin/AdminOverview'))
 const AdminCourses = lazyWithReload(() => import('./pages/admin/AdminCourses'))
@@ -175,6 +176,7 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/verbal" element={<Suspense fallback={<AdminFallback />}><VerbalDashboard /></Suspense>} />
         <Route path="/dashboard/mistakes" element={<Suspense fallback={<AdminFallback />}><StudentMistakes /></Suspense>} />
+        <Route path="/dashboard/simulation" element={<Suspense fallback={<AdminFallback />}><GoldenSimulation /></Suspense>} />
         <Route path="/profile" element={<Layout><Profile /></Layout>} />
         <Route path="/learn/:courseId" element={<Learn />} />
         <Route path="/learn/:courseId/chapters" element={<LearnChapters />} />

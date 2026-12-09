@@ -19,7 +19,7 @@
       "destination": "/page-meta/:page.html"
     },
     {
-      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|profile|checkout|payment/success|payment/failed|admin)",
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed|admin)",
       "destination": "/index.html"
     },
     {
@@ -89,7 +89,7 @@
       ]
     },
     {
-      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|profile|checkout|payment/success|payment/failed)",
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed)",
       "headers": [
         {
           "key": "X-Robots-Tag",
