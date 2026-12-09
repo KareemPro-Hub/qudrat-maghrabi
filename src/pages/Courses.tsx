@@ -1,15 +1,48 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, Star, Lock, CheckCircle2, Sparkles } from 'lucide-react'
+import { BookOpen, Users, Star, CheckCircle2, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
+import CurrencySymbol from '../components/CurrencySymbol'
 import { Course } from '../types'
 
 const COMBO_COVER_PATH = '/courses/combo-bundle-cover.webp'
 
 function subjectRank(course: Course) {
   return course.subject === 'verbal' ? 1 : 0
+}
+
+function CoursePriceDisplay({
+  oldPrice,
+  price,
+  durationMonths,
+  accentClass,
+}: {
+  oldPrice: number
+  price: number
+  durationMonths: number
+  accentClass: string
+}) {
+  return (
+    <div className="flex flex-col items-start leading-none">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="relative inline-flex items-center gap-0.5 text-xs font-extrabold text-gray-400">
+          <span>{oldPrice}</span>
+          <CurrencySymbol currency="SAR" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-1 top-1/2 h-[2px] -translate-y-1/2 -rotate-6 rounded-full bg-[#f5b726]"
+          />
+        </span>
+        <span className="text-[11px] font-bold text-gray-400">{durationMonths} أشهر</span>
+      </div>
+      <div className={`inline-flex items-baseline gap-1 font-black ${accentClass}`}>
+        <span className="text-2xl leading-none tracking-tight">{price}</span>
+        <CurrencySymbol currency="SAR" className="text-base" />
+      </div>
+    </div>
+  )
 }
 
 export default function Courses() {
@@ -171,10 +204,12 @@ export default function Courses() {
                     </>
                   ) : (
                     <>
-                      <div className="text-xs font-black text-brand-purple bg-purple-50 px-3 py-1.5 rounded-full flex items-center gap-1">
-                        <Lock size={13} />
-                        6 أشهر · 119 ريال
-                      </div>
+                      <CoursePriceDisplay
+                        oldPrice={200}
+                        price={WEB_PLANS_BY_CODE[course.subject === 'verbal' ? 'verbal_6m' : 'quant_6m'].priceSar}
+                        durationMonths={WEB_PLANS_BY_CODE[course.subject === 'verbal' ? 'verbal_6m' : 'quant_6m'].durationMonths}
+                        accentClass={course.subject === 'verbal' ? 'text-brand-pink' : 'text-brand-purple'}
+                      />
                       <span className="btn-primary py-1.5 px-4 text-xs">
                         استعرض المحتوى
                       </span>
@@ -242,10 +277,12 @@ export default function Courses() {
                     </>
                   ) : (
                     <>
-                      <div className="text-xs font-black text-brand-pink bg-pink-50 px-3 py-1.5 rounded-full flex items-center gap-1">
-                        <Lock size={13} />
-                        {comboPlan.durationMonths} أشهر · {comboPlan.priceSar} ريال
-                      </div>
+                      <CoursePriceDisplay
+                        oldPrice={300}
+                        price={comboPlan.priceSar}
+                        durationMonths={comboPlan.durationMonths}
+                        accentClass="text-[#ff6a2b]"
+                      />
                       <span className="btn-primary py-1.5 px-4 text-xs">
                         اشترك الآن
                       </span>
