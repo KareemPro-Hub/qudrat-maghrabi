@@ -507,21 +507,17 @@ export default function CourseDetail() {
 
         {/* Course Curriculum (Locked Preview) */}
         <section className="space-y-5">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h2 className="text-2xl font-black text-brand-navy">محتويات الكورس</h2>
-              <p className="text-sm text-gray-500 mt-1">
-                {isSubscribed
-                  ? 'جميع الدروس والاختبارات مفتوحة لك في حسابك.'
-                  : 'جرّب أول 3 حصص مجانًا الآن — وشاهد أسلوب الشرح بنفسك، وباقي المنهج يفتح لك فورًا بعد الاشتراك.'}
-              </p>
-            </div>
-            {!isSubscribed && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 text-brand-purple px-3.5 py-1.5 text-xs font-black">
-                <Lock size={13} />
-                معاينة المحتوى (مقفول للمشتركين)
-              </span>
-            )}
+          <div>
+            <h2 className="text-2xl font-black text-brand-navy">محتويات الكورس</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              {isSubscribed ? (
+                'جميع الدروس والاختبارات مفتوحة لك في حسابك.'
+              ) : (
+                <>
+                  <strong className="font-black text-brand-navy">جرّب أول 3 حصص مجانًا الآن</strong> — وشاهد أسلوب الشرح بنفسك، وباقي المنهج يفتح لك فورًا بعد الاشتراك.
+                </>
+              )}
+            </p>
           </div>
 
           {totalLessons === 0 && totalQuizzes === 0 && isVerbal ? (
