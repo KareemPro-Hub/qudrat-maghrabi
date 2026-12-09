@@ -4,6 +4,10 @@ import { Lock, BookOpen, ArrowLeft, Play, Check, ClipboardList } from 'lucide-re
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { groupQuizzesByLesson, type LessonQuiz } from '../lib/lessonQuizzes'
+import {
+  READING_COMPREHENSION_CHAPTER_ID, VERBAL_COURSE_ID,
+  readingComprehensionPracticeIds, readingComprehensionPractices,
+} from '../lib/verbalQuizGroups'
 
 export default function LearnChapterLessons() {
   const { courseId, chapterId } = useParams<{ courseId: string; chapterId: string }>()
@@ -14,15 +18,22 @@ export default function LearnChapterLessons() {
   const [lessons, setLessons] = useState<any[]>([])
   const [progress, setProgress] = useState<Record<string, boolean>>({})
   const [quizzesByLesson, setQuizzesByLesson] = useState<Record<string, LessonQuiz[]>>({})
+  const [standalonePractice, setStandalonePractice] = useState<LessonQuiz[]>([])
   const [passedQuizIds, setPassedQuizIds] = useState<Set<string>>(new Set())
   const [enrolled, setEnrolled] = useState(false)
   const [loading, setLoading] = useState(true)
+  const isReadingComprehension = courseId === VERBAL_COURSE_ID && chapterId === READING_COMPREHENSION_CHAPTER_ID
 
   useEffect(() => {
     if (!authLoading && user && courseId && chapterId) fetchData()
   }, [user, authLoading, courseId, chapterId])
 
   async function fetchData() {
+    const publishedQuizzes = supabase.from('quizzes').select('id, lesson_id, title, time_limit_minutes')
+      .eq('course_id', courseId!).eq('is_published', true).order('created_at')
+    const chapterQuizzes = isReadingComprehension
+      ? publishedQuizzes.or(`lesson_id.not.is.null,id.in.(${readingComprehensionPracticeIds.join(',')})`)
+      : publishedQuizzes.not('lesson_id', 'is', null)
     const [{ data: c }, { data: ch }, { data: l }, { data: e }, { data: p }, { data: q }, { data: qr }] = await Promise.all([
       supabase.from('courses').select('*').eq('id', courseId).single(),
       supabase.from('chapters').select('*').eq('id', chapterId).single(),
@@ -31,7 +42,7 @@ export default function LearnChapterLessons() {
       supabase.from('lesson_public_outline').select('*').eq('course_id', courseId).eq('chapter_id', chapterId).order('order_index'),
       supabase.rpc('has_active_course_access', { p_student_id: user!.id, p_course_id: courseId! }),
       supabase.from('lesson_progress').select('lesson_id, completed').eq('student_id', user!.id),
-      supabase.from('quizzes').select('id, lesson_id, title, time_limit_minutes').eq('course_id', courseId!).not('lesson_id', 'is', null).eq('is_published', true).order('created_at'),
+      chapterQuizzes,
       supabase.from('quiz_results').select('quiz_id').eq('student_id', user!.id).eq('passed', true),
     ])
     setCourse(c)
@@ -44,6 +55,7 @@ export default function LearnChapterLessons() {
     setProgress(progressMap)
 
     setQuizzesByLesson(groupQuizzesByLesson(q || []))
+    setStandalonePractice(isReadingComprehension && e === true ? readingComprehensionPractices(q || []) : [])
 
     setPassedQuizIds(new Set<string>(qr?.map((r: any) => r.quiz_id) || []))
     setLoading(false)
@@ -60,7 +72,7 @@ export default function LearnChapterLessons() {
       <div className="w-12 h-12 rounded-full border-4 border-brand-pink border-t-transparent animate-spin" />
     </div>
   )
-  if (lessons.length === 0) return (
+  if (lessons.length === 0 && standalonePractice.length === 0) return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="text-center">
         <BookOpen size={64} className="mx-auto text-gray-200 mb-4" />
@@ -165,6 +177,27 @@ export default function LearnChapterLessons() {
             )
           })}
         </div>
+        {isReadingComprehension && enrolled && standalonePractice.length > 0 && (
+          <section className="mt-8" aria-labelledby="chapter-standalone-practice">
+            <h2 id="chapter-standalone-practice" className="mb-4 text-xl font-black">تدريبات مستقلة</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {standalonePractice.map(quiz => {
+                const passed = passedQuizIds.has(quiz.id)
+                return (
+                  <li key={quiz.id}>
+                    <Link to={`/quiz/${quiz.id}`} className="lesson-homework-row">
+                      <span className="lesson-homework-icon">
+                        {passed ? <Check size={18} aria-hidden /> : <ClipboardList size={18} aria-hidden />}
+                      </span>
+                      <div><b>{quiz.title}</b></div>
+                      <em>{passed ? 'مراجعة' : 'ابدأ الاختبار'} <ArrowLeft size={15} aria-hidden /></em>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </main>
     </div>
   )

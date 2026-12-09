@@ -6,14 +6,14 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
-import { groupVerbalQuizzes, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
+import { groupVerbalQuizzes, isReadingComprehensionPractice, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
 import { GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
 
 type Activity = {
   courses: Course[]
   verbalCourses: Course[]
-  quizzes: { id: string; title: string; course_id: string }[]
+  quizzes: { id: string; title: string; course_id: string; lesson_id: string | null }[]
 }
 
 export default function VerbalDashboard() {
@@ -55,7 +55,7 @@ export default function VerbalDashboard() {
       const parents = new Set(childCourses.map((course) => course.parent_course_id))
       const verbalCourses = [...new Map([...purchasedVerbal.filter((course) => !parents.has(course.id)), ...childCourses]
         .map((course) => [course.id, course])).values()]
-      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title, course_id')
+      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title, course_id, lesson_id')
         .in('course_id', [...new Set([...purchasedIds, ...verbalCourses.map((course) => course.id)])])
         .eq('is_published', true).order('created_at')
       if (cancelled) return
@@ -77,7 +77,9 @@ export default function VerbalDashboard() {
     const number = verbalComprehensiveModelNumber(quiz)
     return number === null ? [] : [{ id: quiz.id, number }]
   }).sort((a, b) => a.number - b.number)
-  const regular = (activity?.quizzes || []).filter((quiz) => verbalComprehensiveModelNumber(quiz) === null)
+  const regular = (activity?.quizzes || []).filter((quiz) =>
+    verbalComprehensiveModelNumber(quiz) === null && !isReadingComprehensionPractice(quiz),
+  )
 
   return (
     <div className="student-shell" dir="rtl">
