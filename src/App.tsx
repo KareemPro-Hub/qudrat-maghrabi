@@ -10,6 +10,7 @@ import Home from './pages/Home'
 import Auth from './pages/Auth'
 import Courses from './pages/Courses'
 import CourseDetail from './pages/CourseDetail'
+import ComboCourseDetail from './pages/ComboCourseDetail'
 import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailed from './pages/PaymentFailed'
@@ -162,6 +163,7 @@ export default function App() {
         <Route path="/" element={<Layout><Home /></Layout>} />
         <Route path="/courses" element={<Layout><Courses /></Layout>} />
         <Route path={GOLDEN_LIVE_PATH} element={<Layout><Suspense fallback={<AdminFallback />}><GoldenLive /></Suspense></Layout>} />
+        <Route path="/courses/combo" element={<Layout><ComboCourseDetail /></Layout>} />
         <Route path="/courses/:id" element={<Layout><CourseDetail /></Layout>} />
 
         {/* Auth */}

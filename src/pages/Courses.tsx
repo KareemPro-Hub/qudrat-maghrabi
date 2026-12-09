@@ -320,7 +320,7 @@ export default function Courses() {
 
             {hasQuantAndVerbal && (
               <Link
-                to={subscribedAll ? '/dashboard' : '/checkout?plan=combo_6m'}
+                to="/courses/combo"
                 className="card !p-4 ring-2 ring-brand-pink/35 hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer"
               >
                 <div className="rounded-xl mb-3.5 relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
@@ -395,7 +395,7 @@ export default function Courses() {
                         accentClass="text-[#ff6a2b]"
                       />
                       <span className="btn-primary py-1.5 px-4 text-xs">
-                        اشترك الآن
+                        استعرض المحتوى
                       </span>
                     </>
                   )}
