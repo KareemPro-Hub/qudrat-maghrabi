@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, Star, Lock, CheckCircle2 } from 'lucide-react'
+import { BookOpen, Users, Star, Lock, CheckCircle2, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
 import { Course } from '../types'
+
+const COMBO_COVER_PATH = '/courses/combo-bundle-cover.webp'
 
 function subjectRank(course: Course) {
   return course.subject === 'verbal' ? 1 : 0
@@ -14,6 +17,7 @@ export default function Courses() {
   const [courses, setCourses] = useState<Course[]>([])
   const [childCountByParent, setChildCountByParent] = useState<Record<string, number>>({})
   const [activeCourseIds, setActiveCourseIds] = useState<Set<string>>(new Set())
+  const [comboCoverMissing, setComboCoverMissing] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -78,12 +82,21 @@ export default function Courses() {
     return `/courses/${course.id}`
   }
 
+  const comboPlan = WEB_PLANS_BY_CODE.combo_6m
+  const hasQuantAndVerbal =
+    courses.some((course) => course.subject !== 'verbal') &&
+    courses.some((course) => course.subject === 'verbal')
+  const subscribedAll =
+    hasQuantAndVerbal && courses.every((course) => activeCourseIds.has(course.id))
+  const totalLessons = courses.reduce((sum, course) => sum + (course.lessons_count || 0), 0)
+  const totalEnrolled = courses.reduce((sum, course) => sum + (course.enrolled_count || 0), 0)
+
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-7xl mx-auto px-4">
+    <div className="min-h-screen py-10">
+      <div className="max-w-6xl mx-auto px-4">
 
         {/* Header */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <h1 className="section-title">ابدأ صح .. واختصر شهور التشتت</h1>
           <p className="section-subtitle">كمي، لفظي، أو الباقة الشاملة — كل ما تحتاجه لتدخل الاختبار وأنت واثق</p>
         </div>
@@ -99,68 +112,70 @@ export default function Courses() {
             <p className="text-sm mt-2">تابعنا قريبًا لإطلاق الكورسات</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {courses.map((course) => {
               const isSubscribed = activeCourseIds.has(course.id)
               const isFreeStandalone = course.price <= 0 && !childCountByParent[course.id]
               return (
-              <Link key={course.id} to={targetLinkFor(course)} className="card hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer">
+              <Link key={course.id} to={targetLinkFor(course)} className="card !p-4 hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer">
                 {/* Thumbnail */}
-                <div className="rounded-xl mb-5 relative overflow-hidden" style={{aspectRatio: '16/9'}}>
+                <div className="rounded-xl mb-3.5 relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
                   {(course as any).thumbnail_url ? (
-                    <img src={(course as any).thumbnail_url} alt={course.title} className="w-full h-full object-contain bg-black" />
+                    <img src={(course as any).thumbnail_url} alt={course.title} className="w-full h-full object-cover bg-black" />
                   ) : (
-                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center">
-                      <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center">
+                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white">
                         {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
                       </span>
-                      <span className="text-white font-black text-2xl">{course.title}</span>
-                      <span className="text-white/85 text-xs font-bold">اشتراك لمدة 6 أشهر</span>
+                      <span className="text-white font-black text-xl">{course.title}</span>
+                      <span className="text-white/85 text-[11px] font-bold">اشتراك لمدة 6 أشهر</span>
                     </div>
                   )}
                 </div>
 
                 <div className="flex-1">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className={`rounded-full px-3 py-0.5 text-xs font-black ${course.subject === 'verbal' ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${course.subject === 'verbal' ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
                       {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
                     </span>
                   </div>
-                  <h3 className="text-xl font-black text-brand-navy mb-2">{course.title}</h3>
-                  <p className="text-gray-500 text-sm mb-4 leading-relaxed">{course.description}</p>
+                  <h3 className="text-lg font-black text-brand-navy mb-1.5">{course.title}</h3>
+                  {course.description ? (
+                    <p className="text-gray-500 text-xs mb-3 leading-relaxed line-clamp-2">{course.description}</p>
+                  ) : null}
 
-                  <div className="flex items-center gap-4 text-sm text-gray-400 mb-5">
-                    <span className="flex items-center gap-1"><BookOpen size={14} /> {course.lessons_count} درس</span>
-                    <span className="flex items-center gap-1"><Users size={14} /> {course.enrolled_count?.toLocaleString('ar')} طالب</span>
-                    <span className="flex items-center gap-1"><Star size={14} fill="#D946C6" color="#D946C6" /> ٤.٩</span>
+                  <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
+                    <span className="flex items-center gap-1"><BookOpen size={13} /> {course.lessons_count} درس</span>
+                    <span className="flex items-center gap-1"><Users size={13} /> {course.enrolled_count?.toLocaleString('ar')} طالب</span>
+                    <span className="flex items-center gap-1"><Star size={13} fill="#D946C6" color="#D946C6" /> ٤.٩</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
                   {isSubscribed ? (
                     <>
-                      <div className="text-sm font-black text-green-600 bg-green-50 px-4 py-1.5 rounded-full flex items-center gap-1.5">
-                        <CheckCircle2 size={14} />
+                      <div className="text-xs font-black text-green-600 bg-green-50 px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <CheckCircle2 size={13} />
                         مشترك حاليًا
                       </div>
-                      <span className="btn-primary py-2 px-6 text-sm">
+                      <span className="btn-primary py-1.5 px-4 text-xs">
                         ابدأ الدراسة
                       </span>
                     </>
                   ) : isFreeStandalone ? (
                     <>
-                      <div className="text-sm font-black text-green-600 bg-green-50 px-4 py-1.5 rounded-full">مجاني</div>
-                      <span className="btn-primary py-2 px-6 text-sm">
+                      <div className="text-xs font-black text-green-600 bg-green-50 px-3 py-1.5 rounded-full">مجاني</div>
+                      <span className="btn-primary py-1.5 px-4 text-xs">
                         ابدأ الآن
                       </span>
                     </>
                   ) : (
                     <>
-                      <div className="text-sm font-black text-brand-purple bg-purple-50 px-4 py-1.5 rounded-full flex items-center gap-1.5">
-                        <Lock size={14} />
+                      <div className="text-xs font-black text-brand-purple bg-purple-50 px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <Lock size={13} />
                         6 أشهر · 119 ريال
                       </div>
-                      <span className="btn-primary py-2 px-6 text-sm">
+                      <span className="btn-primary py-1.5 px-4 text-xs">
                         استعرض المحتوى
                       </span>
                     </>
@@ -169,6 +184,76 @@ export default function Courses() {
               </Link>
               )
             })}
+
+            {hasQuantAndVerbal && (
+              <Link
+                to={subscribedAll ? '/dashboard' : '/checkout?plan=combo_6m'}
+                className="card !p-4 ring-2 ring-brand-pink/35 hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer"
+              >
+                <div className="rounded-xl mb-3.5 relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
+                  {!comboCoverMissing ? (
+                    <img
+                      src={COMBO_COVER_PATH}
+                      alt={comboPlan.cardTitle}
+                      onError={() => setComboCoverMissing(true)}
+                      className="w-full h-full object-cover bg-black"
+                    />
+                  ) : (
+                    <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center">
+                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        كمي + لفظي
+                      </span>
+                      <span className="text-white font-black text-xl">الدورة الشاملة</span>
+                      <span className="text-white/85 text-[11px] font-bold">اشتراك لمدة 6 أشهر</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1">
+                  <div className="mb-1.5 flex items-center gap-1.5 flex-wrap">
+                    <span className="rounded-full bg-gradient-to-l from-brand-purple to-brand-pink px-2.5 py-0.5 text-[11px] font-black text-white inline-flex items-center gap-1">
+                      <Sparkles size={11} />
+                      الأكثر توفيرًا
+                    </span>
+                    <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-black text-brand-purple">
+                      كمي + لفظي
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black text-brand-navy mb-1.5">{comboPlan.cardTitle}</h3>
+                  <p className="text-gray-500 text-xs mb-3 leading-relaxed line-clamp-2">{comboPlan.subtitle}</p>
+
+                  <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
+                    <span className="flex items-center gap-1"><BookOpen size={13} /> {totalLessons} درس</span>
+                    <span className="flex items-center gap-1"><Users size={13} /> {totalEnrolled.toLocaleString('ar')} طالب</span>
+                    <span className="flex items-center gap-1"><Star size={13} fill="#D946C6" color="#D946C6" /> ٤.٩</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
+                  {subscribedAll ? (
+                    <>
+                      <div className="text-xs font-black text-green-600 bg-green-50 px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <CheckCircle2 size={13} />
+                        مشترك حاليًا
+                      </div>
+                      <span className="btn-primary py-1.5 px-4 text-xs">
+                        ابدأ الدراسة
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-xs font-black text-brand-pink bg-pink-50 px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <Lock size={13} />
+                        {comboPlan.durationMonths} أشهر · {comboPlan.priceSar} ريال
+                      </div>
+                      <span className="btn-primary py-1.5 px-4 text-xs">
+                        اشترك الآن
+                      </span>
+                    </>
+                  )}
+                </div>
+              </Link>
+            )}
           </div>
         )}
       </div>
