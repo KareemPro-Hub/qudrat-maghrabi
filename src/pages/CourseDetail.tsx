@@ -223,8 +223,68 @@ export default function CourseDetail() {
         {/* Hero Card */}
         {outline.children.length > 0 ? (
           <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
-            {/* Two sub-course cards side by side */}
-            <div className="bg-gradient-to-br from-purple-50/60 via-white to-pink-50/40 p-5 sm:p-6">
+            <div className="bg-gradient-to-b from-purple-50/70 via-white to-pink-50/30 px-5 pt-7 pb-6 sm:px-7">
+              {/* Centered framed root title */}
+              <div className="flex flex-col items-center">
+                <div className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff7d3a] p-[2px] shadow-md shadow-purple-200/70">
+                  <div className="rounded-[14px] bg-white px-8 py-3">
+                    <h1 className="text-2xl sm:text-3xl font-black bg-gradient-to-l from-brand-purple to-brand-pink bg-clip-text text-transparent">
+                      {course.title}
+                    </h1>
+                  </div>
+                </div>
+
+                {/* Desktop 2-branch tree connector (lands dead-center on both cards) */}
+                <svg
+                  viewBox="0 0 1000 56"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="hidden md:block w-full h-12 overflow-visible"
+                >
+                  <defs>
+                    <linearGradient id="courseBranchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#D946C6" />
+                      <stop offset="50%" stopColor="#8B1DF2" />
+                      <stop offset="100%" stopColor="#D946C6" />
+                    </linearGradient>
+                  </defs>
+                  {/* Trunk from title */}
+                  <path
+                    d="M 500 0 L 500 22"
+                    fill="none"
+                    stroke="url(#courseBranchGrad)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  {/* Right branch (in RTL: first card at 75%) */}
+                  <path
+                    d="M 500 22 Q 500 32 512 32 L 738 32 Q 750 32 750 42 L 750 52"
+                    fill="none"
+                    stroke="url(#courseBranchGrad)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  {/* Left branch (in RTL: second card at 25%) */}
+                  <path
+                    d="M 500 22 Q 500 32 488 32 L 262 32 Q 250 32 250 42 L 250 52"
+                    fill="none"
+                    stroke="url(#courseBranchGrad)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  {/* Endpoint dots */}
+                  <circle cx="750" cy="52" r="4.5" fill="#8B1DF2" />
+                  <circle cx="250" cy="52" r="4.5" fill="#D946C6" />
+                </svg>
+
+                {/* Mobile vertical connector */}
+                <div className="md:hidden flex flex-col items-center py-1">
+                  <span className="w-0.5 h-5 bg-gradient-to-b from-brand-purple to-brand-pink rounded-full" />
+                  <span className="w-2 h-2 rounded-full bg-brand-pink" />
+                </div>
+              </div>
+
+              {/* Two sub-course cards side by side */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {outline.children.map((child) => {
                   const childSection = sections.find((s) => s.id === child.id)
@@ -284,46 +344,11 @@ export default function CourseDetail() {
               </div>
             </div>
 
-            {/* Payment & Summary Bar underneath */}
-            <div className="p-6 sm:p-7 border-t border-gray-100 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-6">
-                <div className="flex items-center gap-2 flex-wrap mb-2.5">
-                  <span className={`rounded-full px-3 py-1 text-xs font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
-                    {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
-                  </span>
-                  <span className="rounded-full bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold">
-                    اشتراك لمدة 6 أشهر
-                  </span>
-                </div>
-
-                <h1 className="text-2xl sm:text-3xl font-black text-brand-navy mb-2">{course.title}</h1>
-                {course.description && (
-                  <p className="text-gray-500 text-sm leading-7 mb-4">{course.description}</p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
-                  {totalLessons > 0 && (
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <BookOpen size={15} className="text-brand-purple" />
-                      {totalLessons} درس
-                    </span>
-                  )}
-                  {totalQuizzes > 0 && (
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <ClipboardList size={15} className="text-brand-pink" />
-                      {totalQuizzes} اختبار وتدريب
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1.5 font-bold">
-                    <Clock size={15} className="text-brand-purple" />
-                    وصول لمدة 6 أشهر
-                  </span>
-                </div>
-              </div>
-
-              <div className="lg:col-span-6">
+            {/* Clean centered Payment Box underneath */}
+            <div className="p-6 sm:p-7 border-t border-gray-100 bg-white">
+              <div className="max-w-xl mx-auto">
                 {isSubscribed ? (
-                  <div className="space-y-3">
+                  <div className="space-y-3 text-center">
                     <div className="inline-flex items-center gap-2 text-sm font-black text-green-700 bg-green-50 px-4 py-2 rounded-full">
                       <CheckCircle2 size={16} />
                       أنت مشترك بالفعل في هذا الكورس
