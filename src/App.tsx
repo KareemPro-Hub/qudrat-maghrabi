@@ -63,6 +63,7 @@ function lazyWithReload<T extends ComponentType<any>>(factory: () => Promise<{ d
 // لوحة الإدارة محمّلة كسوليًا (lazy) — مش محتاجها إلا الأدمن فقط، بتقلل حجم الباندل الأساسي
 const AdminLayout = lazyWithReload(() => import('./components/AdminLayout'))
 const VerbalDashboard = lazyWithReload(() => import('./pages/VerbalDashboard'))
+const StudentMistakes = lazyWithReload(() => import('./pages/StudentMistakes'))
 const AdminPerformance = lazyWithReload(() => import('./pages/admin/AdminPerformance'))
 const AdminOverview = lazyWithReload(() => import('./pages/admin/AdminOverview'))
 const AdminCourses = lazyWithReload(() => import('./pages/admin/AdminCourses'))
@@ -173,6 +174,7 @@ export default function App() {
         <Route path="/lesson-files/:fileId" element={<Suspense fallback={<AdminFallback />}><LessonFileDownload /></Suspense>} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/verbal" element={<Suspense fallback={<AdminFallback />}><VerbalDashboard /></Suspense>} />
+        <Route path="/dashboard/mistakes" element={<Suspense fallback={<AdminFallback />}><StudentMistakes /></Suspense>} />
         <Route path="/profile" element={<Layout><Profile /></Layout>} />
         <Route path="/learn/:courseId" element={<Learn />} />
         <Route path="/learn/:courseId/chapters" element={<LearnChapters />} />

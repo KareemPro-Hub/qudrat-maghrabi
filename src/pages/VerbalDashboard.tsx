@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, ClipboardList } from 'lucide-react'
+import { BookOpen, ClipboardList, ListChecks } from 'lucide-react'
 import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
 import { groupVerbalQuizzes, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
+import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
 
 type Activity = {
   courses: Course[]
@@ -84,12 +85,13 @@ export default function VerbalDashboard() {
           <Link className="student-brand" to="/" aria-label="العودة إلى الصفحة الرئيسية">
             <img src="/admin/logo.png" alt="قدرات المغربي" />
           </Link>
-          <nav className="student-nav" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }} aria-label="التنقل في اللفظي">
+          <nav className="student-nav student-nav--mistakes" aria-label="التنقل في اللفظي">
             {[
               { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive },
               { to: VERBAL_COMPREHENSIVE_PATH, label: VERBAL_COMPREHENSIVE_QUIZZES_TITLE, Icon: ClipboardList, active: showingComprehensive },
+              { to: STUDENT_MISTAKES_PATH, label: STUDENT_MISTAKES_LABEL, Icon: ListChecks, active: false },
             ].map(({ to, label, Icon, active }) => (
-              <Link key={to} to={to} className={`student-nav-item min-[781px]:col-span-2${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+              <Link key={to} to={to} className={`student-nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
                 <span className="nav-icon"><Icon aria-hidden="true" /></span>
                 <span>{label}</span>
               </Link>

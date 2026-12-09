@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, ChevronDown, ClipboardList, Lock, Play, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import StudentNotifications from '../components/StudentNotifications'
@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase'
 import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID, type GoldenSectionCatalogEntry } from '../lib/goldenSections'
 import type { Course } from '../types'
 import { VERBAL_COMPREHENSIVE_QUIZZES_TITLE } from '../lib/verbalQuizGroups'
+import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
 
 type PanelKey = 'home' | 'files' | 'plan' | 'learning' | 'tests' | 'account'
 const PANEL_KEYS = new Set<PanelKey>(['home', 'files', 'plan', 'learning', 'tests', 'account'])
@@ -582,7 +583,7 @@ export default function Dashboard() {
           </span>
         </Link>
 
-        <nav className={`student-nav${hasVerbalCourse ? ' student-nav--with-verbal' : ''}`}>
+        <nav className={`student-nav student-nav--dashboard${hasVerbalCourse ? ' student-nav--with-verbal' : ''}`}>
           {NAV_ITEMS.map((item) => 'to' in item ? (
             <Link key={item.to} to={item.to} className="student-nav-item student-live-nav" aria-label={item.label}>
               <span className="nav-icon">{item.icon}</span>
@@ -601,6 +602,10 @@ export default function Dashboard() {
               <span>{item.label}</span>
             </button>
           ))}
+          <Link to={STUDENT_MISTAKES_PATH} className="student-nav-item">
+            <span className="nav-icon"><ListChecks aria-hidden="true" /></span>
+            <span>{STUDENT_MISTAKES_LABEL}</span>
+          </Link>
           {hasVerbalCourse && (
             <Link to={VERBAL_COMPREHENSIVE_PATH} className="student-nav-item" aria-label={VERBAL_COMPREHENSIVE_QUIZZES_TITLE}>
               <span className="nav-icon"><ClipboardList aria-hidden="true" /></span>
