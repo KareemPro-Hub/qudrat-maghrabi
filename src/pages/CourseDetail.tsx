@@ -223,15 +223,36 @@ export default function CourseDetail() {
         {/* Hero Card */}
         <section className="bg-white rounded-3xl shadow-sm border border-purple-100/80 overflow-hidden mb-8">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-6 bg-black flex items-center justify-center">
-              {course.thumbnail_url ? (
-                <img
-                  src={course.thumbnail_url}
-                  alt={course.title}
-                  className="w-full h-full object-contain aspect-video"
-                />
+            <div className="lg:col-span-6 bg-gradient-to-br from-purple-50/70 via-white to-pink-50/50 p-4 sm:p-5 flex flex-col justify-center gap-3.5">
+              {outline.children.some((child) => Boolean(child.thumbnail_url)) ? (
+                outline.children.map((child) => (
+                  <div
+                    key={child.id}
+                    className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80"
+                  >
+                    {child.thumbnail_url ? (
+                      <img
+                        src={child.thumbnail_url}
+                        alt={child.title}
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : (
+                      <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1 px-4 text-center">
+                        <span className="text-white font-black text-xl">{child.title}</span>
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : course.thumbnail_url ? (
+                <div className="w-full aspect-video rounded-2xl overflow-hidden shadow-sm border border-purple-100/80">
+                  <img
+                    src={course.thumbnail_url}
+                    alt={course.title}
+                    className="w-full h-full object-cover block"
+                  />
+                </div>
               ) : (
-                <div className="gradient-bg w-full aspect-video flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <div className="gradient-bg w-full aspect-video rounded-2xl flex flex-col items-center justify-center gap-2 px-6 text-center">
                   <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
                     {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
                   </span>
