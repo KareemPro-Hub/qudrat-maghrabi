@@ -10,6 +10,7 @@ export const readingComprehensionPracticeIds: readonly string[] = [
   '3a3f9888-90d8-440f-85ba-68d9b6561489', // الحسابي
   'dce62606-92a0-4558-aa11-2d516c994e1a', // الحكم والأمثال
   '20774735-09f6-44e4-b928-ca6c9b449d57', // العكسي
+  'c0f3c91c-e11b-47e7-9db1-278b3cdcca9d', // العلاقات الطردية والعكسية، نموذج 1
 ]
 
 type QuizPlacement = { id: string; lesson_id: string | null }
