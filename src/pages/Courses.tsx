@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, Star, CheckCircle2, Sparkles } from 'lucide-react'
+import { BookOpen, Users, HelpCircle, CheckCircle2, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
@@ -16,6 +16,12 @@ const COURSE_CARD_DESCRIPTIONS = {
     'من الصفر إلى أعلى درجة في اللفظي — شرح مبسّط لكل المهارات وتدريب مكثّف يختصر عليك شهور المذاكرة.',
   combo:
     'وفّر وقتك وميزانيتك — احصل على بابا الكمي وبابا اللفظي معًا لمدة 6 أشهر في مسار واحد متكامل يوصلك لأعلى درجة.',
+}
+
+const QUESTION_BANK_LABELS = {
+  quantitative: '2000 بنك سؤال',
+  verbal: 'أكثر من 1000 بنك سؤال',
+  combo: 'أكثر من 3000 بنك سؤال',
 }
 
 function subjectRank(course: Course) {
@@ -65,61 +71,116 @@ export default function Courses() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
     const nowIso = new Date().toISOString()
-    Promise.all([
-      supabase
-        .from('courses')
-        .select('*')
-        .eq('is_published', true)
-        .order('order_index', { ascending: true }),
-      supabase.from('course_public_stats').select('course_id, lessons_count, enrolled_count'),
-      user && profile?.role === 'student'
-        ? supabase
-            .from('enrollments')
-            .select('course_id')
-            .eq('student_id', user.id)
-            .eq('payment_status', 'paid')
-            .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
-        : Promise.resolve({ data: [] as { course_id: string }[] }),
-    ]).then(([coursesRes, statsRes, enrollRes]) => {
+
+    async function loadCourses() {
+      const [coursesRes, statsRes, enrollRes] = await Promise.all([
+        supabase
+          .from('courses')
+          .select('*')
+          .eq('is_published', true)
+          .order('order_index', { ascending: true }),
+        supabase.from('course_public_stats').select('course_id, lessons_count, enrolled_count'),
+        user && profile?.role === 'student'
+          ? supabase
+              .from('enrollments')
+              .select('course_id')
+              .eq('student_id', user.id)
+              .eq('payment_status', 'paid')
+              .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+          : Promise.resolve({ data: [] as { course_id: string }[] }),
+      ])
+
       const statsByCourse: Record<string, { lessons_count: number; enrolled_count: number }> = {}
-      ;(statsRes.data || []).forEach((s: any) => {
-        statsByCourse[s.course_id] = { lessons_count: s.lessons_count, enrolled_count: s.enrolled_count }
-      })
+      const rawStats = statsRes.data || []
+
+      if (rawStats.length > 0) {
+        rawStats.forEach((s: any) => {
+          statsByCourse[s.course_id] = {
+            lessons_count: Number(s.lessons_count) || 0,
+            enrolled_count: Number(s.enrolled_count) || 0,
+          }
+        })
+      } else if (user) {
+        const rpcRes = await supabase.rpc('get_course_stats')
+        ;(rpcRes.data || []).forEach((s: any) => {
+          statsByCourse[s.course_id] = {
+            lessons_count: Number(s.lessons_count) || 0,
+            enrolled_count: Number(s.enrolled_count) || 0,
+          }
+        })
+      }
+
       const merged = (coursesRes.data || []).map((c: any) => ({
         ...c,
         lessons_count: statsByCourse[c.id]?.lessons_count ?? 0,
         enrolled_count: statsByCourse[c.id]?.enrolled_count ?? 0,
       }))
+
       const childCounts: Record<string, number> = {}
-      // دروس الباقة منشورة تحت الكورسات الفرعية، فـ lessons_count بتاع الباقة
-      // نفسها بيرجع صفر وكارت الباقة كان مكتوب عليه "0 درس". بنجمع دروس
-      // الكورسات اللي جواها عشان الرقم يعبّر عن اللي الطالب هياخده فعلًا.
+      // دروس الباقة منشورة تحت الكورسات الفرعية، فبنجمع دروس الكورسات
+      // اللي جواها عشان الرقم يعبّر عن اللي الطالب هياخده فعلًا.
       const childLessons: Record<string, number> = {}
+      const maxChildEnrolled: Record<string, number> = {}
       merged.forEach((c: any) => {
         if (c.parent_course_id) {
           childCounts[c.parent_course_id] = (childCounts[c.parent_course_id] || 0) + 1
           childLessons[c.parent_course_id] = (childLessons[c.parent_course_id] || 0) + (c.lessons_count || 0)
+          maxChildEnrolled[c.parent_course_id] = Math.max(
+            maxChildEnrolled[c.parent_course_id] || 0,
+            c.enrolled_count || 0
+          )
         }
       })
-      setChildCountByParent(childCounts)
-      setActiveCourseIds(new Set((enrollRes.data || []).map((row: any) => row.course_id)))
+
       // الكورسات الفرعية بتظهر جوه صفحة الكورس الأب بتاعها، مش كبلاطة مستقلة هنا
       // الترتيب: الكمي أولًا (على اليمين في RTL) ثم اللفظي ثانيًا
-      const rootCourses = merged
+      let rootCourses: Course[] = merged
         .filter((c: any) => !c.parent_course_id)
         .map((c: any) => ({
           ...c,
           lessons_count: (c.lessons_count || 0) + (childLessons[c.id] || 0),
+          enrolled_count: Math.max(c.enrolled_count || 0, maxChildEnrolled[c.id] || 0),
         }))
         .sort((a: any, b: any) => {
           const rankDiff = subjectRank(a) - subjectRank(b)
           if (rankDiff !== 0) return rankDiff
           return (a.order_index ?? 0) - (b.order_index ?? 0)
         })
+
+      // احتياطي لجلب عدد الدروس الحقيقي للزوار في حال تعذّر قراءة course_public_stats
+      const coursesNeedingLessonCount = rootCourses.filter((c) => (c.lessons_count || 0) === 0)
+      if (coursesNeedingLessonCount.length > 0) {
+        const outlineResults = await Promise.all(
+          coursesNeedingLessonCount.map((c) =>
+            supabase.rpc('get_course_public_outline', { p_course_id: c.id })
+          )
+        )
+        const outlineLessonsByCourse: Record<string, number> = {}
+        coursesNeedingLessonCount.forEach((c, idx) => {
+          const outline = outlineResults[idx]?.data as { lessons?: unknown[] } | null
+          if (outline && Array.isArray(outline.lessons)) {
+            outlineLessonsByCourse[c.id] = outline.lessons.length
+          }
+        })
+        rootCourses = rootCourses.map((c) => ({
+          ...c,
+          lessons_count: outlineLessonsByCourse[c.id] ?? c.lessons_count ?? 0,
+        }))
+      }
+
+      if (cancelled) return
+      setChildCountByParent(childCounts)
+      setActiveCourseIds(new Set((enrollRes.data || []).map((row: any) => row.course_id)))
       setCourses(rootCourses)
       setLoading(false)
-    })
+    }
+
+    loadCourses()
+    return () => {
+      cancelled = true
+    }
   }, [user?.id, profile?.role])
 
   function targetLinkFor(course: Course) {
@@ -160,6 +221,8 @@ export default function Courses() {
             {courses.map((course) => {
               const isSubscribed = activeCourseIds.has(course.id)
               const isFreeStandalone = course.price <= 0 && !childCountByParent[course.id]
+              const isVerbal = course.subject === 'verbal'
+              const showStudentCount = !isVerbal ? (course.enrolled_count || 0) > 0 : (course.enrolled_count || 0) > 0
               return (
               <Link key={course.id} to={targetLinkFor(course)} className="card !p-4 hover:shadow-brand-lg transition-all duration-300 flex flex-col cursor-pointer">
                 {/* Thumbnail */}
@@ -169,7 +232,7 @@ export default function Courses() {
                   ) : (
                     <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center">
                       <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                        {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                        {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
                       </span>
                       <span className="text-white font-black text-xl">{course.title}</span>
                       <span className="text-white/85 text-[11px] font-bold">اشتراك لمدة 6 أشهر</span>
@@ -179,21 +242,32 @@ export default function Courses() {
 
                 <div className="flex-1">
                   <div className="mb-1.5 flex items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${course.subject === 'verbal' ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
-                      {course.subject === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${isVerbal ? 'bg-pink-50 text-brand-pink' : 'bg-purple-50 text-brand-purple'}`}>
+                      {isVerbal ? 'القسم اللفظي' : 'القسم الكمي'}
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-brand-navy mb-1.5">{course.title}</h3>
                   <p className="text-gray-500 text-xs mb-3 leading-relaxed">
-                    {course.subject === 'verbal'
+                    {isVerbal
                       ? COURSE_CARD_DESCRIPTIONS.verbal
                       : COURSE_CARD_DESCRIPTIONS.quantitative}
                   </p>
 
-                  <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
-                    <span className="flex items-center gap-1"><BookOpen size={13} /> {course.lessons_count} درس</span>
-                    <span className="flex items-center gap-1"><Users size={13} /> {course.enrolled_count?.toLocaleString('ar')} طالب</span>
-                    <span className="flex items-center gap-1"><Star size={13} fill="#D946C6" color="#D946C6" /> ٤.٩</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-500 font-semibold mb-3.5">
+                    <span className="flex items-center gap-1">
+                      <BookOpen size={13} className={isVerbal ? 'text-brand-pink' : 'text-brand-purple'} />
+                      {(course.lessons_count || 0).toLocaleString('en-US')} درس
+                    </span>
+                    {showStudentCount && (
+                      <span className="flex items-center gap-1">
+                        <Users size={13} className={isVerbal ? 'text-brand-pink' : 'text-brand-purple'} />
+                        {(course.enrolled_count || 0).toLocaleString('en-US')} طالب
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1">
+                      <HelpCircle size={13} className={isVerbal ? 'text-brand-pink' : 'text-brand-purple'} />
+                      {isVerbal ? QUESTION_BANK_LABELS.verbal : QUESTION_BANK_LABELS.quantitative}
+                    </span>
                   </div>
                 </div>
 
@@ -219,9 +293,9 @@ export default function Courses() {
                     <>
                       <CoursePriceDisplay
                         oldPrice={200}
-                        price={WEB_PLANS_BY_CODE[course.subject === 'verbal' ? 'verbal_6m' : 'quant_6m'].priceSar}
-                        durationMonths={WEB_PLANS_BY_CODE[course.subject === 'verbal' ? 'verbal_6m' : 'quant_6m'].durationMonths}
-                        accentClass={course.subject === 'verbal' ? 'text-brand-pink' : 'text-brand-purple'}
+                        price={WEB_PLANS_BY_CODE[isVerbal ? 'verbal_6m' : 'quant_6m'].priceSar}
+                        durationMonths={WEB_PLANS_BY_CODE[isVerbal ? 'verbal_6m' : 'quant_6m'].durationMonths}
+                        accentClass={isVerbal ? 'text-brand-pink' : 'text-brand-purple'}
                       />
                       <span className="btn-primary py-1.5 px-4 text-xs">
                         استعرض المحتوى
@@ -272,10 +346,21 @@ export default function Courses() {
                     {COURSE_CARD_DESCRIPTIONS.combo}
                   </p>
 
-                  <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
-                    <span className="flex items-center gap-1"><BookOpen size={13} /> {totalLessons} درس</span>
-                    <span className="flex items-center gap-1"><Users size={13} /> {totalEnrolled.toLocaleString('ar')} طالب</span>
-                    <span className="flex items-center gap-1"><Star size={13} fill="#D946C6" color="#D946C6" /> ٤.٩</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-500 font-semibold mb-3.5">
+                    <span className="flex items-center gap-1">
+                      <BookOpen size={13} className="text-[#ff6a2b]" />
+                      {totalLessons.toLocaleString('en-US')} درس
+                    </span>
+                    {totalEnrolled > 0 && (
+                      <span className="flex items-center gap-1">
+                        <Users size={13} className="text-[#ff6a2b]" />
+                        {totalEnrolled.toLocaleString('en-US')} طالب
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1">
+                      <HelpCircle size={13} className="text-[#ff6a2b]" />
+                      {QUESTION_BANK_LABELS.combo}
+                    </span>
                   </div>
                 </div>
 
