@@ -9,6 +9,15 @@ import { Course } from '../types'
 
 const COMBO_COVER_PATH = '/courses/combo-bundle-cover.webp'
 
+const COURSE_CARD_DESCRIPTIONS = {
+  quantitative:
+    'من الصفر إلى أعلى درجة في الكمي — تأسيس ممتع وطرق حل سريعة تخليك تقفل في الاختبار.',
+  verbal:
+    'من الصفر إلى أعلى درجة في اللفظي — شرح مبسّط لكل المهارات وتدريب مكثّف يختصر عليك شهور المذاكرة.',
+  combo:
+    'وفّر وقتك وميزانيتك — احصل على بابا الكمي وبابا اللفظي معًا لمدة 6 أشهر في مسار واحد متكامل يوصلك لأعلى درجة.',
+}
+
 function subjectRank(course: Course) {
   return course.subject === 'verbal' ? 1 : 0
 }
@@ -175,9 +184,11 @@ export default function Courses() {
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-brand-navy mb-1.5">{course.title}</h3>
-                  {course.description ? (
-                    <p className="text-gray-500 text-xs mb-3 leading-relaxed line-clamp-2">{course.description}</p>
-                  ) : null}
+                  <p className="text-gray-500 text-xs mb-3 leading-relaxed">
+                    {course.subject === 'verbal'
+                      ? COURSE_CARD_DESCRIPTIONS.verbal
+                      : COURSE_CARD_DESCRIPTIONS.quantitative}
+                  </p>
 
                   <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
                     <span className="flex items-center gap-1"><BookOpen size={13} /> {course.lessons_count} درس</span>
@@ -257,7 +268,9 @@ export default function Courses() {
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-brand-navy mb-1.5">{comboPlan.cardTitle}</h3>
-                  <p className="text-gray-500 text-xs mb-3 leading-relaxed line-clamp-2">{comboPlan.subtitle}</p>
+                  <p className="text-gray-500 text-xs mb-3 leading-relaxed">
+                    {COURSE_CARD_DESCRIPTIONS.combo}
+                  </p>
 
                   <div className="flex items-center gap-3 text-xs text-gray-400 mb-3.5">
                     <span className="flex items-center gap-1"><BookOpen size={13} /> {totalLessons} درس</span>
