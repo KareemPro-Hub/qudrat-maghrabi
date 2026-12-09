@@ -52,6 +52,7 @@ type OutlineLesson = {
   title: string
   order_index: number
   duration_minutes: number | null
+  thumbnail_url?: string | null
   is_free_preview: boolean
 }
 
@@ -93,6 +94,7 @@ export default function CourseDetail() {
     const nowIso = new Date().toISOString()
     Promise.all([
       supabase.rpc('get_course_public_outline', { p_course_id: id }),
+      supabase.from('lesson_public_outline').select('id, thumbnail_url'),
       user && profile?.role === 'student'
         ? supabase
             .from('enrollments')
@@ -101,9 +103,24 @@ export default function CourseDetail() {
             .eq('payment_status', 'paid')
             .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
         : Promise.resolve({ data: [] as { course_id: string }[] }),
-    ]).then(([outlineRes, enrollRes]) => {
+    ]).then(([outlineRes, thumbRes, enrollRes]) => {
       if (cancelled) return
-      const data = outlineRes.data as CourseOutline | null
+      const rawData = outlineRes.data as CourseOutline | null
+      const thumbByLessonId: Record<string, string | null> = {}
+      ;(thumbRes.data || []).forEach((row: any) => {
+        if (row?.id && row?.thumbnail_url) {
+          thumbByLessonId[row.id] = row.thumbnail_url
+        }
+      })
+      const data: CourseOutline | null = rawData
+        ? {
+            ...rawData,
+            lessons: rawData.lessons.map((lesson) => ({
+              ...lesson,
+              thumbnail_url: lesson.thumbnail_url || thumbByLessonId[lesson.id] || null,
+            })),
+          }
+        : null
       setOutline(data)
       if (data) {
         const enrolledSet = new Set((enrollRes.data || []).map((row: any) => row.course_id))
@@ -600,17 +617,50 @@ export default function CourseDetail() {
                                   const linkedQuizzes = section.lessonQuizzesByLesson.get(lesson.id) || []
 
                                   return (
-                                    <li key={lesson.id} className="px-4 sm:px-5 py-3.5">
+                                    <li key={lesson.id} className="px-4 sm:px-5 py-3.5 hover:bg-purple-50/20 transition">
                                       <div className="flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${canOpen ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
-                                            {canOpen ? <PlayCircle size={17} /> : <Lock size={15} />}
-                                          </span>
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                          {lesson.thumbnail_url ? (
+                                            canOpen ? (
+                                              <Link
+                                                to={lessonHref}
+                                                className="relative w-24 sm:w-28 aspect-video rounded-xl overflow-hidden shrink-0 border border-purple-100 shadow-sm group"
+                                              >
+                                                <img
+                                                  src={lesson.thumbnail_url}
+                                                  alt={lesson.title}
+                                                  loading="lazy"
+                                                  className="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-300"
+                                                />
+                                                <span className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition flex items-center justify-center">
+                                                  <span className="w-7 h-7 rounded-full bg-white/95 text-green-600 flex items-center justify-center shadow">
+                                                    <PlayCircle size={16} />
+                                                  </span>
+                                                </span>
+                                              </Link>
+                                            ) : (
+                                              <div className="relative w-24 sm:w-28 aspect-video rounded-xl overflow-hidden shrink-0 border border-gray-200/80 shadow-xs">
+                                                <img
+                                                  src={lesson.thumbnail_url}
+                                                  alt={lesson.title}
+                                                  loading="lazy"
+                                                  className="w-full h-full object-cover block"
+                                                />
+                                                <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center">
+                                                  <Lock size={12} />
+                                                </span>
+                                              </div>
+                                            )
+                                          ) : (
+                                            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${canOpen ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                                              {canOpen ? <PlayCircle size={18} /> : <Lock size={15} />}
+                                            </span>
+                                          )}
                                           <div className="min-w-0">
-                                            <p className="font-bold text-brand-navy text-sm truncate">
+                                            <p className="font-bold text-brand-navy text-sm sm:text-[15px] truncate">
                                               {idx + 1}. {lesson.title}
                                             </p>
-                                            <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5 flex-wrap">
+                                            <div className="flex items-center gap-2 text-xs text-gray-400 mt-1 flex-wrap">
                                               {lesson.duration_minutes ? <span>{lesson.duration_minutes} دقيقة</span> : null}
                                               {linkedQuizzes.length > 0 && (
                                                 <span>· {linkedQuizzes.length} اختبار قياس مستوى</span>
