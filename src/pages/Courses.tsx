@@ -84,8 +84,8 @@ export default function Courses() {
 
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="section-title">الكورسات المتاحة</h1>
-          <p className="section-subtitle">اختر مسارك في القسم الكمي أو اللفظي وابدأ رحلتك نحو أعلى درجة</p>
+          <h1 className="section-title">ابدأ صح .. واختصر شهور التشتت</h1>
+          <p className="section-subtitle">كمي، لفظي، أو الباقة الشاملة — كل ما تحتاجه لتدخل الاختبار وأنت واثق</p>
         </div>
 
         {loading ? (
