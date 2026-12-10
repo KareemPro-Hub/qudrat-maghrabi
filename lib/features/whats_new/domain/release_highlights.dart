@@ -26,7 +26,8 @@ abstract final class ReleaseHighlights {
       ReleaseHighlight(
         icon: Icons.menu_book_rounded,
         title: 'بابا اللفظي',
-        description: 'دروس اللفظي وبنوك المهارات، مع 30 اختبارًا شاملًا.',
+        description:
+            'دروس اللفظي وبنوك المهارات.\nأكثر من 500 سؤال و30 اختبارًا شاملًا.',
         illustration: 'assets/whats_new/verbal.png',
       ),
       ReleaseHighlight(
