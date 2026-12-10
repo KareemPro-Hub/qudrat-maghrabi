@@ -281,12 +281,14 @@ void main() {
     expect(find.textContaining('3 أشهر'), findsWidgets);
     expect(find.text('39.99'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('6 أشهر'),
+      find.textContaining('6 أشهر').first,
       260,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('6 أشهر'), findsWidgets);
     expect(find.text('59.99'), findsOneWidget);
+    expect(find.text('الباكدج الشامل'), findsOneWidget);
+    expect(find.text('بابا اللفظي'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('ابدأ بثلاث حصص مجانية'),
       260,

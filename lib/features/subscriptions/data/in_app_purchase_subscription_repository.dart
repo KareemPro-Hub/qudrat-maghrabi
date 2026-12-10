@@ -124,8 +124,10 @@ class InAppPurchaseSubscriptionRepository implements SubscriptionRepository {
         offers: offers,
         notice: response.error != null
             ? 'تعذّر تحميل بعض أسعار المتجر. حاول مرة أخرى.'
-            : missingProducts
+            : missingProducts && _products.isEmpty
             ? 'ستظهر الأسعار النهائية بعد تفعيل منتجات الاشتراك في المتجر.'
+            : missingProducts
+            ? 'بعض الباقات الجديدة بانتظار التفعيل من المتجر حاليًا.'
             : null,
       );
     } catch (_) {

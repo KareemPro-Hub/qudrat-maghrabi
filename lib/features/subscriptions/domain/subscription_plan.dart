@@ -8,6 +8,8 @@ class SubscriptionBenefit {
   final bool included;
 }
 
+enum SubscriptionPlanScope { quantitative, verbal, combo }
+
 @immutable
 class SubscriptionPlan {
   const SubscriptionPlan({
@@ -18,6 +20,7 @@ class SubscriptionPlan {
     required this.durationDays,
     required this.fallbackPriceSar,
     required this.benefits,
+    this.scope = SubscriptionPlanScope.quantitative,
     this.popular = false,
   });
 
@@ -28,6 +31,7 @@ class SubscriptionPlan {
   final int durationDays;
   final double fallbackPriceSar;
   final List<SubscriptionBenefit> benefits;
+  final SubscriptionPlanScope scope;
   final bool popular;
 
   /// السعر الاحتياطي كنص: بدون كسور إذا كان رقمًا صحيحًا، وبمنزلتين غير ذلك.
@@ -86,7 +90,50 @@ class SubscriptionPlan {
     ],
   );
 
-  static const all = [monthly, quarterly, semiannual];
+  static const verbalSemiannual = SubscriptionPlan(
+    id: 'verbal_semiannual',
+    productId: 'com.qudratmaghrabi.app.subscription.verbal.semiannual',
+    name: 'بابا اللفظي',
+    duration: '6 أشهر',
+    durationDays: 180,
+    fallbackPriceSar: 119,
+    scope: SubscriptionPlanScope.verbal,
+    benefits: [
+      SubscriptionBenefit('3 حصص مجانية للتجربة قبل الاشتراك'),
+      SubscriptionBenefit('شرح مهارات اللفظي كاملة بأسلوب مبسّط'),
+      SubscriptionBenefit('أكثر من 1000 سؤال وتدريب على بنوك اللفظي'),
+      SubscriptionBenefit('30 اختبارًا شاملًا للمحاكاة والتقييم'),
+      SubscriptionBenefit('وصول كامل لدروس واختبارات اللفظي لمدة 6 أشهر'),
+    ],
+  );
+
+  static const comboSemiannual = SubscriptionPlan(
+    id: 'combo_semiannual',
+    productId: 'com.qudratmaghrabi.app.subscription.combo.semiannual',
+    name: 'الباكدج الشامل',
+    duration: '6 أشهر',
+    durationDays: 180,
+    fallbackPriceSar: 199,
+    scope: SubscriptionPlanScope.combo,
+    popular: true,
+    benefits: [
+      SubscriptionBenefit('6 حصص مجانية للتجربة (3 كمي + 3 لفظي)'),
+      SubscriptionBenefit('كورس بابا الكمي كاملًا (تأسيس + بنوك + أقسام ذهبية)'),
+      SubscriptionBenefit('كورس بابا اللفظي كاملًا مع 30 اختبارًا شاملًا'),
+      SubscriptionBenefit('أكثر من 3000 سؤال وميزة أخطائي وخطة اختبارك'),
+      SubscriptionBenefit('وصول شامل للقسمين معًا لمدة 6 أشهر بأوفر سعر'),
+    ],
+  );
+
+  static const quantitativePlans = [monthly, quarterly, semiannual];
+  static const verbalAndComboPlans = [comboSemiannual, verbalSemiannual];
+  static const all = [
+    monthly,
+    quarterly,
+    semiannual,
+    comboSemiannual,
+    verbalSemiannual,
+  ];
 
   static SubscriptionPlan? fromProductId(String productId) {
     for (final plan in all) {

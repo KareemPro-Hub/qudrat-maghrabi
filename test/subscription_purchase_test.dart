@@ -210,4 +210,36 @@ void main() {
     expect(find.text(r'$11.99'), findsNothing);
     expect(find.byKey(const Key('saudi-riyal-symbol')), findsWidgets);
   });
+
+  testWidgets('verbal and combo plans can be purchased from the store screen', (
+    tester,
+  ) async {
+    final repository = _FakeStoreRepository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StoreSubscriptionScreen(
+            repository: repository,
+            initialFocusScope: SubscriptionPlanScope.verbal,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('plan-card-combo_semiannual')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-card-verbal_semiannual')), findsOneWidget);
+
+    final comboButton = find.byKey(const ValueKey('select-combo_semiannual'));
+    await tester.ensureVisible(comboButton);
+    await tester.pumpAndSettle();
+    await tester.tap(comboButton);
+    await tester.pump();
+
+    expect(repository.purchaseCalls, 1);
+    expect(repository.purchasedPlan, SubscriptionPlan.comboSemiannual);
+  });
 }

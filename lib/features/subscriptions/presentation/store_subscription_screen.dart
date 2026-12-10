@@ -25,9 +25,14 @@ String storePriceLabelForDisplay(String priceLabel) {
 }
 
 class StoreSubscriptionScreen extends StatefulWidget {
-  const StoreSubscriptionScreen({required this.repository, super.key});
+  const StoreSubscriptionScreen({
+    required this.repository,
+    this.initialFocusScope,
+    super.key,
+  });
 
   final SubscriptionRepository repository;
+  final SubscriptionPlanScope? initialFocusScope;
 
   @override
   State<StoreSubscriptionScreen> createState() =>
@@ -172,7 +177,7 @@ class _StoreSubscriptionScreenState extends State<StoreSubscriptionScreen> {
                         onManage: widget.repository.openSubscriptionManagement,
                       ),
                       const SizedBox(height: 26),
-                      Text(
+                       Text(
                         'اختر الباقة المناسبة',
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
@@ -182,7 +187,7 @@ class _StoreSubscriptionScreenState extends State<StoreSubscriptionScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'اشتراك متجدد تلقائيًا يفتح كل كورسات المنصة المدفوعة، ويمكن إلغاؤه من المتجر في أي وقت.',
+                        'اشترك في بابا الكمي، بابا اللفظي، أو الباكدج الشامل (كمي + لفظي) — ويمكنك إدارة الاشتراك من المتجر في أي وقت.',
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           height: 1.45,
@@ -195,7 +200,34 @@ class _StoreSubscriptionScreenState extends State<StoreSubscriptionScreen> {
                           final catalog =
                               snapshot.data ??
                               SubscriptionCatalog.unavailable();
+                          final focusVerbalOrCombo =
+                              widget.initialFocusScope ==
+                                  SubscriptionPlanScope.verbal ||
+                              widget.initialFocusScope ==
+                                  SubscriptionPlanScope.combo;
+                          final sections = focusVerbalOrCombo
+                              ? const [
+                                  (
+                                    title: 'الباكدج الشامل وبابا اللفظي',
+                                    plans: SubscriptionPlan.verbalAndComboPlans,
+                                  ),
+                                  (
+                                    title: 'باقات بابا الكمي',
+                                    plans: SubscriptionPlan.quantitativePlans,
+                                  ),
+                                ]
+                              : const [
+                                  (
+                                    title: 'باقات بابا الكمي',
+                                    plans: SubscriptionPlan.quantitativePlans,
+                                  ),
+                                  (
+                                    title: 'الباكدج الشامل وبابا اللفظي',
+                                    plans: SubscriptionPlan.verbalAndComboPlans,
+                                  ),
+                                ];
                           return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (snapshot.connectionState ==
                                   ConnectionState.waiting)
@@ -208,17 +240,33 @@ class _StoreSubscriptionScreenState extends State<StoreSubscriptionScreen> {
                                 ),
                               if (catalog.notice != null)
                                 _CatalogNotice(text: catalog.notice!),
-                              for (final plan in SubscriptionPlan.all) ...[
-                                _PlanCard(
-                                  offer: catalog.offerFor(plan),
-                                  processing:
-                                      _processingProductId == plan.productId,
-                                  purchaseBlocked:
-                                      _processingProductId != null ||
-                                      _restoring,
-                                  onSelect: () => _buy(plan),
+                              for (var s = 0; s < sections.length; s++) ...[
+                                if (s > 0) const SizedBox(height: 10),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    sections[s].title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: scheme.onSurface,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                  ),
                                 ),
-                                const SizedBox(height: 16),
+                                for (final plan in sections[s].plans) ...[
+                                  _PlanCard(
+                                    offer: catalog.offerFor(plan),
+                                    processing:
+                                        _processingProductId == plan.productId,
+                                    purchaseBlocked:
+                                        _processingProductId != null ||
+                                        _restoring,
+                                    onSelect: () => _buy(plan),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
                               ],
                             ],
                           );
@@ -435,6 +483,18 @@ class _PlanCard extends StatelessWidget {
   SubscriptionPlan get plan => offer.plan;
 
   _PlanPalette get palette => switch (plan.id) {
+    'combo_semiannual' => const _PlanPalette(
+      start: Color(0xFFB45309),
+      end: Color(0xFFFB923C),
+      accent: Color(0xFFEA580C),
+      ink: Color(0xFF54230F),
+    ),
+    'verbal_semiannual' => const _PlanPalette(
+      start: Color(0xFF9D174D),
+      end: Color(0xFFEC4899),
+      accent: Color(0xFFDB2777),
+      ink: Color(0xFF4C1032),
+    ),
     'quarterly' => const _PlanPalette(
       start: Color(0xFF8A0A55),
       end: Color(0xFFF01D91),
@@ -456,10 +516,24 @@ class _PlanCard extends StatelessWidget {
   };
 
   String get sectionTitle => switch (plan.id) {
+    'combo_semiannual' => 'كمي + لفظي معًا في اشتراك واحد أوفر',
+    'verbal_semiannual' => 'تأسيس وتدريب متكامل لقسم اللفظي',
     'quarterly' => 'تقدّم أسرع بخطة أكثر مرونة',
     'semiannual' => 'استعداد شامل حتى موعد الاختبار',
     _ => 'كل ما تحتاجه لبداية قوية',
   };
+
+  String get _buttonLabel => switch (plan.id) {
+    'combo_semiannual' => 'اشترك في الباكدج الشامل',
+    'verbal_semiannual' => 'اشترك في بابا اللفظي',
+    _ => 'اختر الباقة ${plan.name}',
+  };
+
+  ValueKey<String> get _buttonKey => ValueKey(
+    plan.scope == SubscriptionPlanScope.quantitative
+        ? 'select-${plan.duration}'
+        : 'select-${plan.id}',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -525,7 +599,7 @@ class _PlanCard extends StatelessWidget {
                         : null,
                   ),
                   child: FilledButton(
-                    key: ValueKey('select-${plan.duration}'),
+                    key: _buttonKey,
                     onPressed: offer.canPurchase && !purchaseBlocked
                         ? onSelect
                         : null,
@@ -550,7 +624,7 @@ class _PlanCard extends StatelessWidget {
                           )
                         : Text(
                             offer.canPurchase
-                                ? 'اختر الباقة ${plan.name}'
+                                ? _buttonLabel
                                 : 'بانتظار تفعيل المتجر',
                             style: const TextStyle(
                               fontSize: 15,

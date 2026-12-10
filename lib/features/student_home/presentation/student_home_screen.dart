@@ -28,6 +28,7 @@ import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_r
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_list_screen.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/data/subscription_repository.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/domain/student_subscription.dart';
+import 'package:qudrat_maghrabi_app/features/subscriptions/domain/subscription_plan.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/presentation/store_subscription_screen.dart';
 import 'package:qudrat_maghrabi_app/features/whats_new/data/whats_new_service.dart';
 import 'package:qudrat_maghrabi_app/features/whats_new/presentation/whats_new_screen.dart';
@@ -638,21 +639,15 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   }
 
   Future<void> _showVerbalAccess() async {
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('اشتراك بابا اللفظي'),
-        content: const Text(
-          'تقدر تبدأ بالحصص المجانية. لو عندك اشتراك اللفظي أو الباكدج الشامل، ادخل بنفس حساب اشتراكك لفتح باقي الدروس. شراء اللفظي من داخل التطبيق غير متاح حاليًا.',
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => StoreSubscriptionScreen(
+          repository: widget.subscriptionRepository,
+          initialFocusScope: SubscriptionPlanScope.verbal,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('حسنًا'),
-          ),
-        ],
       ),
     );
+    if (mounted) await _refresh();
   }
 
   Future<void> _showSubscriptions() async {

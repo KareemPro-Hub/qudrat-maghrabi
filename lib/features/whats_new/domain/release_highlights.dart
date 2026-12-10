@@ -102,7 +102,7 @@ abstract final class ReleaseHighlights {
             'يصلك تنبيه مباشر فور نزول أي اختبار أو قسم أو درس جديد حتى والتطبيق مغلق.',
       ),
       ReleaseHighlight(
-        icon: Icons.auto_awesome_rounded,
+        icon: Icons.workspace_premium_rounded,
         title: 'الأقسام الذهبية في الواجهة',
         description:
             'ادخل إلى الأقسام الذهبية مباشرة من الشريط السفلي بدءًا من القسم الأول دون بحث.',
