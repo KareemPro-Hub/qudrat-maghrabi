@@ -34,7 +34,7 @@ abstract final class ReleaseHighlights {
         icon: Icons.fact_check_outlined,
         title: 'أخطائي',
         description:
-            'راجع أخطاءك في الكمي واللفظي، وافتح فيديو شرح السؤال أثناء الحل من زر «عرفني الإجابة الصحيحة».',
+            'كل غلطة فرصة ترفع مستواك.\nراجع أخطاءك في الكمي واللفظي، حلّ الأسئلة من جديد، وتابع اللي صحّحته.',
         illustration: 'assets/whats_new/mistakes.png',
       ),
       ReleaseHighlight(
