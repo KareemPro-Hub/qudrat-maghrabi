@@ -105,15 +105,20 @@ class _WhatsNewScreenState extends State<WhatsNewScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: IconButton.filledTonal(
-                            tooltip: 'إغلاق الجديد في التحديث',
+                          child: TextButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            style: IconButton.styleFrom(
+                            style: TextButton.styleFrom(
                               backgroundColor: const Color(0x2EFFFFFF),
                               foregroundColor: Colors.white,
                               side: const BorderSide(color: Color(0x48FFFFFF)),
+                              minimumSize: const Size(0, 42),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              textStyle: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            icon: const Icon(Icons.close_rounded),
+                            child: const Text('إغلاق'),
                           ),
                         ),
                       ),

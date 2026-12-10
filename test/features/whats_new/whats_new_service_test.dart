@@ -114,7 +114,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('إغلاق الجديد في التحديث'));
+    await tester.tap(find.widgetWithText(TextButton, 'إغلاق'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('whats-new-screen')), findsNothing);
   });
