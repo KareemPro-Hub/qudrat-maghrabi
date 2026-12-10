@@ -89,6 +89,14 @@ export default function ComboCourseDetail() {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
+    const previousTitle = document.title
+    document.title = 'الباكدج الشامل — بابا الكمي وبابا اللفظي معًا | قدرات المغربي'
+    return () => {
+      document.title = previousTitle
+    }
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     setLoading(true)
 

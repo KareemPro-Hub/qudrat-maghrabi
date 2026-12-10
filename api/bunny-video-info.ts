@@ -18,6 +18,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const { videoId } = req.body ?? {}
   if (!videoId || typeof videoId !== 'string') return res.status(400).json({ error: 'videoId required' })
+  const safeVideoId = videoId.trim()
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(safeVideoId)) {
+    return res.status(400).json({ error: 'Invalid videoId' })
+  }
 
   // التحقق من الجلسة وصلاحية الأدمن
   const authHeader = req.headers.authorization
@@ -32,8 +36,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const { data: { user }, error: userError } = await supabase.auth.getUser(token)
   if (userError || !user) return res.status(401).json({ error: 'Invalid token' })
 
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (!profile || !ALLOWED_ROLES.includes(profile.role)) return res.status(403).json({ error: 'غير مصرح لك بهذا الإجراء' })
+  const { data: profile } = await supabase.from('profiles').select('role, is_active').eq('id', user.id).single()
+  if (!profile || profile.is_active !== true || !ALLOWED_ROLES.includes(profile.role)) {
+    return res.status(403).json({ error: 'غير مصرح لك بهذا الإجراء' })
+  }
 
   const LIBRARY_ID = process.env.BUNNY_STREAM_LIBRARY_ID
   const API_KEY = process.env.BUNNY_STREAM_API_KEY
@@ -41,7 +47,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     // جلب مدة الفيديو من Bunny Stream فقط — الغلاف بقى بيترفع مباشرة من لوحة الإدارة
-    const bunnyRes = await fetch(`https://video.bunnycdn.com/library/${LIBRARY_ID}/videos/${videoId}`, {
+    const bunnyRes = await fetch(`https://video.bunnycdn.com/library/${LIBRARY_ID}/videos/${encodeURIComponent(safeVideoId)}`, {
       headers: { AccessKey: API_KEY, accept: 'application/json' },
     })
     if (!bunnyRes.ok) return res.status(404).json({ error: 'الفيديو مش موجود على Bunny، تأكد من الرقم' })

@@ -82,7 +82,13 @@ export default function Auth() {
   const [enabledSocialProviders, setEnabledSocialProviders] = useState<Record<SocialProvider, boolean> | null>(null)
   const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null)
   useEffect(() => {
-    // reset transient state visually when switching tabs (not required functionally, keeps UX clean)
+    const previousTitle = document.title
+    document.title = mode === 'signup'
+      ? 'إنشاء حساب جديد | قدرات المغربي'
+      : 'تسجيل الدخول | قدرات المغربي'
+    return () => {
+      document.title = previousTitle
+    }
   }, [mode])
 
   useEffect(() => {

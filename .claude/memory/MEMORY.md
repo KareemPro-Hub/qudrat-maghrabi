@@ -1,4 +1,17 @@
-- **أحدث نقطة تسليم — 10 ديسمبر 2026:** **آيفون `1.1.14` (بناء Xcode Cloud #31 لالتزام `624ef6b`) أُرسل لمراجعة أبل بحالة `WAITING_FOR_REVIEW` مع `AFTER_APPROVAL` ✅** (`version d9715278-49de-489c-a373-48a297de757f`، `build 5efe9086-afe7-4c01-9f93-6223492119d6`، `submission 16e326be-4cd1-414f-a1c5-99644157e4c1`). اقرأ [حالة المشروع والإصدارات والخطوة التالية](resume_2026_12_10.md) أولًا. السجلات الأقدم أدناه تاريخية.
+- **أحدث نقطة تسليم — 10 ديسمبر 2026 (إصلاحات الفحص الشامل + تفعيل اشتراكات اللفظي والباكدج في تطبيقات الجوال ✅):**
+  - **المنصة وSupabase (`main` + Edge Functions حية ✅):**
+    1. فتح أول **3 دروس مجانية** في «بابا اللفظي» (`عود الضمير`، `الاستغناء`، `سؤال التعداد`) في القاعدة الحية لتطابق كروت الأسعار.
+    2. تحديث وصف المنصة في `platform_settings` ليشمل «القدرات الكمي واللفظي».
+    3. إصلاح إشعارات الجوال (`api/send-push.ts`) لدعم إرسال المدير العام لكورسات اللفظي واستبعاد الاشتراكات المنتهية (وكذلك في `api/send-whatsapp.ts`).
+    4. تقوية الأمان: إضافة فحص `is_active === true` في `bunny-video-info.ts` و`send-whatsapp.ts` و`create-student` (مرفوعة حيًّا v4)، والتحقق من صيغة `videoId` في `bunny-video-info.ts` و`bunny-token.ts`، وإضافة ترويسات الأمان + `noindex` لـ `/admin` في `vercel.json`، وعناوين SEO لصفحتَي `/courses/combo` و`/login`.
+    5. إضافة باقتي الشراء داخل التطبيق في `store_subscription_plans` وتحديث دالة `record_verified_store_subscription` لفتح الكورسين معًا في الباكدج، ونشر `verify-store-purchase` (v7):
+       - **`com.qudratmaghrabi.app.subscription.verbal.semiannual`** (`بابا اللفظي` — 6 أشهر — حصة اللفظي 50%).
+       - **`com.qudratmaghrabi.app.subscription.combo.semiannual`** (`الباكدج الشامل` — 6 أشهر — يفتح الكمي + اللفظي معًا — حصة اللفظي 25%).
+  - **تطبيق الجوال (`flutter-app`):** استبدال `Icons.auto_awesome_rounded` القديمة في `release_highlights.dart` بأيقونة نظيفة، وإضافة باقتي «الباكدج الشامل» و«بابا اللفظي» في `StoreSubscriptionScreen` وربط اشتراك اللفظي بشاشة المتجر مباشرة (نجح `dart analyze` + **106/106 اختبارًا**).
+  - **ما ينتظر تفعيل المتاجر:**
+    - **App Store Connect:** تسجيل دخول كريم لإنشاء المنتجين الجديدين (`verbal.semiannual` و`combo.semiannual`) وربطهما بالتحديث القادم (`1.1.15`). الإصدار `1.1.14` (بناء #31) ما زال `WAITING_FOR_REVIEW`.
+    - **Google Play Console:** الاختبار المغلق `1.1.13 (25)` وصل لـ **8 من 12 مختبرًا** (باقي 4). إنشاء اشتراكات جوجل بلاي ينتظر إعداد «حساب التاجر» في Play Console + إضافة السرّ `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` في Supabase قبل الإنتاج.
+  - السجل التفصيلي السابق للجلسة: [حالة المشروع والإصدارات](resume_2026_12_10.md).
 
 - **نقطة استئناف سابقة — 2026-12-08 (`Platform` على `main` حي بالكامل ✅ + Google Play الاختبار المغلق `1.1.12 (24)` نشط في 178 دولة ✅):**
   - **المنصة والموقع (`www.qudratmaghrabi.com`, `origin/main` = `db2df35`):**

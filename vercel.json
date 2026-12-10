@@ -23,6 +23,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/courses/combo",
+      "destination": "/page-meta/courses/combo.html"
+    },
+    {
       "source": "/courses/:id",
       "destination": "/index.html"
     },
@@ -76,6 +80,15 @@
   },
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
       "source": "/golden-sections/:sectionId/explanation",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
@@ -89,11 +102,20 @@
       ]
     },
     {
-      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed)",
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed|admin)",
       "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }

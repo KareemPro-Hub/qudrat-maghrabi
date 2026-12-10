@@ -54,12 +54,12 @@ async function getAdminContext(req: ApiRequest) {
   if (!user.id) return null
 
   const profileResponse = await fetch(
-    `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`,
+    `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,is_active`,
     { headers: { Authorization: authorization, apikey: supabaseAnonKey } },
   )
   if (!profileResponse.ok) return null
-  const profiles = await profileResponse.json() as Array<{ role?: string }>
-  if (profiles.length !== 1 || profiles[0].role !== 'admin') return null
+  const profiles = await profileResponse.json() as Array<{ role?: string; is_active?: boolean }>
+  if (profiles.length !== 1 || profiles[0].role !== 'admin' || profiles[0].is_active !== true) return null
 
   return { authorization, supabaseUrl, supabaseAnonKey }
 }
@@ -77,10 +77,12 @@ async function resolveRecipients(
   let rows: ProfileRow[] = []
   if (audience === 'course') {
     if (!courseId) throw new Error('COURSE_REQUIRED')
+    const nowIso = new Date().toISOString()
     const query = new URLSearchParams({
       select: 'profiles(id,phone,full_name)',
       course_id: `eq.${courseId}`,
       payment_status: 'eq.paid',
+      or: `(expires_at.is.null,expires_at.gt.${nowIso})`,
     })
     const response = await fetch(`${context.supabaseUrl}/rest/v1/enrollments?${query}`, { headers })
     if (!response.ok) throw new Error('RECIPIENTS_FETCH_FAILED')

@@ -43,13 +43,14 @@ async function verifyStaffCaller(req: ApiRequest) {
     .maybeSingle()
 
   if (error || !profile?.is_active || !STAFF_ROLES.has(profile.role)) return null
-  return { scoped, subject: profile.staff_subject || 'quantitative' }
+  return { scoped, staffSubject: profile.staff_subject || null }
 }
 
 async function resolveTargetUserIds(
   body: PushRequestBody,
   caller: NonNullable<Awaited<ReturnType<typeof verifyStaffCaller>>>,
-): Promise<string[]> {
+): Promise<{ userIds: string[]; subject: string }> {
+  const defaultSubject = caller.staffSubject || 'quantitative'
   if (Array.isArray(body.userIds) && body.userIds.length > 0) {
     const ids = [...new Set(body.userIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))]
     const allowed: string[] = []
@@ -58,7 +59,7 @@ async function resolveTargetUserIds(
       if (error) throw new Error('TARGET_LOOKUP_FAILED')
       allowed.push(...(data || []).map((row) => row.id))
     }
-    return allowed
+    return { userIds: allowed, subject: defaultSubject }
   }
 
   const admin = getSupabaseAdmin()
@@ -67,7 +68,7 @@ async function resolveTargetUserIds(
   if (audience === 'students') {
     const { data, error } = await caller.scoped.from('profiles').select('id').eq('role', 'student')
     if (error) throw new Error('TARGET_LOOKUP_FAILED')
-    return (data || []).map((row: { id: string }) => row.id)
+    return { userIds: (data || []).map((row: { id: string }) => row.id), subject: defaultSubject }
   }
 
   if (audience === 'team') {
@@ -76,35 +77,42 @@ async function resolveTargetUserIds(
       .select('id')
       .in('role', ['admin', 'teacher', 'content_manager', 'student_manager', 'quiz_manager'])
     if (error) throw new Error('TARGET_LOOKUP_FAILED')
-    return (data || []).map((row: { id: string }) => row.id)
+    return { userIds: (data || []).map((row: { id: string }) => row.id), subject: defaultSubject }
   }
 
   if (audience === 'course') {
     const courseId = (body.courseId || '').trim()
     if (!courseId) throw new Error('COURSE_REQUIRED')
     // Include students enrolled directly in the course OR in its parent bundle course.
-    const { data: courseRow } = await admin
+    let courseQuery = admin
       .from('courses')
-      .select('id, parent_course_id')
+      .select('id, parent_course_id, subject')
       .eq('id', courseId)
-      .eq('subject', caller.subject)
-      .maybeSingle()
+    if (caller.staffSubject) {
+      courseQuery = courseQuery.eq('subject', caller.staffSubject)
+    }
+    const { data: courseRow } = await courseQuery.maybeSingle()
 
-    if (!courseRow) return []
+    if (!courseRow) return { userIds: [], subject: caller.staffSubject || 'quantitative' }
     const courseIds = [courseId]
     if (courseRow?.parent_course_id) courseIds.push(courseRow.parent_course_id)
 
+    const nowIso = new Date().toISOString()
     const { data, error } = await admin
       .from('enrollments')
       .select('student_id')
       .eq('payment_status', 'paid')
       .in('course_id', courseIds)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
 
     if (error) throw new Error('TARGET_LOOKUP_FAILED')
-    return Array.from(new Set((data || []).map((row: { student_id: string }) => row.student_id).filter(Boolean)))
+    return {
+      userIds: Array.from(new Set((data || []).map((row: { student_id: string }) => row.student_id).filter(Boolean))),
+      subject: courseRow.subject || caller.staffSubject || 'quantitative',
+    }
   }
 
-  return []
+  return { userIds: [], subject: defaultSubject }
 }
 
 async function fetchDeviceTokens(userIds: string[]): Promise<PushDeviceToken[]> {
@@ -146,7 +154,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     if (action === 'status') {
-      const userIds = await resolveTargetUserIds(body, caller)
+      const { userIds } = await resolveTargetUserIds(body, caller)
       let devicesCount = 0
       let tableReady = true
       try {
@@ -177,7 +185,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(400).json({ error: 'العنوان ونص الإشعار مطلوبان.' })
     }
 
-    const userIds = await resolveTargetUserIds(body, caller)
+    const { userIds, subject: targetSubject } = await resolveTargetUserIds(body, caller)
     if (userIds.length === 0) {
       return res.status(200).json({
         success: true,
@@ -196,7 +204,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const admin = getSupabaseAdmin()
     let inAppCreated = 0
     if (body.createInApp) {
-      const rows = userIds.map((userId) => ({ user_id: userId, title, body: messageBody, type, subject: caller.subject }))
+      const rows = userIds.map((userId) => ({ user_id: userId, title, body: messageBody, type, subject: targetSubject }))
       for (let i = 0; i < rows.length; i += 200) {
         const chunk = rows.slice(i, i + 200)
         const { error } = await admin.from('notifications').insert(chunk)

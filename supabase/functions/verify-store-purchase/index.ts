@@ -16,6 +16,8 @@ const PRODUCT_IDS = new Set([
   'com.qudratmaghrabi.app.subscription.monthly',
   'com.qudratmaghrabi.app.subscription.quarterly',
   'com.qudratmaghrabi.app.subscription.semiannual',
+  'com.qudratmaghrabi.app.subscription.verbal.semiannual',
+  'com.qudratmaghrabi.app.subscription.combo.semiannual',
 ])
 
 const cors = {

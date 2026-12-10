@@ -19,7 +19,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (
     typeof videoId !== 'string'
     || typeof courseId !== 'string'
-    || videoId.trim().length === 0
+    || !/^[A-Za-z0-9_-]{6,80}$/.test(videoId.trim())
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(courseId.trim())
   ) {
     return res.status(400).json({ error: 'videoId and courseId required' })
@@ -64,7 +64,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const BUNNY_API_KEY = process.env.BUNNY_STREAM_API_KEY
   if (BUNNY_API_KEY && req.body?.fastStart !== true) {
     try {
-      const bunnyRes = await fetch(`https://video.bunnycdn.com/library/${LIBRARY_ID}/videos/${safeVideoId}`, {
+      const bunnyRes = await fetch(`https://video.bunnycdn.com/library/${LIBRARY_ID}/videos/${encodeURIComponent(safeVideoId)}`, {
         headers: { AccessKey: BUNNY_API_KEY, accept: 'application/json' },
         signal: AbortSignal.timeout(1_500),
       })
