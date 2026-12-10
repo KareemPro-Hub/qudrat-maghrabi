@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
-import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
-import 'package:qudrat_maghrabi_app/features/whats_new/domain/release_highlights.dart';
-import 'package:qudrat_maghrabi_app/shared/widgets/qm_gradient_button.dart';
+import 'dart:math' as math;
 
-/// شاشة «الجديد في التحديث»: كروت لمزايا الإصدار، بهوية قدرات المغربي.
-class WhatsNewScreen extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qudrat_maghrabi_app/features/whats_new/domain/release_highlights.dart';
+
+class WhatsNewScreen extends StatefulWidget {
   const WhatsNewScreen({
     required this.version,
     required this.highlights,
@@ -16,80 +15,179 @@ class WhatsNewScreen extends StatelessWidget {
   final List<ReleaseHighlight> highlights;
 
   @override
+  State<WhatsNewScreen> createState() => _WhatsNewScreenState();
+}
+
+class _WhatsNewScreenState extends State<WhatsNewScreen> {
+  final _controller = PageController();
+  var _pageIndex = 0;
+
+  int get _pageCount => widget.highlights.length + 1;
+  bool get _lastPage => _pageIndex == _pageCount - 1;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _advance() {
+    if (_lastPage) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final next = _pageIndex + 1;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(next);
+    } else {
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      key: const Key('whats-new-screen'),
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: QmGradients.softBackground),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          gradient: QmGradients.brand,
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: QmColors.pink.withValues(alpha: 0.28),
-                              blurRadius: 30,
-                              offset: const Offset(0, 14),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.rocket_launch_rounded,
-                          color: Colors.white,
-                          size: 42,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'الجديد في التحديث',
-                      textAlign: TextAlign.center,
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: QmColors.textPrimary,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'الإصدار $version — إضافات تقرّبك من الـ 100٪',
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: QmColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    for (var index = 0; index < highlights.length; index++)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          key: const Key('whats-new-screen'),
+          backgroundColor: const Color(0xFF5520AB),
+          body: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                stops: [0, .42, .74, 1],
+                colors: [
+                  Color(0xFF5322AB),
+                  Color(0xFF7631BF),
+                  Color(0xFFB43283),
+                  Color(0xFFCC535B),
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: Column(
+                    children: [
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _HighlightCard(
-                          highlight: highlights[index],
-                          index: index,
+                        padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+                        child: Semantics(
+                          label: 'الشاشة ${_pageIndex + 1} من $_pageCount',
+                          child: ExcludeSemantics(
+                            child: Row(
+                              spacing: 6,
+                              children: List.generate(_pageCount, (index) {
+                                return Expanded(
+                                  child: Container(
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: index == _pageIndex
+                                          ? Colors.white
+                                          : const Color(0x56FFFFFF),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
                         ),
                       ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton.filledTonal(
+                            tooltip: 'إغلاق الجديد في التحديث',
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: IconButton.styleFrom(
+                              backgroundColor: const Color(0x2EFFFFFF),
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Color(0x48FFFFFF)),
+                            ),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: PageView.builder(
+                          key: const Key('whats-new-stories'),
+                          controller: _controller,
+                          itemCount: _pageCount,
+                          onPageChanged: (index) =>
+                              setState(() => _pageIndex = index),
+                          itemBuilder: (context, index) {
+                            if (index == 0) {
+                              return _StoryPage(
+                                key: const PageStorageKey('whats-new-welcome'),
+                                title: 'الجديد في التحديث',
+                                description:
+                                    'تعرّف على إضافات المذاكرة والتدريب في تطبيقك.',
+                                version: widget.version,
+                                illustration: 'assets/whats_new/welcome.png',
+                              );
+                            }
+                            final highlight = widget.highlights[index - 1];
+                            return _StoryPage(
+                              key: PageStorageKey('whats-new-feature-$index'),
+                              title: highlight.title,
+                              description: highlight.description,
+                              illustration: highlight.illustration,
+                              icon: highlight.icon,
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                        child: FilledButton(
+                          key: const Key('whats-new-continue'),
+                          onPressed: _advance,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFD260),
+                            foregroundColor: const Color(0xFF301832),
+                            minimumSize: const Size(double.infinity, 56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 12,
+                            ),
+                            side: const BorderSide(color: Color(0xFFFFE7A3)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            textStyle: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 22),
+                              Expanded(
+                                child: Text(
+                                  _lastPage ? 'ابدأ' : 'التالي',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const Icon(Icons.arrow_forward_rounded, size: 22),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: QmGradientButton(
-                  key: const Key('whats-new-continue'),
-                  label: 'متابعة',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -97,80 +195,97 @@ class WhatsNewScreen extends StatelessWidget {
   }
 }
 
-class _HighlightCard extends StatelessWidget {
-  const _HighlightCard({required this.highlight, required this.index});
+class _StoryPage extends StatelessWidget {
+  const _StoryPage({
+    required this.title,
+    required this.description,
+    this.illustration,
+    this.icon = Icons.rocket_launch_rounded,
+    this.version,
+    super.key,
+  });
 
-  final ReleaseHighlight highlight;
-  final int index;
+  final String title;
+  final String description;
+  final String? illustration;
+  final IconData icon;
+  final String? version;
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + index * 140),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(
-          offset: Offset(0, (1 - value) * 18),
-          child: child,
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: QmColors.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: QmColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: QmColors.purple.withValues(alpha: 0.07),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
+    final theme = Theme.of(context).textTheme;
+    final asset = illustration;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final artSize = (constraints.maxHeight * .57).clamp(110.0, 338.0);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(0.0, constraints.maxHeight - 24),
             ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: QmColors.lavender,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(highlight.icon, color: QmColors.accent, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox.square(
+                  dimension: artSize,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [Color(0x42FFCC66), Color(0x00FFCC66)],
+                      ),
+                    ),
+                    child: asset == null
+                        ? Icon(icon, color: const Color(0xFFFFD260), size: 96)
+                        : Image.asset(asset, excludeFromSemantics: true),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (version case final String version) ...[
                   Text(
-                    highlight.title,
-                    style: TextStyle(
-                      color: QmColors.textPrimary,
-                      fontSize: 17,
-                      height: 1.35,
+                    'قدرات المغربي',
+                    textAlign: TextAlign.center,
+                    style: theme.titleMedium?.copyWith(
+                      color: const Color(0xFFFFE3A1),
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 6),
                   Text(
-                    highlight.description,
-                    style: TextStyle(
-                      color: QmColors.textSecondary,
-                      fontSize: 14,
+                    'الإصدار $version',
+                    textAlign: TextAlign.center,
+                    style: theme.bodyMedium?.copyWith(color: Colors.white),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: theme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 370),
+                  child: Text(
+                    description,
+                    textAlign: TextAlign.center,
+                    style: theme.bodyLarge?.copyWith(
+                      color: const Color(0xFFFDF0FA),
                       height: 1.6,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

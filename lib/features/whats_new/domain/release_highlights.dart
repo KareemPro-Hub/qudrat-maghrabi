@@ -6,11 +6,13 @@ class ReleaseHighlight {
     required this.icon,
     required this.title,
     required this.description,
+    this.illustration,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final String? illustration;
 }
 
 /// مزايا كل إصدار، بالاسم المطابق لـ `AppMetadata.versionName`.
@@ -20,6 +22,28 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.14': [
+      ReleaseHighlight(
+        icon: Icons.menu_book_rounded,
+        title: 'بابا اللفظي',
+        description: 'دروس اللفظي وبنوك المهارات، مع 30 اختبارًا شاملًا.',
+        illustration: 'assets/whats_new/verbal.png',
+      ),
+      ReleaseHighlight(
+        icon: Icons.fact_check_outlined,
+        title: 'أخطائي',
+        description:
+            'راجع أخطاءك في الكمي واللفظي، وافتح فيديو شرح السؤال أثناء الحل من زر «عرفني الإجابة الصحيحة».',
+        illustration: 'assets/whats_new/mistakes.png',
+      ),
+      ReleaseHighlight(
+        icon: Icons.timer_outlined,
+        title: 'تحدّي المحاكاة',
+        description:
+            'حلّ 11 سؤالًا من الأقسام الذهبية في 11 دقيقة، مع مسودة لكل سؤال.',
+        illustration: 'assets/whats_new/simulation.png',
+      ),
+    ],
     '1.1.13': [
       ReleaseHighlight(
         icon: Icons.menu_book_rounded,

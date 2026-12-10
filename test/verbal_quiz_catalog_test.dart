@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/domain/verbal_quiz_catalog.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/presentation/verbal_section_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_learning/domain/course_learning_content.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_screen.dart';
 
@@ -89,17 +91,35 @@ void main() {
   testWidgets(
     'answer explanation is visible with the question before an answer is selected',
     (tester) async {
+      final repository = _QuizWithExplanation();
       await tester.pumpWidget(
         MaterialApp(
           home: QuizAttemptScreen(
             quiz: FakeStudentQuizRepository.sampleQuiz,
-            repository: _QuizWithExplanation(),
+            repository: repository,
             watermark: 'student',
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('عرفني الإجابة الصحيحة'), findsOneWidget);
+      final explanation = find.text('عرفني الإجابة الصحيحة');
+      expect(explanation, findsOneWidget);
+      expect(
+        tester.getTopLeft(explanation).dy,
+        lessThan(tester.getTopLeft(find.byType(Image)).dy),
+      );
+      await tester.tap(explanation);
+      await tester.pumpAndSettle();
+      expect(find.text('شرح الإجابة'), findsOneWidget);
+      expect(repository.requestedVideo, (
+        FakeStudentQuizRepository.sampleQuiz.courseId,
+        'video',
+      ));
+      expect(repository.submitCalls, 0);
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('سؤال له شرح'), findsOneWidget);
       await tester.tap(find.text('التالي'));
       await tester.pumpAndSettle();
       expect(find.textContaining('سؤال بلا شرح'), findsOneWidget);
@@ -109,6 +129,17 @@ void main() {
 }
 
 class _QuizWithExplanation extends FakeStudentQuizRepository {
+  (String, String)? requestedVideo;
+
+  @override
+  Future<BunnyEmbedCredentials> requestExplanationVideo({
+    required String courseId,
+    required String videoId,
+  }) async {
+    requestedVideo = (courseId, videoId);
+    throw const QuizFailure('تعذّر تحميل فيديو الاختبار');
+  }
+
   @override
   Future<List<QuizQuestion>> loadQuestions({required String quizId}) async => [
     QuizQuestion(
@@ -118,7 +149,8 @@ class _QuizWithExplanation extends FakeStudentQuizRepository {
       options: const {'a': 'اختيار أول', 'b': 'اختيار ثانٍ'},
       marks: 1,
       orderIndex: 1,
-      explanationVideoId: 'video',
+      imageUrl: 'https://example.invalid/question.png',
+      explanationVideoId: ' video ',
     ),
     QuizQuestion(
       id: 'no-explanation-question',
@@ -127,6 +159,7 @@ class _QuizWithExplanation extends FakeStudentQuizRepository {
       options: const {'a': 'اختيار أول', 'b': 'اختيار ثانٍ'},
       marks: 1,
       orderIndex: 2,
+      explanationVideoId: '  ',
     ),
   ];
 }

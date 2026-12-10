@@ -62,13 +62,19 @@ void main() {
 
     expect(find.byKey(const Key('whats-new-screen')), findsOneWidget);
     expect(find.text('الجديد في التحديث'), findsOneWidget);
+    expect(find.text('الإصدار ${AppMetadata.versionName}'), findsOneWidget);
+    final next = find.byKey(const Key('whats-new-continue'));
     for (final highlight in ReleaseHighlights.forVersion(
       AppMetadata.versionName,
     )) {
+      expect(find.text('التالي'), findsOneWidget);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
       expect(find.text(highlight.title), findsOneWidget);
     }
 
-    await tester.tap(find.byKey(const Key('whats-new-continue')));
+    expect(find.text('ابدأ'), findsOneWidget);
+    await tester.tap(next);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('whats-new-screen')), findsNothing);
     expect(find.text('هدية البداية'), findsOneWidget);
@@ -76,6 +82,39 @@ void main() {
     // فتح التطبيق مرة تانية على نفس الإصدار.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(createTestApp(repository));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('whats-new-screen')), findsNothing);
+  });
+
+  testWidgets('the story can be swiped and dismissed on a compact display', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({'remember_me': true});
+    final repository = FakeAuthRepository(
+      restoredProfile: FakeAuthRepository.studentProfile,
+    );
+    await tester.pumpWidget(createTestApp(repository));
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.byKey(const Key('whats-new-stories')),
+      const Offset(280, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        ReleaseHighlights.forVersion(AppMetadata.versionName).first.title,
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('إغلاق الجديد في التحديث'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('whats-new-screen')), findsNothing);
   });

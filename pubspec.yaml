@@ -2,7 +2,7 @@ name: qudrat_maghrabi_app
 description: "تطبيق قدرات المغربي للطلاب."
 publish_to: 'none'
 
-version: 1.1.13+25
+version: 1.1.14+26
 
 environment:
   sdk: ^3.12.2
@@ -33,6 +33,7 @@ flutter:
 
   assets:
     - assets/brand/
+    - assets/whats_new/
 
   fonts:
     - family: FrutigerArabic

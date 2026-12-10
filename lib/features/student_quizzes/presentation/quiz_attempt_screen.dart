@@ -322,17 +322,21 @@ class _QuizAttemptScreenState extends State<QuizAttemptScreen>
             physics: const NeverScrollableScrollPhysics(),
             itemCount: questions.length,
             onPageChanged: (index) => setState(() => _currentIndex = index),
-            itemBuilder: (context, index) => _QuestionView(
-              question: questions[index],
-              number: index + 1,
-              selected: _answers[questions[index].id],
-              onSelected: (answer) {
-                setState(() => _answers[questions[index].id] = answer);
-              },
-              onExplain: () => _openExplanationVideo(
-                videoId: questions[index].explanationVideoId!,
-              ),
-            ),
+            itemBuilder: (context, index) {
+              final question = questions[index];
+              final videoId = question.explanationVideoId?.trim();
+              return _QuestionView(
+                question: question,
+                number: index + 1,
+                selected: _answers[question.id],
+                onSelected: (answer) {
+                  setState(() => _answers[question.id] = answer);
+                },
+                onExplain: videoId == null || videoId.isEmpty
+                    ? null
+                    : () => _openExplanationVideo(videoId: videoId),
+              );
+            },
           ),
         ),
         _QuestionNavigator(
@@ -363,7 +367,7 @@ class _QuestionView extends StatelessWidget {
   final int number;
   final String? selected;
   final ValueChanged<String> onSelected;
-  final VoidCallback onExplain;
+  final VoidCallback? onExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +399,18 @@ class _QuestionView extends StatelessWidget {
                 fontWeight: FontWeight.w900,
               ),
             ),
+            if (onExplain != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onExplain,
+                icon: const Icon(Icons.play_circle_fill_rounded),
+                label: const Text('عرفني الإجابة الصحيحة'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: QmColors.purple,
+                  minimumSize: const Size.fromHeight(46),
+                ),
+              ),
+            ],
             if (question.imageUrl != null) ...[
               const SizedBox(height: 16),
               ClipRRect(
@@ -421,21 +437,6 @@ class _QuestionView extends StatelessWidget {
                 },
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 label: Text(question.linkText ?? 'فتح الرابط المرفق'),
-              ),
-            ],
-            if (question.explanationVideoId?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: onExplain,
-                  icon: const Icon(Icons.play_circle_fill_rounded),
-                  label: const Text('عرفني الإجابة الصحيحة'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: QmColors.purple,
-                    minimumSize: const Size.fromHeight(46),
-                  ),
-                ),
               ),
             ],
             const SizedBox(height: 18),
