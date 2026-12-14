@@ -32,15 +32,19 @@ export default function SiteNav() {
     navigate('/')
   }
 
+  const isStudent = Boolean(user && profile?.role === 'student')
+  const homePath = isStudent ? '/dashboard' : '/'
+  const navLinks = links.map((l) => (l.to === '/' ? { ...l, to: homePath } : l))
+
   return (
     <div className="qm-topbar">
       <nav className="qm-nav qm-wrap">
-        <Link className="qm-brand qm-brand-full" to="/">
+        <Link className="qm-brand qm-brand-full" to={homePath}>
           <img src="/home/brand/logo.png" alt="قدرات المغربي" />
         </Link>
 
         <div className="qm-nav-links">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.label} to={l.to}>
               <span className="qm-nav-icon" aria-hidden="true"><img src={l.icon} alt="" /></span>{l.label}
             </Link>
@@ -70,7 +74,7 @@ export default function SiteNav() {
 
       {open && (
         <div className="qm-topbar-mobile open qm-wrap">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.label} to={l.to} onClick={() => setOpen(false)}>{l.label}</Link>
           ))}
           {user ? (

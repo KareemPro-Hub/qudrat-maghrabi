@@ -68,7 +68,7 @@ export default function LearnChapters() {
   return (
     <div className="lesson-hub-page" dir="rtl">
       <header className="hub-header">
-        <Link className="hub-logo" to="/" aria-label="قدرات المغربي">
+        <Link className="hub-logo" to={profile?.role === 'student' ? '/dashboard' : '/'} aria-label="قدرات المغربي">
           <img src="/admin/logo.png" alt="قدرات المغربي" />
         </Link>
         <nav className="hub-breadcrumb" aria-label="مسار الكورس">

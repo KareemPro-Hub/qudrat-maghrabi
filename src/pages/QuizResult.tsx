@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, Link, useLocation } from 'react-router-dom'
 import { EXAM_PLAN_PATH } from '../lib/examPlan'
-import { CheckCircle, XCircle, Trophy, RotateCcw, Home, BookOpen, Play, X } from 'lucide-react'
+import { CheckCircle, XCircle, Trophy, RotateCcw, Home, BookOpen, Play, ListChecks } from 'lucide-react'
+import { STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
 import { supabase } from '../lib/supabase'
 import ExplanationVideo from '../components/ExplanationVideo'
 
@@ -131,6 +132,11 @@ export default function QuizResult() {
           {!result.passed && (
             <Link to={`/quiz/${quizId}`} state={{ fromExamPlan }} className="btn-primary flex-1 py-3 flex items-center justify-center gap-2">
               <RotateCcw size={16} /> إعادة الاختبار
+            </Link>
+          )}
+          {result.score < result.total_marks && (
+            <Link to={STUDENT_MISTAKES_PATH} className="btn-outline py-3 px-4 flex items-center justify-center gap-2">
+              <ListChecks size={16} /> مراجعة أخطائي
             </Link>
           )}
         </div>

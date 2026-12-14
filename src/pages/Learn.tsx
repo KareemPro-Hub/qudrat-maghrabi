@@ -461,7 +461,7 @@ export default function Learn() {
       </svg>
 
       <header className="hub-header">
-        <Link className="hub-logo" to="/" aria-label="قدرات المغربي">
+        <Link className="hub-logo" to={profile?.role === 'student' ? '/dashboard' : '/'} aria-label="قدرات المغربي">
           <img src="/admin/logo.png" alt="قدرات المغربي" />
         </Link>
 

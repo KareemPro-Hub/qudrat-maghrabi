@@ -85,7 +85,7 @@ export default function VerbalDashboard() {
     <div className="student-shell" dir="rtl">
       {activity && (
         <aside className="student-sidebar" aria-label="قائمة طالب اللفظي">
-          <Link className="student-brand" to="/" aria-label="العودة إلى الصفحة الرئيسية">
+          <Link className="student-brand" to="/dashboard" aria-label="العودة إلى رئيسية لوحة الطالب">
             <img src="/admin/logo.png" alt="قدرات المغربي" />
           </Link>
           <nav className="student-nav student-nav--compact-four" aria-label="التنقل في اللفظي">
