@@ -79,7 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   let attemptQuery = supabase
     .from('payment_attempts')
-    .select('id, status, amount_minor, currency, student_id, course_id, enrollment_id, discount_code_id, metadata')
+    .select('id, status, amount_minor, currency, provider_order_id, discount_code_id, metadata')
     .eq('provider', 'paymob')
 
   if (attemptId) {
@@ -100,34 +100,66 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const callbackAmount = Number(transaction.amount_cents)
   const callbackCurrency = asString(transaction.currency)?.toUpperCase()
   const callbackIntegrationId = getTransactionIntegrationId(transaction)
+  const isPending = asBoolean(transaction.pending)
+  const isRefunded = asBoolean(transaction.is_refunded)
+  const isVoided = asBoolean(transaction.is_voided)
+  const isReversal = attempt.status === 'paid' && (isRefunded || isVoided)
+  const amountMatches = isReversal
+    ? callbackAmount > 0 && callbackAmount <= Number(attempt.amount_minor)
+    : callbackAmount === Number(attempt.amount_minor)
 
   if (
     !Number.isSafeInteger(callbackAmount)
-    || callbackAmount !== Number(attempt.amount_minor)
+    || !amountMatches
+    || (isReversal && (!providerOrderId || providerOrderId !== attempt.provider_order_id))
     || callbackCurrency !== String(attempt.currency).toUpperCase()
     || !paymob.integrationIds.includes(callbackIntegrationId)
   ) {
     console.warn('Rejected Paymob callback with mismatched payment data', {
       attemptId: attempt.id,
-      amountMatches: callbackAmount === Number(attempt.amount_minor),
+      amountMatches,
       currencyMatches: callbackCurrency === String(attempt.currency).toUpperCase(),
       integrationMatches: paymob.integrationIds.includes(callbackIntegrationId),
     })
     return res.status(409).json({ error: 'PAYMENT_DATA_MISMATCH' })
   }
 
+  const hasError = asBoolean(transaction.error_occured)
   const succeeded = asBoolean(transaction.success)
-    && !asBoolean(transaction.pending)
-    && !asBoolean(transaction.error_occured)
-    && !asBoolean(transaction.is_voided)
-    && !asBoolean(transaction.is_refunded)
+    && !isPending
+    && !hasError
+    && !isVoided
+    && !isRefunded
 
   if (!succeeded) {
+    // Keep pending callbacks in pending state without releasing coupon reservations prematurely.
+    if (isPending) {
+      return res.status(200).json({ received: true, status: attempt.status === 'paid' ? 'paid' : 'pending' })
+    }
+
+    // Record post-payment refunds or voids and alert active admins instead of silently ignoring them.
+    if (isReversal) {
+      const refundKind = isRefunded ? 'refunded' : 'voided'
+      const { error } = await supabase.rpc('record_paymob_reversal', {
+        p_attempt_id: attempt.id,
+        p_transaction_id: transactionId,
+        p_order_id: providerOrderId,
+        p_kind: refundKind,
+        p_amount_minor: callbackAmount,
+      })
+      if (error) {
+        console.error('Paymob reversal recording failed', error)
+        return res.status(500).json({ error: 'REVERSAL_RECORDING_FAILED' })
+      }
+
+      return res.status(200).json({ received: true, status: refundKind })
+    }
+
     if (attempt.status !== 'paid') {
       const reason = asString(transaction.data)
         || asString(transaction.error_occured)
         || 'payment_declined'
-      await supabase
+      const { data: failed, error: failureError } = await supabase
         .from('payment_attempts')
         .update({
           status: 'failed',
@@ -137,13 +169,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           failure_reason: reason.slice(0, 500),
         })
         .eq('id', attempt.id)
+        .neq('status', 'paid')
+        .select('id')
+        .maybeSingle()
+
+      if (failureError) {
+        console.error('Paymob failure recording failed', failureError)
+        return res.status(500).json({ error: 'CALLBACK_PROCESSING_FAILED' })
+      }
+      if (!failed) return res.status(200).json({ received: true, status: 'paid' })
 
       if (attempt.discount_code_id) {
         const { error: releaseError } = await supabase.rpc(
           'release_discount_code_reservation',
           { p_attempt_id: attempt.id },
         )
-        if (releaseError) console.error('Discount reservation release failed', releaseError)
+        if (releaseError) {
+          console.error('Discount reservation release failed', releaseError)
+          return res.status(500).json({ error: 'CALLBACK_PROCESSING_FAILED' })
+        }
       }
     }
     return res.status(200).json({ received: true, status: 'failed' })

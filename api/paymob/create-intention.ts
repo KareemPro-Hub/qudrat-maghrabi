@@ -9,6 +9,7 @@ import {
   getSupabaseAdmin,
   isUuid,
   parseBody,
+  sendEnrollmentEmail,
   splitCustomerName,
   toMinorUnits,
 } from '../../server/paymob.js'
@@ -191,6 +192,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         attempt_id: string
         course_id: string
         expires_at: string
+      }
+
+      try {
+        await sendEnrollmentEmail({
+          email: profile.email || user.email,
+          studentName: profile.full_name,
+          courseName: plan.name_ar || course.title,
+          courseId: grantedSubscription.course_id,
+        })
+      } catch (emailError) {
+        console.error('Free coupon enrollment email failed', emailError)
       }
 
       return res.status(200).json({

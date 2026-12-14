@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: callerProfile, error: callerProfileError } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, is_active')
       .eq('id', user.id)
       .single()
 
@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
       console.error('Could not load caller profile', callerProfileError)
       return json({ error: 'تعذّر التحقق من صلاحيات الحساب' }, 500)
     }
-    if (!ALLOWED_CALLER_ROLES.has(callerProfile.role)) {
+    if (!callerProfile.is_active || !ALLOWED_CALLER_ROLES.has(callerProfile.role)) {
       return json({ error: 'غير مصرح لك بحذف الطلاب' }, 403)
     }
 
