@@ -117,6 +117,14 @@ export default function Checkout() {
     return () => controller.abort()
   }, [user, course?.id, plan?.plan_code, appliedCoupon?.percent])
 
+  useEffect(() => {
+    if (!user || !course?.id) return
+    void supabase.rpc('record_checkout_visit', {
+      p_plan_code: plan?.plan_code || planCode || null,
+      p_course_id: course.id,
+    }).then(() => undefined, () => undefined)
+  }, [user?.id, course?.id, plan?.plan_code, planCode])
+
   async function fetchPurchaseDetails() {
     setLoading(true)
     try {

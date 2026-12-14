@@ -76,6 +76,9 @@
     },
     "api/send-push.ts": {
       "maxDuration": 30
+    },
+    "api/process-recovery-reminder.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
