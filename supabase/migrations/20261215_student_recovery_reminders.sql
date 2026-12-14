@@ -510,7 +510,7 @@ begin
   loop
     begin
       perform net.http_post(
-        url := 'https://www.qudratmaghrabi.com/api/process-recovery-reminder',
+        url := 'https://www.qudratmaghrabi.com/api/notify-owner-payment',
         headers := jsonb_build_object('Content-Type', 'application/json'),
         body := jsonb_build_object('reminder_id', item.id, 'token', item.dispatch_token),
         timeout_milliseconds := 25000

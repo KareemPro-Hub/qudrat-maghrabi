@@ -1,8 +1,12 @@
 import { getSupabaseAdmin, type ApiRequest, type ApiResponse } from '../server/paymob.js'
 import { buildOwnerPaymentMessage, processOwnerPaymentEmail, type OwnerPaymentEmail } from '../server/owner-payment-email.js'
+import { handleStudentRecoveryReminder } from '../server/student-recovery-handler.js'
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' })
+  if (req.body && typeof (req.body as { reminder_id?: unknown }).reminder_id === 'string') {
+    return handleStudentRecoveryReminder(req, res)
+  }
   const key = process.env.RESEND_API_KEY
   if (!key) return res.status(503).json({ error: 'EMAIL_NOT_CONFIGURED' })
   try {

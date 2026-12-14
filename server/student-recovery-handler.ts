@@ -1,15 +1,15 @@
-import { getSupabaseAdmin, type ApiRequest, type ApiResponse } from '../server/paymob.js'
+import { getSupabaseAdmin, type ApiRequest, type ApiResponse } from './paymob.js'
 import {
   dispatchPushNotifications,
   readPushProviderConfig,
   type PushDeviceToken,
-} from '../server/push-delivery.js'
+} from './push-delivery.js'
 import {
   processStudentRecoveryReminder,
   type StudentRecoveryReminder,
-} from '../server/student-recovery.js'
+} from './student-recovery.js'
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
+export async function handleStudentRecoveryReminder(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' })
 
   try {
