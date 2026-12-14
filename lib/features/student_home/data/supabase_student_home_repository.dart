@@ -141,10 +141,16 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
       final childCoursesCount = childCountByParent[id] ?? 0;
       final price = _asDouble(row['price']);
       final parentCourseId = row['parent_course_id'] as String?;
-      // نفس شرط has_active_course_access على السيرفر بالظبط: الكورس المنشور
-      // اللي سعره 0 ومالوش كورسات فرعية متاح للكل من غير اشتراك. من غير
-      // الشرط ده كان التطبيق يقفل محتوى السيرفر أصلًا بيسمح بيه.
-      final isFreeLeafCourse = price <= 0 && childCoursesCount == 0;
+      final rawSubject = (row['subject'] as String?)?.trim().toLowerCase();
+      final subject = rawSubject == 'verbal' ? 'verbal' : 'quantitative';
+      // نفس شرط has_active_course_access على السيرفر بالظبط: الكورس الكمي
+      // المنشور اللي سعره 0 ومالوش كورسات فرعية وليس الأقسام الذهبية متاح للكل.
+      final isFreeLeafCourse =
+          rawSubject == 'quantitative' &&
+          row['price'] != null &&
+          price == 0 &&
+          childCoursesCount == 0 &&
+          id != CourseLabels.goldenSectionsCourseId;
       final hasAccess =
           isFreeLeafCourse ||
           activeCourseIds.contains(id) ||
@@ -173,9 +179,6 @@ class SupabaseStudentHomeRepository implements StudentHomeRepository {
       currentLesson ??= accessibleLessons.isEmpty
           ? null
           : accessibleLessons.first;
-
-      final rawSubject = (row['subject'] as String?)?.trim().toLowerCase();
-      final subject = rawSubject == 'verbal' ? 'verbal' : 'quantitative';
 
       return StudentCourse(
         id: id,

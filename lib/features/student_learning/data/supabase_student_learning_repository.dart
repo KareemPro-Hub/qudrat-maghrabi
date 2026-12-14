@@ -25,7 +25,7 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
         .from('courses')
         .select(
           'id, title, description, thumbnail_url, price, '
-          'parent_course_id, is_published',
+          'parent_course_id, is_published, subject',
         )
         .eq('id', courseId)
         .eq('is_published', true)
@@ -191,9 +191,15 @@ class SupabaseStudentLearningRepository implements StudentLearningRepository {
         .where((lesson) => lesson.chapterId == null)
         .toList();
     final price = _asDouble(course['price']);
+    final rawSubject = (course['subject'] as String?)?.trim().toLowerCase();
     final hasActiveEnrollment = enrollmentRows.any(_isActiveEnrollment);
     final hasChildCourses = await hasChildCoursesFuture;
-    final isFreeLeafCourse = price <= 0 && !hasChildCourses;
+    final isFreeLeafCourse =
+        rawSubject == 'quantitative' &&
+        course['price'] != null &&
+        price == 0 &&
+        !hasChildCourses &&
+        courseId != CourseLabels.goldenSectionsCourseId;
     final statsRow = await statsFuture;
 
     return CourseLearningContent(

@@ -971,7 +971,7 @@ class _FreeCourseNote extends StatelessWidget {
           SizedBox(width: 11),
           Expanded(
             child: Text(
-              'ابدأ بثلاث حصص مجانية من دورة التأسيس، واكتشف أسلوب الشرح قبل اختيار باقتك.',
+              'ابدأ بثلاث حصص مجانية في التأسيس وبابا اللفظي، واكتشف أسلوب الشرح قبل اختيار باقتك.',
               style: TextStyle(
                 color: scheme.onTertiaryContainer,
                 fontWeight: FontWeight.w700,
