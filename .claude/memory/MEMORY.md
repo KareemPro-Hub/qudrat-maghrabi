@@ -1,3 +1,9 @@
+- **أحدث نقطة تسليم — 17 ديسمبر 2026 (إصلاح إنشاء وتفعيل أكواد الخصم لكورس «بابا اللفظي» ✅):**
+  - تم تطبيق الهجرة `supabase/migrations/20261217_fix_verbal_discount_codes.sql` حيًّا على Supabase وتحديث `api/paymob/create-intention.ts` + `server/revenue-split.ts`:
+    1. تحديث سياسة `subject_discount_codes` على `public.discount_codes` للسماح للمالك (`private.is_platform_owner()`) بإنشاء وإدارة أكواد الخصم لكل من الكمي واللفظي مع إبقاء عزل معلم اللفظي كما هو.
+    2. السماح لأكواد الكورس المحدد (`applies_to = 'course'`) بالعمل في صفحة دفع الباقة المطابقة لها (`verbal_6m` أو `quant_6m` دون السماح لها بفتح `combo_6m`) في `validate_web_subscription_coupon` و`grant_web_subscription_coupon` و`reserve_discount_code_for_payment` و`redeem_discount_code` و`api/paymob/create-intention.ts`.
+    3. إصلاح خطأ تعارض أسماء الأعمدة (`42702`: `expires_at` و`attempt_id`) داخل `grant_web_subscription_coupon` عبر `#variable_conflict use_column` وتأكيد الاختبار الحي الكامل من إنشاء الكود حتى تفعيل اشتراك اللفظي مجانًا بنسبة 100%.
+
 - **أحدث نقطة تسليم — 15 ديسمبر 2026 (إصلاح الأقسام الذهبية بعد العاشر + «الرئيسية» للطالب + تطوير «أخطائي» كاملًا ✅):**
   1. **الأقسام الذهبية (1–50):** نشر جميع الأقسام الذهبية من **القسم الحادي عشر حتى القسم الخمسين** (`is_published = true` في `public.quizzes` بكورس `6aab68b7-eab2-401f-b98e-8f7e9689835e`) لتظهر الأقسام الـ **50** كاملة في حساب الطالب (549 سؤالًا صحيحًا).
   2. **زر «الرئيسية» في حساب الطالب:** توجيه زر «الرئيسية» والشعار في الشريط العلوي (`SiteNav.tsx`) والقائمة الجانبية والصفحات التعليمية (`Dashboard.tsx`, `VerbalDashboard.tsx`, `Learn*.tsx`, `NotFound.tsx`, `StudentMistakes.tsx`) إلى `/dashboard` (رئيسية لوحة الطالب) للطلاب المسجلين بدلًا من رئيسية الموقع، مع إبقاء الزوار كما هم (`/`).

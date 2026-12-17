@@ -118,6 +118,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+#variable_conflict use_column
 declare
   v_plan public.store_subscription_plans%rowtype;
   v_code public.discount_codes%rowtype;
@@ -171,9 +172,9 @@ begin
     raise exception 'Discount code is not valid for this subscription';
   end if;
 
-  update private.discount_code_reservations
+  update private.discount_code_reservations r
   set status = 'released', updated_at = now()
-  where discount_code_id = v_code.id and status = 'pending' and expires_at < now();
+  where r.discount_code_id = v_code.id and r.status = 'pending' and r.expires_at < now();
 
   select count(*) into v_reserved_count
   from private.discount_code_reservations r
@@ -344,9 +345,9 @@ begin
     raise exception 'Discount code is not valid for this payment';
   end if;
 
-  update private.discount_code_reservations
+  update private.discount_code_reservations r
   set status = 'released', updated_at = now()
-  where discount_code_id = v_code.id and status = 'pending' and expires_at < now();
+  where r.discount_code_id = v_code.id and r.status = 'pending' and r.expires_at < now();
 
   select count(*) into v_reserved_count
   from private.discount_code_reservations r
