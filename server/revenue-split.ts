@@ -154,3 +154,30 @@ export function aggregateRevenueSplits(rows: RevenueSplitRow[]): RevenueSplitSum
 
   return summary
 }
+
+export function isCouponApplicableToCheckoutTarget(params: {
+  appliesTo: 'platform' | 'course'
+  targetCourseId: string | null | undefined
+  courseId: string
+  plan: {
+    plan_scope: PlanScope
+    bundle_course_id: string
+    secondary_course_id: string | null
+  } | null
+}): boolean {
+  if (params.plan) {
+    if (params.appliesTo === 'platform') return true
+    return (
+      params.appliesTo === 'course'
+      && params.plan.plan_scope !== 'combo'
+      && !params.plan.secondary_course_id
+      && Boolean(params.targetCourseId)
+      && params.targetCourseId === params.plan.bundle_course_id
+    )
+  }
+  return (
+    params.appliesTo === 'course'
+    && Boolean(params.targetCourseId)
+    && params.targetCourseId === params.courseId
+  )
+}

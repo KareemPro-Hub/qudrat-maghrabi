@@ -7,6 +7,7 @@ import {
   calculateRevenueSplit,
   getPlanScope,
   getVerbalShareBpsForPlan,
+  isCouponApplicableToCheckoutTarget,
   isWebPlanCode,
 } from './revenue-split.ts'
 
@@ -119,4 +120,28 @@ test('aggregateRevenueSplits computes exact totals per scope and overall', () =>
   assert.equal(summary.byScope.verbal.orders, 1)
   assert.equal(summary.byScope.combo.verbalMinor, 4975)
   assert.equal(summary.byScope.quantitative.platformMinor, 11900)
+})
+
+test('course-scoped discount codes work on their matching standalone plan (verbal/quant) and are blocked on combo or other track', () => {
+  const quantId = '11111111-1111-1111-1111-111111111111'
+  const verbalId = '22222222-2222-2222-2222-222222222222'
+  const verbalPlan = { plan_scope: 'verbal', bundle_course_id: verbalId, secondary_course_id: null }
+  const quantPlan = { plan_scope: 'quantitative', bundle_course_id: quantId, secondary_course_id: null }
+  const comboPlan = { plan_scope: 'combo', bundle_course_id: quantId, secondary_course_id: verbalId }
+
+  // Verbal-only coupon -> valid on verbal_6m and direct verbal course, rejected on quant_6m and combo_6m
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: verbalId, courseId: verbalId, plan: verbalPlan }), true)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: verbalId, courseId: verbalId, plan: null }), true)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: verbalId, courseId: quantId, plan: quantPlan }), false)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: verbalId, courseId: quantId, plan: comboPlan }), false)
+
+  // Quant-only coupon -> valid on quant_6m, rejected on verbal_6m and combo_6m
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: quantId, courseId: quantId, plan: quantPlan }), true)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: quantId, courseId: verbalId, plan: verbalPlan }), false)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'course', targetCourseId: quantId, courseId: quantId, plan: comboPlan }), false)
+
+  // Platform coupon -> valid on all web plans, rejected on legacy direct course checkout
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'platform', targetCourseId: null, courseId: verbalId, plan: verbalPlan }), true)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'platform', targetCourseId: null, courseId: quantId, plan: comboPlan }), true)
+  assert.equal(isCouponApplicableToCheckoutTarget({ appliesTo: 'platform', targetCourseId: null, courseId: verbalId, plan: null }), false)
 })

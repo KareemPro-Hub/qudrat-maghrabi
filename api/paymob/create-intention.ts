@@ -17,6 +17,7 @@ import {
   ACTIVE_WEB_PLAN_CODES,
   calculatePlanRevenueSplit,
   getPlanScope,
+  isCouponApplicableToCheckoutTarget,
   type PlanScope,
 } from '../../server/revenue-split.js'
 
@@ -157,9 +158,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const expired = coupon?.expires_at ? new Date(coupon.expires_at).getTime() < Date.now() : false
     const exhausted = coupon?.max_uses != null && Number(coupon.used_count) >= Number(coupon.max_uses)
     const appliesTo = coupon?.applies_to === 'course' ? 'course' : 'platform'
-    const wrongTarget = plan
-      ? appliesTo !== 'platform'
-      : appliesTo !== 'course' || coupon?.target_course_id !== course.id
+    const wrongTarget = !isCouponApplicableToCheckoutTarget({
+      appliesTo,
+      targetCourseId: coupon?.target_course_id,
+      courseId: course.id,
+      plan,
+    })
 
     if (
       !coupon
