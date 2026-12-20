@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Target, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Timer, Trophy, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import StudentNotifications from '../components/StudentNotifications'
+import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
+import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
 import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
@@ -608,9 +610,14 @@ export default function Dashboard() {
             <span>{STUDENT_MISTAKES_LABEL}</span>
           </Link>
           <Link to={GOLDEN_SIMULATION_PATH} className="student-nav-item" aria-label={GOLDEN_SIMULATION_LABEL}>
-            <span className="nav-icon"><Target aria-hidden="true" /></span>
+            <span className="nav-icon"><Timer aria-hidden="true" /></span>
             <span className="student-live-nav-label">{GOLDEN_SIMULATION_LABEL}</span>
             <span className="student-live-nav-mobile">المحاكاة</span>
+          </Link>
+          <Link to={STUDENT_POINTS_PATH} className="student-nav-item" aria-label={STUDENT_POINTS_LABEL}>
+            <span className="nav-icon"><Trophy aria-hidden="true" /></span>
+            <span className="student-live-nav-label">{STUDENT_POINTS_LABEL}</span>
+            <span className="student-live-nav-mobile">نقاطي</span>
           </Link>
           {hasVerbalCourse && (
             <Link to={VERBAL_COMPREHENSIVE_PATH} className="student-nav-item" aria-label={VERBAL_COMPREHENSIVE_QUIZZES_TITLE}>
@@ -639,6 +646,7 @@ export default function Dashboard() {
             <p>رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي</p>
           </div>
           <div className="topbar-actions">
+            <StudentPointsPill />
             <StudentNotifications key={user.id} studentId={user.id} />
             <button
               className="student-mini-profile"
@@ -656,6 +664,7 @@ export default function Dashboard() {
         <section className={`student-panel${panel === 'home' ? ' active' : ''}`} data-panel="home">
           <ExamPlanPromo />
           <StudentSubjectCovers courses={subjectCourses} current="quantitative" />
+          <StudentPointsWidget />
           {pendingCheckout && !reminderDismissed && (
             <div className="payment-reminder">
               <span className="payment-reminder-icon">

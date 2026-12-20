@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X, LogOut } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { StudentPointsPill } from './StudentPointsWidget'
+import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
 
 function dashboardPath(role?: string) {
   if (role === 'parent') return '/login'
@@ -54,6 +56,7 @@ export default function SiteNav() {
         <div className="qm-topbar-actions">
           {user ? (
             <>
+              {isStudent && <StudentPointsPill compact />}
               <Link className="qm-topbar-icon-btn" to={dashboardPath(profile?.role)} aria-label="لوحة التحكم" title={profile?.full_name || 'لوحة التحكم'}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
@@ -79,6 +82,7 @@ export default function SiteNav() {
           ))}
           {user ? (
             <>
+              {isStudent && <Link to={STUDENT_POINTS_PATH} onClick={() => setOpen(false)}>{STUDENT_POINTS_LABEL}</Link>}
               <Link to={dashboardPath(profile?.role)} onClick={() => setOpen(false)}>لوحة التحكم</Link>
               <button type="button" onClick={handleSignOut}>تسجيل الخروج</button>
             </>

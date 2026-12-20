@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Wallet, Users, BookOpen, PlayCircle, GraduationCap } from 'lucide-react'
+import { Wallet, Users, BookOpen, PlayCircle, GraduationCap, Trophy, Crown } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminScope } from '../../components/admin/AdminScopeContext'
@@ -8,6 +8,7 @@ import { avatarClass, initials } from '../../components/admin/lightKit'
 import CurrencySymbol from '../../components/CurrencySymbol'
 import { formatMoney } from '../../utils/formatMoney'
 import { GOLDEN_LIVE_REGISTRATIONS_ADMIN_PATH } from '../../lib/goldenSections'
+import { fetchAdminPointsLeaderboard, type AdminPointsLeaderboard } from '../../lib/studentPoints'
 
 type MonthPoint = { label: string; short: string; value: number }
 type CourseProgressRow = { title: string; students: number; pct: number; colorClass: string }
@@ -67,6 +68,7 @@ export default function AdminOverview() {
   const [subscribers, setSubscribers] = useState({ total: 0, web: 0, apple: 0, google: 0 })
   const [expiring, setExpiring] = useState<{ name: string; course: string; days: number }[]>([])
   const [abandoned, setAbandoned] = useState<{ count: number; latest: string | null }>({ count: 0, latest: null })
+  const [pointsBoard, setPointsBoard] = useState<AdminPointsLeaderboard | null>(null)
 
   useEffect(() => {
     if (!canSeeGoldenCount) return
@@ -75,6 +77,9 @@ export default function AdminOverview() {
       .abortSignal(controller.signal).then(({ count, error }) => {
         if (!controller.signal.aborted) setGoldenCount(error ? null : count)
       })
+    void fetchAdminPointsLeaderboard().then((data) => {
+      if (!controller.signal.aborted) setPointsBoard(data)
+    })
     return () => controller.abort()
   }, [canSeeGoldenCount])
 
@@ -594,6 +599,50 @@ export default function AdminOverview() {
               </div>
             )}
           </article>
+
+          {canSeeGoldenCount && pointsBoard && (
+            <article className="admin-card completion-card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <Trophy size={18} color="#d97706" aria-hidden="true" /> أوائل الأسبوع (5 طلاب)
+                </h3>
+                {pointsBoard.stars_count > 0 && (
+                  <span style={{
+                    fontSize: 12, fontWeight: 900, borderRadius: 99, padding: '3px 10px',
+                    background: '#fef3c7', color: '#92400e', display: 'inline-flex', alignItems: 'center', gap: 4,
+                  }}>
+                    <Crown size={13} aria-hidden="true" /> {pointsBoard.stars_count} نجم قدرات
+                  </span>
+                )}
+              </div>
+              <p>أكثر 5 طلاب نشاطًا وتفوّقًا هذا الأسبوع</p>
+              {pointsBoard.top5_weekly.length === 0 ? (
+                <div className="empty-state">لا توجد نقاط مسجّلة هذا الأسبوع بعد</div>
+              ) : (
+                <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+                  {pointsBoard.top5_weekly.map((s, idx) => (
+                    <div key={s.student_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <span style={{
+                        flex: '0 0 auto', fontSize: 12.5, fontWeight: 900, borderRadius: 10, padding: '4px 10px',
+                        background: idx === 0 ? '#fef3c7' : '#f3ebff',
+                        color: idx === 0 ? '#92400e' : '#6d28d9',
+                      }}>
+                        {(s.weekly_points > 0 ? s.weekly_points : s.total_points).toLocaleString('en')} نقطة
+                      </span>
+                      <div style={{ textAlign: 'right', overflow: 'hidden', flex: 1 }}>
+                        <b style={{ display: 'block', fontSize: 14, color: '#221a33', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          #{idx + 1} · {s.full_name}
+                        </b>
+                        <small style={{ color: '#93889b' }}>
+                          {s.level_label} · الإجمالي {s.total_points.toLocaleString('en')}
+                        </small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+          )}
 
           <article className="admin-card completion-card">
             <h3>محاولات دفع لم تكتمل</h3>

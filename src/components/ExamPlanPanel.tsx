@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarCheck, Check, ClipboardList } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { recordExamPlanDayPoints } from '../lib/studentPoints'
 import {
   EXAM_TRACKS, canUseExamTrack, examDateAfter, examDaysBetween, examToday, formatExamDate,
   formatExamNumber, scheduleExamPlan, tasksForExamTrack, type ExamPlan, type ExamPlanAccess,
@@ -165,6 +166,13 @@ function ExamPlanSchedule({ plan, today, tasks, onEdit }: {
   const overdue = groups.filter(group => group.date < today)
     .flatMap(group => group.tasks.filter(task => !task.complete))
   const todayGroup = groups.find(group => group.date === today)
+  const todayAllDone = Boolean(todayGroup && todayGroup.tasks.length > 0 && todayGroup.tasks.every(t => t.complete))
+
+  useEffect(() => {
+    if (todayAllDone) {
+      void recordExamPlanDayPoints()
+    }
+  }, [todayAllDone, today])
 
   return (
     <>

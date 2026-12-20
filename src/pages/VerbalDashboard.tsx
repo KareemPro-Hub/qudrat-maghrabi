@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, ClipboardList, ListChecks, Target } from 'lucide-react'
+import { BookOpen, ClipboardList, ListChecks, Timer, Trophy } from 'lucide-react'
 import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
+import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
@@ -93,7 +95,8 @@ export default function VerbalDashboard() {
               { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive },
               { to: VERBAL_COMPREHENSIVE_PATH, label: VERBAL_COMPREHENSIVE_QUIZZES_TITLE, Icon: ClipboardList, active: showingComprehensive },
               { to: STUDENT_MISTAKES_PATH, label: STUDENT_MISTAKES_LABEL, Icon: ListChecks, active: false },
-              { to: GOLDEN_SIMULATION_PATH, label: GOLDEN_SIMULATION_LABEL, Icon: Target, active: false },
+              { to: GOLDEN_SIMULATION_PATH, label: GOLDEN_SIMULATION_LABEL, Icon: Timer, active: false },
+              { to: STUDENT_POINTS_PATH, label: STUDENT_POINTS_LABEL, Icon: Trophy, active: false },
             ].map(({ to, label, Icon, active }) => (
               <Link key={to} to={to} className={`student-nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
                 <span className="nav-icon"><Icon aria-hidden="true" /></span>
@@ -104,8 +107,13 @@ export default function VerbalDashboard() {
         </aside>
       )}
       <main className="student-main">
-        <h1 className="text-3xl font-extrabold text-brand-purple">{showingComprehensive ? VERBAL_COMPREHENSIVE_QUIZZES_TITLE : VERBAL_COURSE_TITLE}</h1>
-        {!showingComprehensive && <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-extrabold text-brand-purple">{showingComprehensive ? VERBAL_COMPREHENSIVE_QUIZZES_TITLE : VERBAL_COURSE_TITLE}</h1>
+            {!showingComprehensive && <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>}
+          </div>
+          <StudentPointsPill />
+        </div>
         {failed ? <p role="alert" className="mt-6">تعذّر تحميل دورة اللفظي. جرّب تحديث الصفحة.</p> : !activity ? (
           <p role="status" className="mt-6">جارٍ تحميل دوراتك…</p>
         ) : showingComprehensive ? (
@@ -124,6 +132,7 @@ export default function VerbalDashboard() {
         ) : (
           <>
             <StudentSubjectCovers courses={activity.courses} current="verbal" />
+            <StudentPointsWidget />
             <section className="mt-6">
               <h2 className="mb-3 text-xl font-bold">الدروس</h2>
               <div className="grid gap-3">
