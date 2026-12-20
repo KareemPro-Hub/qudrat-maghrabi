@@ -22,6 +22,26 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.15': [
+      ReleaseHighlight(
+        icon: Icons.emoji_events_rounded,
+        title: 'نقاطك ولوحة المتصدرين',
+        description:
+            'اجمع النقاط مع كل درس واختبار، ونافس ضمن أوائل 5 طلاب كل أسبوع.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.workspace_premium_rounded,
+        title: 'مكافأة نجم القدرات',
+        description:
+            'عند 3,000 نقطة تفتح لك شهادة «نجم القدرات» وتمديد مجاني 30 يوم لاشتراكك.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.ondemand_video_rounded,
+        title: 'حلول الأقسام وتحسينات الواجهة',
+        description:
+            'شاهد فيديو شرح القسم كامل وراجع حلولك مباشرة بواجهة أنعم وأوضح.',
+      ),
+    ],
     '1.1.14': [
       ReleaseHighlight(
         icon: Icons.menu_book_rounded,
