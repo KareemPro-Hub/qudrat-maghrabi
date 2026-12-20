@@ -401,33 +401,52 @@ class _ManagementActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('restore-purchases-button'),
-            onPressed: restoring ? null : onRestore,
-            icon: restoring
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.restore_rounded),
-            label: const Text('استعادة المشتريات'),
+    final restoreButton = OutlinedButton.icon(
+      key: const Key('restore-purchases-button'),
+      onPressed: restoring ? null : onRestore,
+      icon: restoring
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.restore_rounded),
+      label: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('استعادة المشتريات'),
+      ),
+    );
+    if (!hasSubscription) {
+      return SizedBox(width: double.infinity, child: restoreButton);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final manageButton = OutlinedButton.icon(
+          key: const Key('manage-subscription-button'),
+          onPressed: onManage,
+          icon: const Icon(Icons.settings_outlined),
+          label: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('إدارة الاشتراك'),
           ),
-        ),
-        if (hasSubscription) ...[
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton.icon(
-              key: const Key('manage-subscription-button'),
-              onPressed: onManage,
-              icon: const Icon(Icons.settings_outlined),
-              label: const Text('إدارة الاشتراك'),
-            ),
-          ),
-        ],
-      ],
+        );
+        if (constraints.maxWidth < 330) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              restoreButton,
+              const SizedBox(height: 8),
+              manageButton,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: restoreButton),
+            const SizedBox(width: 10),
+            Expanded(child: manageButton),
+          ],
+        );
+      },
     );
   }
 }

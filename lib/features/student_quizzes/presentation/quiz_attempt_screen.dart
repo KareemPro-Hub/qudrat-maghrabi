@@ -286,19 +286,30 @@ class _QuizAttemptScreenState extends State<QuizAttemptScreen>
             children: [
               Row(
                 children: [
-                  Text(
-                    '${_answers.length}/${questions.length} أُجيب عليها',
-                    style: TextStyle(
-                      color: QmColors.textSecondary,
-                      fontSize: 12,
+                  Flexible(
+                    child: Text(
+                      '${_answers.length}/${questions.length} أُجيب عليها',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: QmColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    'السؤال ${_currentIndex + 1} من ${questions.length}',
-                    style: TextStyle(
-                      color: QmColors.textPrimary,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        'السؤال ${_currentIndex + 1} من ${questions.length}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: QmColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -617,45 +628,48 @@ class _QuestionNavigator extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Container(
-                    height: 50,
-                    decoration: BoxDecoration(
-                      gradient: QmGradients.brand,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: FilledButton.icon(
-                      onPressed: submitting
-                          ? null
-                          : last
-                          ? onSubmit
-                          : onNext,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        disabledBackgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 50),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: QmGradients.brand,
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      iconAlignment: IconAlignment.end,
-                      icon: submitting
-                          ? const SizedBox(
-                              width: 19,
-                              height: 19,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Icon(
-                              last
-                                  ? Icons.send_rounded
-                                  : Icons.arrow_forward_rounded,
-                            ),
-                      label: Text(
-                        submitting
-                            ? 'جاري التسليم'
+                      child: FilledButton.icon(
+                        onPressed: submitting
+                            ? null
                             : last
-                            ? 'إنهاء وتسليم'
-                            : 'التالي',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                            ? onSubmit
+                            : onNext,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          backgroundColor: Colors.transparent,
+                          disabledBackgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                        ),
+                        iconAlignment: IconAlignment.end,
+                        icon: submitting
+                            ? const SizedBox(
+                                width: 19,
+                                height: 19,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                last
+                                    ? Icons.send_rounded
+                                    : Icons.arrow_forward_rounded,
+                              ),
+                        label: Text(
+                          submitting
+                              ? 'جاري التسليم'
+                              : last
+                              ? 'إنهاء وتسليم'
+                              : 'التالي',
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
                       ),
                     ),
                   ),

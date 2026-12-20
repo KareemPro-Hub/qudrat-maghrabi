@@ -83,6 +83,7 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
   void _openExplanationVideo({
     required String courseId,
     required String videoId,
+    String title = 'شرح الإجابة',
   }) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -92,25 +93,50 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
           courseId: courseId,
           videoId: videoId,
           watermark: widget.watermark,
+          title: title,
         ),
       ),
     );
   }
 
   Widget _buildReview(QuizReview review) {
+    final sectionVideoId = review.quiz.sectionVideoId?.trim();
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 38),
       children: [
         _ResultHero(review: review),
-        const SizedBox(height: 16),
+        if (sectionVideoId != null && sectionVideoId.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('result-section-video-button'),
+              onPressed: () => _openExplanationVideo(
+                courseId: review.quiz.courseId,
+                videoId: sectionVideoId,
+                title: 'شرح ${review.quiz.title}',
+              ),
+              icon: const Icon(Icons.ondemand_video_rounded),
+              label: const Text('مشاهدة فيديو شرح القسم كامل'),
+              style: FilledButton.styleFrom(
+                backgroundColor: QmColors.deepPurple,
+                minimumSize: const Size.fromHeight(50),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.fact_check_outlined),
-                label: const Text('كل الاختبارات'),
+                icon: const Icon(Icons.fact_check_outlined, size: 19),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('كل الاختبارات'),
+                ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
@@ -119,29 +145,35 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
             if (!review.result.passed) ...[
               const SizedBox(width: 10),
               Expanded(
-                child: Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: QmGradients.brand,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacement<void, void>(
-                        MaterialPageRoute(
-                          builder: (_) => QuizAttemptScreen(
-                            quiz: widget.quiz,
-                            repository: widget.repository,
-                            watermark: widget.watermark,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: QmGradients.brand,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement<void, void>(
+                          MaterialPageRoute(
+                            builder: (_) => QuizAttemptScreen(
+                              quiz: widget.quiz,
+                              repository: widget.repository,
+                              watermark: widget.watermark,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
+                        );
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 19),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('إعادة المحاولة'),
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                      ),
                     ),
                   ),
                 ),
@@ -235,33 +267,36 @@ class _ResultHero extends StatelessWidget {
             style: TextStyle(color: QmColors.textSecondary),
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _ScoreValue(
-                value: '${review.result.score}',
-                label: 'درجتك',
-                color: QmColors.accent,
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 18),
-                child: Text(
-                  '/',
-                  style: TextStyle(color: QmColors.textMuted, fontSize: 28),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _ScoreValue(
+                  value: '${review.result.score}',
+                  label: 'درجتك',
+                  color: QmColors.accent,
                 ),
-              ),
-              _ScoreValue(
-                value: '${review.result.totalMarks}',
-                label: 'الدرجة الكاملة',
-                color: QmColors.textSecondary,
-              ),
-              const SizedBox(width: 24),
-              _ScoreValue(
-                value: '${review.result.percentage}%',
-                label: 'النسبة',
-                color: passed ? QmColors.success : QmColors.error,
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Text(
+                    '/',
+                    style: TextStyle(color: QmColors.textMuted, fontSize: 28),
+                  ),
+                ),
+                _ScoreValue(
+                  value: '${review.result.totalMarks}',
+                  label: 'الدرجة الكاملة',
+                  color: QmColors.textSecondary,
+                ),
+                const SizedBox(width: 24),
+                _ScoreValue(
+                  value: '${review.result.percentage}%',
+                  label: 'النسبة',
+                  color: passed ? QmColors.success : QmColors.error,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           ClipRRect(

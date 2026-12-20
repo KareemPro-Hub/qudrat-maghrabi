@@ -16,6 +16,7 @@ import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_reposi
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_practice/student_practice_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/subscriptions/data/subscription_repository.dart';
@@ -31,6 +32,7 @@ class QudratMaghrabiApp extends StatefulWidget {
     this.goldenLiveRepository,
     this.examPlanRepository,
     this.practiceRepository,
+    this.pointsRepository,
     this.subscriptionRepository = const UnavailableSubscriptionRepository(),
     this.notificationRepository = const EmptyNotificationRepository(),
     this.biometricLock,
@@ -47,6 +49,7 @@ class QudratMaghrabiApp extends StatefulWidget {
   final GoldenLiveRepository? goldenLiveRepository;
   final ExamPlanRepository? examPlanRepository;
   final StudentPracticeRepository? practiceRepository;
+  final StudentPointsRepository? pointsRepository;
   final SubscriptionRepository subscriptionRepository;
   final NotificationRepository notificationRepository;
   final BiometricLockService? biometricLock;
@@ -129,6 +132,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
                 goldenLiveRepository: widget.goldenLiveRepository,
                 examPlanRepository: widget.examPlanRepository,
                 practiceRepository: widget.practiceRepository,
+                pointsRepository: widget.pointsRepository,
                 subscriptionRepository: widget.subscriptionRepository,
                 notificationRepository: widget.notificationRepository,
                 biometricLock: widget.biometricLock,

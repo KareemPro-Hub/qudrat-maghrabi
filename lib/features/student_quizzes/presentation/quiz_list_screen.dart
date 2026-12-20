@@ -9,6 +9,7 @@ import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/explanation_video_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_history_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_result_screen.dart';
 
 class QuizListScreen extends StatefulWidget {
   const QuizListScreen({
@@ -93,8 +94,46 @@ class _QuizListScreenState extends State<QuizListScreen> {
     );
   }
 
+  Future<void> _openSectionVideo(StudentQuiz quiz) async {
+    if (quiz.isLocked) {
+      await widget.onSubscribe();
+      if (mounted) await _refresh();
+      return;
+    }
+    final fullVideoId = quiz.sectionVideoId;
+    if (fullVideoId == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ExplanationVideoScreen(
+          repository: widget.repository,
+          videoId: fullVideoId,
+          courseId: quiz.courseId,
+          watermark: widget.watermark,
+          title: 'شرح ${quiz.title}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLastResult(StudentQuiz quiz) async {
+    final lastResult = quiz.lastResult;
+    if (quiz.isLocked || lastResult == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => QuizResultScreen(
+          quiz: quiz,
+          result: lastResult,
+          repository: widget.repository,
+          watermark: widget.watermark,
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
   Future<void> _openSection(StudentQuiz quiz) async {
     final fullVideoId = quiz.sectionVideoId;
+    final hasLastResult = !quiz.isLocked && quiz.lastResult != null;
     final choice = await showModalBottomSheet<_SectionChoice>(
       context: context,
       useSafeArea: true,
@@ -139,28 +178,29 @@ class _QuizListScreenState extends State<QuizListScreen> {
                 enabled: quiz.isLocked || quiz.isReady,
                 onTap: () => Navigator.pop(sheetContext, _SectionChoice.quiz),
               ),
+              if (hasLastResult)
+                ListTile(
+                  leading: const Icon(Icons.fact_check_rounded),
+                  title: Text('مراجعة حلول ${quiz.title}'),
+                  subtitle: const Text('عرض الإجابات وفيديوهات الحل'),
+                  onTap: () =>
+                      Navigator.pop(sheetContext, _SectionChoice.review),
+                ),
             ],
           ),
         ),
       ),
     );
     if (!mounted || choice == null) return;
+    if (choice == _SectionChoice.review) {
+      await _openLastResult(quiz);
+      return;
+    }
     if (quiz.isLocked || choice == _SectionChoice.quiz) {
       await _openQuiz(quiz);
       return;
     }
-    if (fullVideoId == null) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => ExplanationVideoScreen(
-          repository: widget.repository,
-          videoId: fullVideoId,
-          courseId: quiz.courseId,
-          watermark: widget.watermark,
-          title: 'شرح ${quiz.title}',
-        ),
-      ),
-    );
+    await _openSectionVideo(quiz);
   }
 
   @override
@@ -255,7 +295,16 @@ class _QuizListScreenState extends State<QuizListScreen> {
         for (final quiz in quizzes)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: _QuizCard(quiz: quiz, onTap: () => _openSection(quiz)),
+            child: _QuizCard(
+              quiz: quiz,
+              onTap: () => _openSection(quiz),
+              onWatchSectionVideo: !quiz.isLocked && quiz.sectionVideoId != null
+                  ? () => _openSectionVideo(quiz)
+                  : null,
+              onReviewLastResult: !quiz.isLocked && quiz.lastResult != null
+                  ? () => _openLastResult(quiz)
+                  : null,
+            ),
           ),
     ]);
   }
@@ -282,7 +331,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
   }
 }
 
-enum _SectionChoice { explanation, quiz }
+enum _SectionChoice { explanation, quiz, review }
 
 class _QuizHero extends StatelessWidget {
   const _QuizHero({
@@ -460,14 +509,22 @@ class _HeroStat extends StatelessWidget {
 }
 
 class _QuizCard extends StatelessWidget {
-  const _QuizCard({required this.quiz, required this.onTap});
+  const _QuizCard({
+    required this.quiz,
+    required this.onTap,
+    this.onWatchSectionVideo,
+    this.onReviewLastResult,
+  });
 
   final StudentQuiz quiz;
   final VoidCallback onTap;
+  final VoidCallback? onWatchSectionVideo;
+  final VoidCallback? onReviewLastResult;
 
   @override
   Widget build(BuildContext context) {
     final result = quiz.lastResult;
+    final hasAnyAction = quiz.isReady || (!quiz.isLocked && quiz.sectionVideoId != null);
     return Material(
       color: QmColors.surface,
       borderRadius: BorderRadius.circular(24),
@@ -535,7 +592,8 @@ class _QuizCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (result != null)
+                  if (result != null) ...[
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -558,13 +616,14 @@ class _QuizCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
               if (!quiz.isLocked) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 12,
-                  runSpacing: 6,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _QuizMeta(
@@ -577,6 +636,11 @@ class _QuizCard extends StatelessWidget {
                           ? '${quiz.timeLimitMinutes} دقيقة'
                           : 'بدون مؤقت',
                     ),
+                    if (quiz.sectionVideoId != null)
+                      const _QuizMeta(
+                        icon: Icons.ondemand_video_rounded,
+                        label: 'فيديو شرح كامل',
+                      ),
                     if (quiz.bestPercentage != null)
                       Text(
                         'أفضل نتيجة ${quiz.bestPercentage}%',
@@ -591,21 +655,55 @@ class _QuizCard extends StatelessWidget {
               ],
               const SizedBox(height: 15),
               Container(
-                height: 48,
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  gradient: quiz.isReady ? QmGradients.brand : null,
-                  color: quiz.isReady ? null : QmColors.surfaceSoft,
+                  gradient: hasAnyAction ? QmGradients.brand : null,
+                  color: hasAnyAction ? null : QmColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   'عرض الشرح والاختبار',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: quiz.isReady ? Colors.white : QmColors.textMuted,
+                    color: hasAnyAction ? Colors.white : QmColors.textMuted,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
+              if (onWatchSectionVideo != null || onReviewLastResult != null) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (onWatchSectionVideo != null)
+                      OutlinedButton.icon(
+                        key: ValueKey('watch-section-video-${quiz.id}'),
+                        onPressed: onWatchSectionVideo,
+                        icon: const Icon(
+                          Icons.ondemand_video_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('فيديو شرح القسم كامل'),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    if (onReviewLastResult != null)
+                      OutlinedButton.icon(
+                        key: ValueKey('review-section-result-${quiz.id}'),
+                        onPressed: onReviewLastResult,
+                        icon: const Icon(Icons.fact_check_outlined, size: 18),
+                        label: const Text('مراجعة الحلول والنتيجة'),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -623,6 +721,7 @@ class _QuizMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 17, color: QmColors.accent),
         const SizedBox(width: 4),

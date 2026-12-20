@@ -564,8 +564,11 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen>
                           : () => _selectLesson(
                               _lessons[_previousPlayableIndex!],
                             ),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text('الدرس السابق'),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('الدرس السابق'),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -574,9 +577,14 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen>
                       onPressed: _nextPlayableIndex == null
                           ? null
                           : () => _selectLesson(_lessons[_nextPlayableIndex!]),
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      label: Text(
-                        _nextPlayableIndex == null ? 'آخر درس' : 'الدرس التالي',
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _nextPlayableIndex == null
+                              ? 'آخر درس'
+                              : 'الدرس التالي',
+                        ),
                       ),
                     ),
                   ),
@@ -651,9 +659,9 @@ class _LessonPartsBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: QmColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: QmColors.lavender),
+        border: Border.all(color: QmColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,6 +4,7 @@ import 'package:qudrat_maghrabi_app/features/exam_plan/exam_plan.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/domain/course_learning_content.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/presentation/lesson_player_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/quiz_attempt_screen.dart';
@@ -16,12 +17,14 @@ class ExamPlanScreen extends StatefulWidget {
     required this.studentId,
     required this.watermark,
     required this.onSubscribe,
+    this.pointsRepository,
     super.key,
   });
 
   final ExamPlanRepository repository;
   final StudentLearningRepository learning;
   final StudentQuizRepository quizzes;
+  final StudentPointsRepository? pointsRepository;
   final String studentId;
   final String watermark;
   final Future<void> Function() onSubscribe;
@@ -104,11 +107,38 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
 
     final foundationTasks = tasksFor(foundationCourse, available);
     final goldenTasks = tasksFor(goldenCourse, available);
-    return _PlanData(plan, foundationCourse.hasAccess, goldenCourse.hasAccess, {
-      ExamTrack.combined: [...foundationTasks, ...goldenTasks],
-      ExamTrack.foundation: foundationTasks,
-      ExamTrack.golden: goldenTasks,
-    });
+    final data = _PlanData(
+      plan,
+      foundationCourse.hasAccess,
+      goldenCourse.hasAccess,
+      {
+        ExamTrack.combined: [...foundationTasks, ...goldenTasks],
+        ExamTrack.foundation: foundationTasks,
+        ExamTrack.golden: goldenTasks,
+      },
+    );
+    _awardTodayIfComplete(data);
+    return data;
+  }
+
+  void _awardTodayIfComplete(_PlanData data) {
+    final plan = data.plan;
+    final pointsRepo = widget.pointsRepository;
+    if (plan == null || pointsRepo == null || !data.hasAccess(plan.track)) {
+      return;
+    }
+    final today = examToday();
+    final tasks = {for (final task in data.tasks[plan.track]!) task.key: task};
+    final todayTasks = <_PlanTask>[];
+    for (var i = 0; i < plan.taskIds.length; i++) {
+      final task = tasks[plan.taskIds[i]];
+      if (task != null && plan.taskDate(i) == today) {
+        todayTasks.add(task);
+      }
+    }
+    if (todayTasks.isNotEmpty && todayTasks.every((task) => task.completed)) {
+      pointsRepo.recordExamPlanDay();
+    }
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -256,14 +286,20 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
       ),
     ),
     const SizedBox(height: 12),
-    for (final track in ExamTrack.values)
-      ChoiceChip(
-        label: Text(track.title),
-        selected: _track == track,
-        onSelected: _saving || !data.hasAccess(track)
-            ? null
-            : (_) => setState(() => _track = track),
-      ),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final track in ExamTrack.values)
+          ChoiceChip(
+            label: Text(track.title),
+            selected: _track == track,
+            onSelected: _saving || !data.hasAccess(track)
+                ? null
+                : (_) => setState(() => _track = track),
+          ),
+      ],
+    ),
     const SizedBox(height: 16),
     FilledButton(
       onPressed:
@@ -304,6 +340,7 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
       Text(
         'المهام المنجزة · ${scheduled.where((task) => task.completed).length} من ${scheduled.length}',
       ),
+      const SizedBox(height: 10),
       OutlinedButton(
         onPressed: () => setState(() {
           _examDate = plan.examDate.isAfter(today) ? plan.examDate : null;
@@ -312,6 +349,7 @@ class _ExamPlanScreenState extends State<ExamPlanScreen> {
         }),
         child: const Text('تعديل الخطة'),
       ),
+      const SizedBox(height: 10),
       if (groups.isEmpty) const Text('لا توجد مهام متبقية لهذا المسار.'),
       if (overdue.isNotEmpty)
         Card(

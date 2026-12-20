@@ -21,6 +21,10 @@ import 'package:qudrat_maghrabi_app/features/student_home/domain/student_home_sn
 import 'package:qudrat_maghrabi_app/features/student_home/presentation/verbal_section_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/presentation/course_overview_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_models.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_repository.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_screen.dart';
+import 'package:qudrat_maghrabi_app/features/student_points/student_points_widgets.dart';
 import 'package:qudrat_maghrabi_app/features/student_practice/golden_simulation_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_practice/student_mistakes_screen.dart';
 import 'package:qudrat_maghrabi_app/features/student_practice/student_practice_repository.dart';
@@ -48,6 +52,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.onSignOut,
     this.examPlanRepository,
     this.practiceRepository,
+    this.pointsRepository,
     this.openExamPlanOnStart = false,
     this.onExamPlanOpened,
     this.whatsNewService = const WhatsNewService(),
@@ -62,6 +67,7 @@ class StudentHomeScreen extends StatefulWidget {
   final GoldenLiveRepository? goldenLiveRepository;
   final ExamPlanRepository? examPlanRepository;
   final StudentPracticeRepository? practiceRepository;
+  final StudentPointsRepository? pointsRepository;
   final bool openExamPlanOnStart;
   final VoidCallback? onExamPlanOpened;
   final SubscriptionRepository subscriptionRepository;
@@ -80,6 +86,7 @@ class StudentHomeScreen extends StatefulWidget {
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
   final _scrollController = ScrollController();
   late Future<StudentHomeSnapshot> _snapshotFuture;
+  StudentPointsSummary? _pointsSummary;
   int _selectedNavigationIndex = 0;
   bool _quantitativeCatalog = false;
   bool _paymentReminderDismissed = false;
@@ -90,6 +97,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   void initState() {
     super.initState();
     _snapshotFuture = _load();
+    unawaited(_loadPoints());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (widget.openExamPlanOnStart) {
@@ -113,6 +121,28 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     );
   }
 
+  Future<void> _loadPoints() async {
+    final repo = widget.pointsRepository;
+    if (repo == null) return;
+    final summary = await repo.loadSummary();
+    if (!mounted) return;
+    setState(() => _pointsSummary = summary);
+  }
+
+  Future<void> _openPoints() async {
+    final repo = widget.pointsRepository;
+    if (repo == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => StudentPointsScreen(
+          repository: repo,
+          initialSummary: _pointsSummary,
+        ),
+      ),
+    );
+    if (mounted) unawaited(_loadPoints());
+  }
+
   Future<void> _openExamPlan() async {
     final planRepository = widget.examPlanRepository;
     if (planRepository == null) return;
@@ -123,11 +153,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           studentId: widget.profile.id,
           learning: widget.learningRepository,
           quizzes: widget.quizRepository,
+          pointsRepository: widget.pointsRepository,
           watermark: _watermarkLabel,
           onSubscribe: _showSubscriptions,
         ),
       ),
     );
+    if (mounted) unawaited(_loadPoints());
   }
 
   Future<void> _openNotifications() async {
@@ -177,6 +209,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     setState(() {
       _snapshotFuture = next;
     });
+    unawaited(_loadPoints());
     await next;
   }
 
@@ -294,9 +327,20 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 _HomeHeader(
                   firstName: firstName,
                   unreadNotifications: snapshot.unreadNotifications,
+                  pointsSummary: _pointsSummary,
+                  onPointsTap: widget.pointsRepository == null
+                      ? null
+                      : _openPoints,
                   onNotificationTap: _openNotifications,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                if (_pointsSummary != null) ...[
+                  StudentPointsLeaderboardCard(
+                    summary: _pointsSummary!,
+                    onOpenDetails: _openPoints,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 if (snapshot.verbalCoverCourse != null) ...[
                   _SubjectCoversStrip(
                     quantitativeCourse: snapshot.quantitativeCoverCourse,
@@ -384,29 +428,17 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                         : '${otherCourses.length} كورسات',
                   ),
                   const SizedBox(height: 14),
-                  // كورس واحد بس؟ يتعرض بعرض الشاشة زي كرت الدورة اللي فوقه؛
-                  // الشريط الأفقي بيبقى له معنى من كورسين وفوق بس. الارتفاع
-                  // بيتحسب من عرض الكرت عشان الغلاف الأعرض ما يزقّش المحتوى.
+                  // كورس واحد بس؟ يتعرض بارتفاع طبيعي مرن بدون قص أو تداخل؛
+                  // ومن كورسين وفوق يتعرض شريط أفقي بارتفاع مريح يناسب خطوط العربي.
                   if (otherCourses.length == 1)
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final width = constraints.maxWidth;
-                        final imageHeight = width >= 380
-                            ? width * 9 / 16
-                            : 155.0;
-                        return SizedBox(
-                          height: imageHeight + 195,
-                          child: _CourseCard(
-                            key: ValueKey(otherCourses.first.id),
-                            course: otherCourses.first,
-                            onTap: () => _openCourse(otherCourses.first),
-                          ),
-                        );
-                      },
+                    _CourseCard(
+                      key: ValueKey(otherCourses.first.id),
+                      course: otherCourses.first,
+                      onTap: () => _openCourse(otherCourses.first),
                     )
                   else
                     SizedBox(
-                      height: 350,
+                      height: 392,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
@@ -415,10 +447,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                         separatorBuilder: (_, _) => const SizedBox(width: 14),
                         itemBuilder: (context, index) {
                           final course = otherCourses[index];
-                          return _CourseCard(
-                            key: ValueKey(course.id),
-                            course: course,
-                            onTap: () => _openCourse(course),
+                          return SizedBox(
+                            width: 286,
+                            child: _CourseCard(
+                              key: ValueKey(course.id),
+                              course: course,
+                              compactHorizontal: true,
+                              onTap: () => _openCourse(course),
+                            ),
                           );
                         },
                       ),
@@ -482,14 +518,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               padding: EdgeInsets.fromLTRB(24, 0, 24, 130),
               sliver: SliverToBoxAdapter(child: _EmptyCoursesCard()),
             )
-          else
+          else if (isTablet)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 130),
               sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: isTablet ? 2 : 1,
-                  mainAxisExtent: isTablet ? 500 : 410,
-                  crossAxisSpacing: isTablet ? 24 : 0,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisExtent: 540,
+                  crossAxisSpacing: 24,
                   mainAxisSpacing: 20,
                 ),
                 delegate: SliverChildBuilderDelegate((context, index) {
@@ -497,9 +533,26 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   return _CourseCard(
                     key: ValueKey('catalog-${course.id}'),
                     course: course,
+                    compactHorizontal: true,
                     onTap: () => _openCourse(course),
                   );
                 }, childCount: courses.length),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 130),
+              sliver: SliverList.separated(
+                itemCount: courses.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 18),
+                itemBuilder: (context, index) {
+                  final course = courses[index];
+                  return _CourseCard(
+                    key: ValueKey('catalog-${course.id}'),
+                    course: course,
+                    onTap: () => _openCourse(course),
+                  );
+                },
               ),
             ),
         ],
@@ -755,11 +808,15 @@ class _HomeHeader extends StatelessWidget {
     required this.firstName,
     required this.unreadNotifications,
     required this.onNotificationTap,
+    this.pointsSummary,
+    this.onPointsTap,
   });
 
   final String firstName;
   final int unreadNotifications;
   final VoidCallback onNotificationTap;
+  final StudentPointsSummary? pointsSummary;
+  final VoidCallback? onPointsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -767,24 +824,24 @@ class _HomeHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 62,
-          height: 62,
-          padding: const EdgeInsets.all(7),
+          width: 56,
+          height: 56,
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: .92),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.white),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1A7A2DD6),
-                blurRadius: 22,
-                offset: Offset(0, 10),
+                blurRadius: 20,
+                offset: Offset(0, 8),
               ),
             ],
           ),
           child: Image.asset('assets/brand/qudrat_maghrabi_logo.png'),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -798,9 +855,11 @@ class _HomeHeader extends StatelessWidget {
                   color: QmColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 'حلمك إلى 100٪ يبدأ من هنا 🚀',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: QmColors.textSecondary),
@@ -808,7 +867,15 @@ class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        if (onPointsTap != null && pointsSummary != null) ...[
+          const SizedBox(width: 8),
+          PointsHeaderPill(
+            points: pointsSummary!.totalPoints,
+            isStar: pointsSummary!.isStar,
+            onTap: onPointsTap!,
+          ),
+        ],
+        const SizedBox(width: 8),
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -816,10 +883,10 @@ class _HomeHeader extends StatelessWidget {
               onPressed: onNotificationTap,
               icon: const Icon(Icons.notifications_none_rounded),
               color: QmColors.textPrimary,
-              iconSize: 28,
+              iconSize: 26,
               style: IconButton.styleFrom(
                 backgroundColor: QmColors.surface.withValues(alpha: .94),
-                minimumSize: const Size.square(52),
+                minimumSize: const Size.square(48),
                 side: BorderSide(color: QmColors.border),
               ),
             ),
@@ -1148,10 +1215,16 @@ class _ContinueCard extends StatelessWidget {
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.course, required this.onTap, super.key});
+  const _CourseCard({
+    required this.course,
+    required this.onTap,
+    this.compactHorizontal = false,
+    super.key,
+  });
 
   final StudentCourse course;
   final VoidCallback onTap;
+  final bool compactHorizontal;
 
   @override
   Widget build(BuildContext context) {
@@ -1166,7 +1239,143 @@ class _CourseCard extends StatelessWidget {
         final cardWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 286.0;
-        final imageHeight = cardWidth >= 380 ? cardWidth * 9 / 16 : 155.0;
+        final imageHeight = compactHorizontal
+            ? (cardWidth >= 340 ? cardWidth * 9 / 16 : 152.0)
+            : cardWidth * 9 / 16;
+
+        final bodyContent = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+          child: Column(
+            mainAxisSize: compactHorizontal
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _CourseTypeLabel(course: course),
+              const SizedBox(height: 9),
+              Text(
+                course.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  height: 1.3,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (isGolden) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(
+                          Icons.card_giftcard_rounded,
+                          color: QmColors.success,
+                          size: 17,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'أول 3 أقسام مجانًا',
+                          style: TextStyle(
+                            color: QmColors.success,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.menu_book_rounded,
+                          color: QmColors.accent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${course.lessonsCount} دروس',
+                          style: TextStyle(
+                            color: QmColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          course.isFree
+                              ? Icons.card_giftcard_rounded
+                              : Icons.workspace_premium_rounded,
+                          color: course.isFree
+                              ? QmColors.success
+                              : QmColors.pink,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          course.isFree ? 'مجاني' : 'مدفوع',
+                          style: TextStyle(
+                            color: course.isFree
+                                ? QmColors.success
+                                : QmColors.pink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+              if (compactHorizontal)
+                const Spacer()
+              else
+                const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      actionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: course.hasAccess
+                            ? QmColors.success
+                            : QmColors.textPrimary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      gradient: QmGradients.brand,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      course.hasAccess && !isGolden
+                          ? Icons.play_arrow_rounded
+                          : Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
 
         return SizedBox(
           width: cardWidth,
@@ -1190,6 +1399,9 @@ class _CourseCard extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
+                  mainAxisSize: compactHorizontal
+                      ? MainAxisSize.max
+                      : MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _CourseImage(
@@ -1198,117 +1410,10 @@ class _CourseCard extends StatelessWidget {
                       height: imageHeight,
                       borderRadius: 0,
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _CourseTypeLabel(course: course),
-                            const SizedBox(height: 9),
-                            Text(
-                              course.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    height: 1.3,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                if (isGolden) ...[
-                                  const Icon(
-                                    Icons.card_giftcard_rounded,
-                                    color: QmColors.success,
-                                    size: 17,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  const Text(
-                                    'أول ٣ أقسام مجانًا',
-                                    style: TextStyle(
-                                      color: QmColors.success,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ] else ...[
-                                  Icon(
-                                    Icons.menu_book_rounded,
-                                    color: QmColors.accent,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    '${course.lessonsCount} دروس',
-                                    style: TextStyle(
-                                      color: QmColors.textSecondary,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Icon(
-                                    course.isFree
-                                        ? Icons.card_giftcard_rounded
-                                        : Icons.workspace_premium_rounded,
-                                    color: course.isFree
-                                        ? QmColors.success
-                                        : QmColors.pink,
-                                    size: 17,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    course.isFree ? 'مجاني' : 'مدفوع',
-                                    style: TextStyle(
-                                      color: course.isFree
-                                          ? QmColors.success
-                                          : QmColors.pink,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const Spacer(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    actionLabel,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: course.hasAccess
-                                          ? QmColors.success
-                                          : QmColors.textPrimary,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: const BoxDecoration(
-                                    gradient: QmGradients.brand,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    course.hasAccess && !isGolden
-                                        ? Icons.play_arrow_rounded
-                                        : Icons.arrow_back_rounded,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    if (compactHorizontal)
+                      Expanded(child: bodyContent)
+                    else
+                      bodyContent,
                   ],
                 ),
               ),
@@ -1436,7 +1541,7 @@ class _GlassNavigationBar extends StatelessWidget {
   static const _items = [
     (Icons.home_rounded, 'الرئيسية'),
     (Icons.grid_view_rounded, 'الكورسات'),
-    (Icons.track_changes_rounded, 'الأقسام الذهبية'),
+    (Icons.auto_stories_rounded, 'الأقسام الذهبية'),
     (Icons.person_rounded, 'حسابي'),
   ];
 
@@ -1449,7 +1554,7 @@ class _GlassNavigationBar extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            height: 76,
+            constraints: const BoxConstraints(minHeight: 72),
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
             decoration: BoxDecoration(
               color: QmColors.surface.withValues(alpha: .88),
@@ -1473,27 +1578,31 @@ class _GlassNavigationBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: selected
                             ? QmColors.lavender
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            item.$1,
-                            color: selected
-                                ? QmColors.accent
-                                : QmColors.textSecondary,
-                            size: 24,
-                          ),
-                          const SizedBox(height: 3),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              item.$1,
+                              color: selected
+                                  ? QmColors.accent
+                                  : QmColors.textSecondary,
+                              size: 24,
+                            ),
+                            const SizedBox(height: 3),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               child: Text(
                                 item.$2,
                                 maxLines: 1,
@@ -1509,8 +1618,8 @@ class _GlassNavigationBar extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1738,56 +1847,76 @@ class _PaymentReminderBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: QmColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              gradient: QmGradients.brand,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.lock_open_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'تبقّت خطوة واحدة لتفتح كل الدروس',
-                  style: TextStyle(
-                    color: QmColors.textPrimary,
-                    fontWeight: FontWeight.w900,
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  gradient: QmGradients.brand,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'اشتراكك لسه ما اكتملش — كمّله وابدأ من حيث توقفت.',
-                  style: TextStyle(color: QmColors.textSecondary, fontSize: 12),
+                child: const Icon(
+                  Icons.lock_open_rounded,
+                  color: Colors.white,
+                  size: 20,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'تبقّت خطوة واحدة لتفتح كل الدروس',
+                      style: TextStyle(
+                        color: QmColors.textPrimary,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'اشتراكك لسه ما اكتملش — كمّله وابدأ من حيث توقفت.',
+                      style: TextStyle(
+                        color: QmColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const Key('payment-reminder-dismiss'),
+                onPressed: onDismiss,
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: QmColors.textMuted,
+                ),
+                tooltip: 'إخفاء',
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            key: const Key('payment-reminder-button'),
-            onPressed: () => onComplete(),
-            child: const Text('أكمله الآن'),
-          ),
-          IconButton(
-            key: const Key('payment-reminder-dismiss'),
-            onPressed: onDismiss,
-            icon: Icon(
-              Icons.close_rounded,
-              size: 18,
-              color: QmColors.textMuted,
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilledButton(
+              key: const Key('payment-reminder-button'),
+              onPressed: () => onComplete(),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+              ),
+              child: const Text('أكمله الآن'),
             ),
-            tooltip: 'إخفاء',
           ),
         ],
       ),

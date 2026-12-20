@@ -164,7 +164,11 @@ class _CourseOverviewScreenState extends State<CourseOverviewScreen> {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 46),
             sliver: SliverList.list(
               children: [
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _StatusPill(
                       label: content.isFullyFree
@@ -176,19 +180,23 @@ class _CourseOverviewScreenState extends State<CourseOverviewScreen> {
                           content.isFullyFree ||
                           content.freePreviewLessonsCount > 0,
                     ),
-                    const Spacer(),
-                    Icon(
-                      Icons.play_lesson_rounded,
-                      color: QmColors.accent,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${content.totalLessons} دروس',
-                      style: TextStyle(
-                        color: QmColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.play_lesson_rounded,
+                          color: QmColors.accent,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${content.totalLessons} دروس',
+                          style: TextStyle(
+                            color: QmColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -360,7 +368,7 @@ class _ProgressCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.track_changes_rounded,
+                  Icons.emoji_events_rounded,
                   color: Colors.white,
                 ),
               ),
