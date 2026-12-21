@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Clock3, ListChecks, Pencil, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Clock3, ListChecks, Pencil, Timer, Trophy } from 'lucide-react'
+import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
 import { Link, Navigate } from 'react-router-dom'
 import QuestionScratchpad, { emptyScratchDraft, type ScratchDraft } from '../components/simulation/QuestionScratchpad'
 import { useAuth } from '../hooks/useAuth'
@@ -192,9 +193,9 @@ function Simulation({ studentId }: { studentId: string }) {
   if (!attempt || finished) return (
     <div className="space-y-5">
       <section className="rounded-3xl border border-purple-100 bg-gradient-to-br from-white via-white to-purple-100 p-6 sm:p-9">
-        <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-purple-100 text-brand-purple"><Target size={26} aria-hidden="true" /></div>
+        <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-purple-100 text-brand-purple"><Timer size={26} aria-hidden="true" /></div>
         <h2 className="text-2xl font-black text-brand-navy">{finished ? `نتيجتك ${attempt?.score} من 11` : 'اختبر سرعتك ودقّتك'}</h2>
-        <p className="mt-2 text-gray-700">{finished ? 'راجع إجاباتك أو ابدأ تحدّي جديد.' : '11 سؤالًا في 11 دقيقة، مختارة عشوائيًا من 5 أقسام ذهبية.'}</p>
+        <p className="mt-2 text-gray-700">{finished ? 'راجع إجاباتك أو ابدأ تحدّي جديد.' : '11 سؤال في 11 دقيقة، مختارة عشوائيًا من 5 أقسام ذهبية.'}</p>
         {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
         <button type="button" className="btn-primary mt-5 px-5 py-3 disabled:opacity-50" disabled={busy === 'start'} onClick={() => void start()}>{busy === 'start' ? 'جارٍ تجهيز المحاكاة…' : finished ? 'ابدأ تحدّي جديد' : 'ابدأ المحاكاة'}</button>
       </section>
@@ -301,7 +302,8 @@ export default function GoldenSimulation() {
         <nav className="student-nav student-nav--mistakes">
           <Link className="student-nav-item" to="/dashboard"><span className="nav-icon"><BookOpen aria-hidden="true" /></span>لوحتي</Link>
           <Link className="student-nav-item" to={STUDENT_MISTAKES_PATH}><span className="nav-icon"><ListChecks aria-hidden="true" /></span>أخطائي</Link>
-          <Link className="student-nav-item active" to={GOLDEN_SIMULATION_PATH} aria-current="page"><span className="nav-icon"><Target aria-hidden="true" /></span>{GOLDEN_SIMULATION_LABEL}</Link>
+          <Link className="student-nav-item active" to={GOLDEN_SIMULATION_PATH} aria-current="page"><span className="nav-icon"><Timer aria-hidden="true" /></span>{GOLDEN_SIMULATION_LABEL}</Link>
+          <Link className="student-nav-item" to={STUDENT_POINTS_PATH}><span className="nav-icon"><Trophy aria-hidden="true" /></span>{STUDENT_POINTS_LABEL}</Link>
         </nav>
       </aside>
       <main className="student-main space-y-5">
