@@ -52,6 +52,7 @@ class _PracticeRepository implements StudentPracticeRepository {
   int finishes = 0;
   int failedAnswers = 0;
   List<String> selected = [];
+  final Set<String> deleted = {};
   Map<String, String> saved = {};
   bool practiceCompleted = false;
   bool recoveredSimulation = false;
@@ -65,7 +66,13 @@ class _PracticeRepository implements StudentPracticeRepository {
     PracticeQuestion.fromJson(
       question('3', subject: 'verbal', corrected: true),
     ),
-  ];
+  ].where((q) => !deleted.contains(q.id)).toList();
+
+  @override
+  Future<int> deleteCorrectedMistakes(List<String> questionIds) async {
+    deleted.addAll(questionIds);
+    return questionIds.length;
+  }
 
   @override
   Future<List<PracticeAttempt>> loadPracticeHistory() async =>
@@ -254,6 +261,8 @@ void main() {
       expect(find.byKey(const ValueKey('mistake-2')), findsNothing);
       await _tap(tester, find.text('أسئلة تم تصحيحها'));
       expect(find.byKey(const ValueKey('mistake-2')), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('delete-mistake-3')));
+      expect(find.byKey(const ValueKey('mistake-3')), findsNothing);
       await _tap(tester, find.byTooltip('سجل التدريب'));
       await _tap(tester, find.text('النتيجة 1 من 1'));
       expect(find.text('نتيجتك 1 من 1'), findsOneWidget);

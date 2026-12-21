@@ -606,6 +606,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         ),
       ),
     );
+    if (mounted) unawaited(_loadPoints());
   }
 
   Future<void> _openSimulation() async {
@@ -616,10 +617,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         builder: (_) => GoldenSimulationScreen(
           repository: repository,
           studentId: widget.profile.id,
-          onSubscribe: _showVerbalAccess,
+          onSubscribe: _showSubscriptions,
         ),
       ),
     );
+    if (mounted) unawaited(_loadPoints());
   }
 
   Future<void> _openComprehensive() async {
@@ -631,6 +633,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         ),
       ),
     );
+    if (mounted) unawaited(_loadPoints());
   }
 
   Future<void> _openVerbalSection(StudentHomeSnapshot snapshot) async {
@@ -678,6 +681,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         ),
       ),
     );
+    if (mounted) unawaited(_loadPoints());
   }
 
   /// العلامة المائية اللي بتتكتب فوق الفيديو: بريد الطالب، وبديله رقمه، وبديلهما
@@ -730,7 +734,7 @@ class _SubscriptionStatusCard extends StatelessWidget {
     final subtitle = active
         ? expiry == null
               ? '${subscription!.planName} • وصول مستمر'
-              : '${subscription!.planName} • متبقّي ${subscription!.remainingDays} يومًا'
+              : '${subscription!.planName} • متبقّي ${subscription!.remainingDays} يوم'
         : 'اختر باقة الكمي المناسبة لك';
     return Material(
       color: QmColors.surface.withValues(alpha: .88),

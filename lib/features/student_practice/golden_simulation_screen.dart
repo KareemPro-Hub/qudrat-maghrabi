@@ -226,7 +226,7 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '11 سؤالًا في 11 دقيقة',
+                  '11 سؤال في 11 دقيقة',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),

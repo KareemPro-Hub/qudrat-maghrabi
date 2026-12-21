@@ -81,6 +81,7 @@ abstract interface class StudentPracticeRepository {
     String attemptId,
     Map<String, String> answers,
   );
+  Future<int> deleteCorrectedMistakes(List<String> questionIds);
   Future<SimulationStatus> loadSimulation();
   Future<PracticeAttempt> startSimulation();
   Future<PracticeAttempt> saveSimulationAnswer(
@@ -129,6 +130,14 @@ class SupabaseStudentPracticeRepository implements StudentPracticeRepository {
       'p_answers': answers,
     }),
   );
+
+  @override
+  Future<int> deleteCorrectedMistakes(List<String> questionIds) async {
+    final result = await _rpc('delete_corrected_mistakes', {
+      'p_question_ids': questionIds,
+    });
+    return (result as num?)?.toInt() ?? 0;
+  }
 
   @override
   Future<SimulationStatus> loadSimulation() async {

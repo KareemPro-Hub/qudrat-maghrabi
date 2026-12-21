@@ -39,12 +39,12 @@ class _StudentMistakesScreenState extends State<StudentMistakesScreen> {
     _future = widget.repository.loadMistakes();
   });
 
-  Future<void> _start() async {
+  Future<void> _start([List<String>? ids]) async {
+    final targetIds = ids ?? _selected.toList();
+    if (targetIds.isEmpty) return;
     setState(() => _starting = true);
     try {
-      final attemptId = await widget.repository.startPractice(
-        _selected.toList(),
-      );
+      final attemptId = await widget.repository.startPractice(targetIds);
       if (!mounted) return;
       await _open(attemptId);
     } catch (_) {
@@ -52,6 +52,33 @@ class _StudentMistakesScreenState extends State<StudentMistakesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('تعذّر بدء التدريب. حدّث القائمة وحاول مرة أخرى.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
+  Future<void> _deleteCorrected(List<String> questionIds) async {
+    if (questionIds.isEmpty || _starting) return;
+    setState(() => _starting = true);
+    try {
+      await widget.repository.deleteCorrectedMistakes(questionIds);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم حذف السؤال من أخطائي بنجاح.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر الحذف الآن. حاول مرة أخرى.'),
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -121,7 +148,12 @@ class _StudentMistakesScreenState extends State<StudentMistakesScreen> {
           (_subject != 'all' && question.subject != _subject)) {
         continue;
       }
-      (groups[question.courseTitle ?? 'الاختبارات'] ??= []).add(question);
+      final sectionName = (question.quizTitle?.trim().isNotEmpty ?? false)
+          ? question.quizTitle!.trim()
+          : (question.courseTitle?.trim().isNotEmpty ?? false)
+          ? question.courseTitle!.trim()
+          : 'الاختبارات';
+      (groups[sectionName] ??= []).add(question);
     }
     final visibleIds = groups.values
         .expand((group) => group)
@@ -192,10 +224,27 @@ class _StudentMistakesScreenState extends State<StudentMistakesScreen> {
                 ),
               for (final group in groups.entries) ...[
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    group.key,
-                    style: Theme.of(context).textTheme.titleLarge,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${group.key} (${group.value.length})',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      if (!_corrected)
+                        TextButton.icon(
+                          onPressed: _starting
+                              ? null
+                              : () => _start(
+                                  group.value.map((q) => q.id).toList(),
+                                ),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: const Text('حل القسم'),
+                        ),
+                    ],
                   ),
                 ),
                 for (final (index, question) in group.value.indexed)
@@ -223,10 +272,19 @@ class _StudentMistakesScreenState extends State<StudentMistakesScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: question.quizTitle == null
+                      subtitle: question.courseTitle == null
                           ? null
-                          : Text(question.quizTitle!),
-                      trailing: const Icon(Icons.visibility_outlined),
+                          : Text(question.courseTitle!),
+                      trailing: _corrected
+                          ? IconButton(
+                              key: ValueKey('delete-mistake-${question.id}'),
+                              tooltip: 'حذف من أخطائي',
+                              onPressed: _starting
+                                  ? null
+                                  : () => _deleteCorrected([question.id]),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                            )
+                          : const Icon(Icons.visibility_outlined),
                       onTap: () => showDialog<void>(
                         context: context,
                         builder: (context) => AlertDialog(

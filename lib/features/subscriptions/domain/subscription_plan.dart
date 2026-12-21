@@ -102,7 +102,7 @@ class SubscriptionPlan {
       SubscriptionBenefit('3 حصص مجانية للتجربة قبل الاشتراك'),
       SubscriptionBenefit('شرح مهارات اللفظي كاملة بأسلوب مبسّط'),
       SubscriptionBenefit('أكثر من 1000 سؤال وتدريب على بنوك اللفظي'),
-      SubscriptionBenefit('30 اختبارًا شاملًا للمحاكاة والتقييم'),
+      SubscriptionBenefit('30 اختبار شامل للمحاكاة والتقييم'),
       SubscriptionBenefit('وصول كامل لدروس واختبارات اللفظي لمدة 6 أشهر'),
     ],
   );
@@ -119,7 +119,7 @@ class SubscriptionPlan {
     benefits: [
       SubscriptionBenefit('6 حصص مجانية للتجربة (3 كمي + 3 لفظي)'),
       SubscriptionBenefit('كورس بابا الكمي كاملًا (تأسيس + بنوك + أقسام ذهبية)'),
-      SubscriptionBenefit('كورس بابا اللفظي كاملًا مع 30 اختبارًا شاملًا'),
+      SubscriptionBenefit('كورس بابا اللفظي كاملًا مع 30 اختبار شامل'),
       SubscriptionBenefit('أكثر من 3000 سؤال وميزة أخطائي وخطة اختبارك'),
       SubscriptionBenefit('وصول شامل للقسمين معًا لمدة 6 أشهر بأوفر سعر'),
     ],
