@@ -63,6 +63,7 @@ type OutlineQuiz = {
   course_id: string
   lesson_id: string | null
   title: string
+  is_free?: boolean
 }
 
 type CourseOutline = {
@@ -321,8 +322,8 @@ export default function ComboCourseDetail() {
                 الأكثر توفيرًا · كمي + لفظي معًا
               </span>
               <div className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff7d3a] p-[2px] shadow-md shadow-purple-200/70">
-                <div className="rounded-[14px] bg-white px-8 py-3">
-                  <h1 className="text-2xl sm:text-3xl font-black bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff6a2b] bg-clip-text text-transparent">
+                <div className="rounded-[14px] bg-white px-8 py-2">
+                  <h1 className="text-2xl sm:text-3xl font-black leading-[1.55] py-1 bg-gradient-to-l from-brand-purple via-brand-pink to-[#ff6a2b] bg-clip-text text-transparent">
                     {comboPlan.cardTitle}
                   </h1>
                 </div>
@@ -689,22 +690,24 @@ export default function ComboCourseDetail() {
                           </div>
                         </div>
                         <ul className="divide-y divide-gray-100">
-                          {group.quizzes.map((quiz, idx) => (
+                          {group.quizzes.map((quiz, idx) => {
+                            const canOpenQuiz = section.isSubscribed || Boolean(quiz.is_free)
+                            return (
                             <li key={quiz.id} className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
                               <div className="flex items-center gap-3 min-w-0">
-                                <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${section.isSubscribed ? 'bg-purple-50 text-brand-purple' : 'bg-gray-100 text-gray-400'}`}>
-                                  {section.isSubscribed ? <ClipboardList size={16} /> : <Lock size={15} />}
+                                <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${canOpenQuiz ? (section.isSubscribed ? 'bg-purple-50 text-brand-purple' : 'bg-emerald-50 text-emerald-600') : 'bg-gray-100 text-gray-400'}`}>
+                                  {canOpenQuiz ? <ClipboardList size={16} /> : <Lock size={15} />}
                                 </span>
                                 <span className="font-bold text-brand-navy text-sm truncate">
                                   {group.title ? quiz.title : `${idx + 1}. ${quiz.title}`}
                                 </span>
                               </div>
-                              {section.isSubscribed ? (
+                              {canOpenQuiz ? (
                                 <Link
                                   to={`/quiz/${quiz.id}`}
-                                  className="shrink-0 rounded-full bg-purple-50 text-brand-purple px-3.5 py-1.5 text-xs font-black hover:bg-purple-100 transition"
+                                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${section.isSubscribed ? 'bg-purple-50 text-brand-purple hover:bg-purple-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
                                 >
-                                  ابدأ الاختبار
+                                  {section.isSubscribed ? 'ابدأ الاختبار' : 'جرّب مجانًا'}
                                 </Link>
                               ) : (
                                 <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-500 px-3 py-1 text-xs font-bold">
@@ -713,7 +716,8 @@ export default function ComboCourseDetail() {
                                 </span>
                               )}
                             </li>
-                          ))}
+                            )
+                          })}
                         </ul>
                       </div>
                     ))}

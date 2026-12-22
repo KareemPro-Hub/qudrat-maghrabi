@@ -79,7 +79,9 @@ const BUNDLE_CHILD_NOTES: Record<string, JSX.Element> = {
   [FOUNDATION_COURSE_ID]: (
     <>30 حصة - <b className="bundle-free">أول 3 حصص مجاني</b></>
   ),
-  [QUESTION_BANK_COURSE_ID]: <>120 بنوك أسئلة</>,
+  [QUESTION_BANK_COURSE_ID]: (
+    <>50 قسم ذهبي - <b className="bundle-free">أول 3 أقسام مجاني</b></>
+  ),
 }
 
 /// تجميع دروس المسار داخل أبوابها بترتيب الباب ثم ترتيب الدرس.
@@ -1176,7 +1178,9 @@ function foundationLessonsPath(chapterId: string) {
 }
 
 function courseEntryPath(course: any, chapterId: string) {
-  return course.id === FOUNDATION_COURSE_ID ? foundationLessonsPath(chapterId) : PRICING_PATH
+  if (course.id === FOUNDATION_COURSE_ID) return foundationLessonsPath(chapterId)
+  if (course.id === QUESTION_BANK_COURSE_ID) return '/dashboard?tab=tests'
+  return PRICING_PATH
 }
 
 function CourseCardActions({ course, chapterId }: { course: any; chapterId: string }) {
@@ -1185,6 +1189,14 @@ function CourseCardActions({ course, chapterId }: { course: any; chapterId: stri
       <>
         <Link to={foundationLessonsPath(chapterId)} className="bundle-go">ابدأ الدروس المجانية ←</Link>
         <Link to={PRICING_PATH} className="bundle-subscribe">اشترك لفتح كل الحصص</Link>
+      </>
+    )
+  }
+  if (course.id === QUESTION_BANK_COURSE_ID) {
+    return (
+      <>
+        <Link to="/dashboard?tab=tests" className="bundle-go">ابدأ الأقسام المجانية ←</Link>
+        <Link to={PRICING_PATH} className="bundle-subscribe">اشترك لفتح كل الأقسام</Link>
       </>
     )
   }

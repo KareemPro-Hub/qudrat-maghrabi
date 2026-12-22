@@ -25,7 +25,8 @@ const navDefs: {
   { to: '/admin/courses', label: 'الكورسات', icon: <path d="M4 5.5c3.1-.8 5.8-.1 8 1.7v12c-2.2-1.8-4.9-2.5-8-1.7v-12Zm16 0c-3.1-.8-5.8-.1-8 1.7v12c2.2-1.8 4.9-2.5 8-1.7v-12Z" /> },
   { to: GOLDEN_LIVE_ADMIN_PATH, label: 'حصص الأقسام الذهبية', adminOnly: true, icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2" /></> },
   { to: '/admin/files', label: 'الملفات', contentStaffOnly: true, icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4" /> },
-  { to: '/admin/quizzes', label: 'الاختبارات', icon: <><path d="M8 4h8M9 3v3h6V3M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 5-5M8 17h7" /></> },
+  { to: '/admin/quizzes', exact: true, label: 'الاختبارات', icon: <><path d="M8 4h8M9 3v3h6V3M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 5-5M8 17h7" /></> },
+  { to: GOLDEN_SECTIONS_ADMIN_PATH, exact: true, label: 'الأقسام الذهبية', icon: <><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4.2V3h6v1.2M8.7 9h6.6M8.7 13h4.8M8.7 17h6.6" /></> },
   { to: '/admin/students', label: 'الطلاب', icon: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.5-4 2.5-6 6-6s5.5 2 6 6M15 14c3.4-.4 5.5 1.4 6 5" /></> },
   { to: '/admin/enrollments', label: 'الاشتراكات', icon: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" /></> },
   { to: '/admin/coupons', label: 'أكواد الخصم', adminOnly: true, icon: <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z" /><path d="M9 6v12" strokeDasharray="2 2" /></> },
@@ -182,9 +183,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const meta = metaFor(location.pathname)
+  const canManageGoldenSections = !isVerbal && ['admin', 'teacher', 'quiz_manager'].includes(profile.role)
   const visibleNavDefs = isQuizManager
-    ? navDefs.filter((item) => item.to === QUIZ_MANAGER_ALLOWED_PATH)
+    ? navDefs.filter((item) => item.to === QUIZ_MANAGER_ALLOWED_PATH || item.to === GOLDEN_SECTIONS_ADMIN_PATH)
     : navDefs.filter((item) => (!isVerbal || !QUANTITATIVE_ONLY.includes(item.to))
+      && (item.to !== GOLDEN_SECTIONS_ADMIN_PATH || canManageGoldenSections)
       && (!item.ownerOnly || canSeePerformance) && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
   const overviewHeading = isVerbal
@@ -205,10 +208,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="admin-nav" aria-label="التنقل داخل لوحة الإدارة">
           {visibleNavDefs.map((item) => {
-            const navPath = location.pathname === GOLDEN_SECTIONS_ADMIN_PATH && !isQuizManager ? '/admin/courses' : location.pathname
-            const active = navPath === GOLDEN_LIVE_ADMIN_PATH
+            const active = location.pathname === GOLDEN_LIVE_ADMIN_PATH
               ? item.to === GOLDEN_LIVE_ADMIN_PATH
-              : isNavActive(navPath, item.to, item.exact)
+              : isNavActive(location.pathname, item.to, item.exact)
             return (
               <Link key={item.to} to={item.to} className={`admin-nav-item${active ? ' active' : ''}`}>
                 <span className="nav-glyph"><svg viewBox="0 0 24 24">{item.icon}</svg></span>

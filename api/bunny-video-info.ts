@@ -11,7 +11,7 @@ type ApiResponse = {
   json(body: unknown): ApiResponse
 }
 
-const ALLOWED_ROLES = ['admin', 'teacher', 'content_manager']
+const ALLOWED_ROLES = ['admin', 'teacher', 'content_manager', 'quiz_manager']
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

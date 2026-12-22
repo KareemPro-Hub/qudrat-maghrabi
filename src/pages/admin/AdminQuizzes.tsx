@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronUp, Upload, X, ExternalLink, Clock, CheckCircle2, PlayCircle, Pencil, Bell } from 'lucide-react'
+import { Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronUp, Upload, X, ExternalLink, Clock, CheckCircle2, PlayCircle, Pencil, Bell, Video } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { sendMobilePush } from '../../lib/pushNotifications'
 import toast from 'react-hot-toast'
@@ -11,6 +11,15 @@ import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeCo
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
 const CLOUDINARY_PRESET = 'qudrat_thumbnails'
+
+const BUNNY_UUID_RE = /[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/
+
+function extractBunnyVideoId(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  const match = trimmed.match(BUNNY_UUID_RE)
+  return match ? match[0].toLowerCase() : trimmed
+}
 
 const optionLabels: Record<string, string> = { a: 'أ', b: 'ب', c: 'ج', d: 'د' }
 const emptyQuiz = { title: '', course_id: '', lesson_id: '', description: '', total_marks: 10, pass_marks: 6, time_limit_minutes: '', section_video_id: '' }
@@ -176,6 +185,9 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null)
   const [editQuizId, setEditQuizId] = useState<string | null>(null)
   const [editQuestion, setEditQuestion] = useState<any | null>(null)
+  const [videoQuiz, setVideoQuiz] = useState<any | null>(null)
+  const [sectionVideoDraft, setSectionVideoDraft] = useState('')
+  const [verifyingVideo, setVerifyingVideo] = useState(false)
 
   useEffect(() => { fetchAll() }, [golden, scope, subject])
 
@@ -246,14 +258,91 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
       ...values,
       lesson_id: values.lesson_id || null,
       time_limit_minutes: values.time_limit_minutes ? Number(values.time_limit_minutes) : null,
-      ...(golden ? { section_video_id: section_video_id.trim().toLowerCase() || null } : {}),
+      ...(golden ? { section_video_id: extractBunnyVideoId(section_video_id) || null } : {}),
     }
   }
 
+  async function verifyBunnyVideo(rawId: string) {
+    const cleanId = extractBunnyVideoId(rawId)
+    if (!cleanId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(cleanId)) {
+      toast.error('اكتب رقم فيديو Bunny صحيح (UUID)')
+      return
+    }
+    setVerifyingVideo(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/bunny-video-info', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ videoId: cleanId }),
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        toast.error(json.error || 'تعذّر التحقق من الفيديو على Bunny')
+      } else {
+        const durText = json.duration_minutes ? ` (المدة ~${json.duration_minutes} دقيقة)` : ''
+        toast.success(`الفيديو موجود وجاهز على Bunny ✅${durText}`)
+      }
+    } catch {
+      toast.error('تعذّر الاتصال بخدمة التحقق من الفيديو')
+    } finally {
+      setVerifyingVideo(false)
+    }
+  }
+
+  function openSectionVideoModal(quiz: any) {
+    setVideoQuiz(quiz)
+    setSectionVideoDraft(quiz.section_video_id || '')
+  }
+
+  async function handleSaveSectionVideo(e: React.FormEvent) {
+    e.preventDefault()
+    if (!videoQuiz) return
+    const cleanId = extractBunnyVideoId(sectionVideoDraft)
+    if (cleanId && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(cleanId)) {
+      toast.error('صيغة رقم فيديو Bunny غير صحيحة')
+      return
+    }
+    setSaving(true)
+    const { error } = await supabase
+      .from('quizzes')
+      .update({ section_video_id: cleanId || null })
+      .eq('id', videoQuiz.id)
+    if (error) {
+      toast.error(error.code === '23505' ? 'الفيديو الكامل مرتبط بقسم آخر' : 'حدث خطأ أثناء حفظ فيديو الشرح')
+      setSaving(false)
+      return
+    }
+    toast.success(cleanId ? `تم حفظ فيديو شرح «${videoQuiz.title}» ✅` : `تمت إزالة فيديو شرح «${videoQuiz.title}»`)
+    setVideoQuiz(null)
+    setSectionVideoDraft('')
+    fetchAll()
+    setSaving(false)
+  }
+
   const sectionVideoField = golden && (
-    <label>فيديو شرح القسم الكامل (رقم فيديو Bunny)
-      <input value={quizForm.section_video_id} onChange={(e) => setQuizForm({ ...quizForm, section_video_id: e.target.value.trim() })}
-        pattern="[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" dir="ltr" />
+    <label>فيديو شرح القسم الكامل (رقم فيديو Bunny أو رابطه)
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input
+          value={quizForm.section_video_id}
+          onChange={(e) => setQuizForm({ ...quizForm, section_video_id: extractBunnyVideoId(e.target.value) })}
+          pattern="[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          dir="ltr"
+          style={{ flex: 1 }}
+        />
+        <button
+          type="button"
+          className="row-action"
+          disabled={verifyingVideo || !quizForm.section_video_id.trim()}
+          onClick={() => void verifyBunnyVideo(quizForm.section_video_id)}
+        >
+          {verifyingVideo ? 'جاري التحقق...' : 'تحقق'}
+        </button>
+      </div>
     </label>
   )
 
@@ -500,7 +589,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
           <header className="card-head"><div><h3>قائمة الاختبارات</h3><p>الاختبارات المنشورة والمسودات</p></div></header>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>الاختبار</th><th>الكورس</th><th>الدرجة الكاملة</th><th>المدة</th>{!isQuizManager && (<><th>المحاولات</th><th>متوسط الدرجة</th></>)}<th>الحالة</th><th>الإجراءات</th></tr></thead>
+              <thead><tr><th>الاختبار</th><th>الكورس</th>{golden && <th>فيديو الشرح الكامل</th>}<th>الدرجة الكاملة</th><th>المدة</th>{!isQuizManager && (<><th>المحاولات</th><th>متوسط الدرجة</th></>)}<th>الحالة</th><th>الإجراءات</th></tr></thead>
               <tbody>
                 {quizzes.map((quiz) => {
                   const canEditQuiz = canMutateSubject(quiz.courses?.subject)
@@ -514,6 +603,13 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                           {isAllView && <TagBadge variant={quiz.courses?.subject === 'verbal' ? 'orange' : 'purple'}>{subjectLabel(quiz.courses?.subject)}</TagBadge>}
                         </div>
                       </td>
+                      {golden && (
+                        <td>
+                          <StatusBadge variant={quiz.section_video_id ? 'success' : 'neutral'}>
+                            {quiz.section_video_id ? 'مضاف ✓' : 'غير مضاف'}
+                          </StatusBadge>
+                        </td>
+                      )}
                       <td>{quiz.total_marks} (نجاح {quiz.pass_marks})</td>
                       <td>{quiz.time_limit_minutes ? `${quiz.time_limit_minutes} دقيقة` : 'بدون وقت'}</td>
                       {!isQuizManager && (
@@ -524,7 +620,12 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                       )}
                       <td><StatusBadge variant={quiz.is_published ? 'success' : 'neutral'}>{quiz.is_published ? 'منشور' : 'مسودة'}</StatusBadge></td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {canEditQuiz && golden && (
+                            <button type="button" className="row-action" onClick={() => openSectionVideoModal(quiz)}>
+                              <Video size={12} /> {quiz.section_video_id ? 'تعديل الفيديو' : 'إضافة فيديو الشرح'}
+                            </button>
+                          )}
                           {canEditQuiz && <button className="row-action" onClick={() => { setShowQModal(quiz.id); if (!questions[quiz.id]) fetchQuestions(quiz.id) }}>+ سؤال</button>}
                           <button type="button" className="row-action quiz-preview-action" onClick={() => openQuizPreview(quiz)} disabled={previewLoadingId === quiz.id}>
                             <PlayCircle size={13} /> {previewLoadingId === quiz.id ? 'جاري التحميل' : 'معاينة الاختبار'}
@@ -558,7 +659,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
                     </tr>
                     {expanded === quiz.id && (
                       <tr>
-                        <td colSpan={isQuizManager ? 6 : 8} style={{ background: '#fbf9fd' }}>
+                        <td colSpan={(isQuizManager ? 6 : 8) + (golden ? 1 : 0)} style={{ background: '#fbf9fd' }}>
                           <div style={{ padding: '10px 4px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 8, alignItems: 'start' }}>
                             {!questions[quiz.id] || questions[quiz.id].length === 0 ? (
                               <div className="empty-state">{canEditQuiz ? 'لا توجد أسئلة بعد — اضغط "+ سؤال" لإضافة أسئلة' : 'لا توجد أسئلة في هذا الاختبار بعد'}</div>
@@ -778,6 +879,38 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
               <button type="submit" className="primary-admin" disabled={saving || uploadingQImage}>{saving ? 'جاري الحفظ...' : 'حفظ التعديلات ✅'}</button>
               <button type="button" className="question-preview-trigger" onClick={() => setPreviewQuestion({ ...qForm })} disabled={uploadingQImage}><Eye size={16} /> معاينة السؤال</button>
               <button type="button" className="ghost-button" onClick={() => { setEditQuestion(null); setQForm(emptyQ) }}>إلغاء</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {videoQuiz && (
+        <Modal title={`فيديو شرح ${videoQuiz.title}`} onClose={() => { setVideoQuiz(null); setSectionVideoDraft('') }}>
+          <form onSubmit={handleSaveSectionVideo} className="admin-form">
+            <label>رقم فيديو شرح القسم الكامل على Bunny (أو الصق رابط الفيديو)
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  value={sectionVideoDraft}
+                  onChange={(e) => setSectionVideoDraft(extractBunnyVideoId(e.target.value))}
+                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  dir="ltr"
+                  style={{ flex: 1 }}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="row-action"
+                  disabled={verifyingVideo || !sectionVideoDraft.trim()}
+                  onClick={() => void verifyBunnyVideo(sectionVideoDraft)}
+                >
+                  {verifyingVideo ? 'جاري التحقق...' : 'تحقق'}
+                </button>
+              </div>
+            </label>
+            <p className="adm-hint">ارفع الفيديو على Bunny ثم الصق رقم الفيديو (UUID) أو رابطه هنا ليظهر مباشرة للطلاب داخل القسم.</p>
+            <div className="form-row">
+              <button type="submit" className="primary-admin" disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ فيديو الشرح ✅'}</button>
+              <button type="button" className="ghost-button" onClick={() => { setVideoQuiz(null); setSectionVideoDraft('') }}>إلغاء</button>
             </div>
           </form>
         </Modal>
