@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { isPasskeySupported, passkeyErrorMessage, PASSKEY_SETUP_HINT } from '../lib/passkeys'
 import toast from 'react-hot-toast'
 import { getAnalyticsConsent, trackRegistration } from '../lib/analytics'
-import { isCheckoutReturnPath, markReferralSurveyPending, saveStudentAttributionToServer } from '../lib/attribution'
+import { markReferralSurveyPending, saveStudentAttributionToServer } from '../lib/attribution'
 
 type Mode = 'login' | 'signup'
 type SocialProvider = 'google' | 'facebook' | 'apple'
@@ -236,9 +236,7 @@ export default function Auth() {
       }
       trackRegistration()
       void saveStudentAttributionToServer(getAnalyticsConsent())
-      if (!isCheckoutReturnPath(returnTo)) {
-        markReferralSurveyPending(data.user.id)
-      }
+      markReferralSurveyPending(data.user.id)
       await routeAfterSignIn(data.user.id)
     } catch {
       toast.error('تعذّر الاتصال بخدمة التسجيل. حاول مجددًا')

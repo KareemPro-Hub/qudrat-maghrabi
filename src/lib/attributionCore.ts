@@ -243,6 +243,9 @@ export type StorageLike = {
 
 export const PERSISTENT_ATTRIBUTION_KEY = 'qm_ad_attribution_v1'
 export const SESSION_ATTRIBUTION_KEY = 'qm_ad_attribution_session_v1'
+export const SURVEY_PENDING_KEY = 'qm_referral_survey_pending'
+export const SURVEY_DONE_PREFIX = 'qm_referral_survey_done:'
+export const SURVEY_PENDING_TTL_MS = 24 * 60 * 60 * 1000
 
 function readFromStorage(storage: StorageLike | null | undefined, key: string, nowMs: number): StoredAttribution | null {
   if (!storage) return null
@@ -351,6 +354,82 @@ export function readCurrentAttributionFromStorage(params: {
 export function isCheckoutReturnPath(returnTo: string | null | undefined): boolean {
   if (!returnTo) return false
   return returnTo === '/checkout' || returnTo.startsWith('/checkout/') || returnTo.startsWith('/checkout?')
+}
+
+export function markSurveyPendingInStorage(params: {
+  studentId: string
+  localStore?: StorageLike | null
+  sessionStore?: StorageLike | null
+  nowMs?: number
+}) {
+  const { studentId, localStore, sessionStore, nowMs = Date.now() } = params
+  if (!studentId) return
+  try {
+    if (
+      localStore?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1'
+      || sessionStore?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1'
+    ) {
+      return
+    }
+    const payload = JSON.stringify({ studentId, expiresAt: nowMs + SURVEY_PENDING_TTL_MS })
+    try { localStore?.setItem(SURVEY_PENDING_KEY, payload) } catch { /* ignore */ }
+    try { sessionStore?.setItem(SURVEY_PENDING_KEY, payload) } catch { /* ignore */ }
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+export function isSurveyPendingInStorage(params: {
+  studentId: string
+  localStore?: StorageLike | null
+  sessionStore?: StorageLike | null
+  nowMs?: number
+}): boolean {
+  const { studentId, localStore, sessionStore, nowMs = Date.now() } = params
+  if (!studentId) return false
+  try {
+    if (
+      localStore?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1'
+      || sessionStore?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1'
+    ) {
+      return false
+    }
+    for (const store of [localStore, sessionStore]) {
+      if (!store) continue
+      try {
+        const raw = store.getItem(SURVEY_PENDING_KEY)
+        if (!raw) continue
+        if (raw === studentId) return true
+        const parsed = JSON.parse(raw) as { studentId?: unknown; expiresAt?: unknown }
+        if (parsed?.studentId === studentId) {
+          if (typeof parsed.expiresAt === 'number' && parsed.expiresAt <= nowMs) {
+            store.removeItem(SURVEY_PENDING_KEY)
+            continue
+          }
+          return true
+        }
+      } catch {
+        // Ignore malformed entry
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+export function clearSurveyPendingInStorage(params: {
+  studentId?: string
+  localStore?: StorageLike | null
+  sessionStore?: StorageLike | null
+}) {
+  const { studentId, localStore, sessionStore } = params
+  try { localStore?.removeItem(SURVEY_PENDING_KEY) } catch { /* ignore */ }
+  try { sessionStore?.removeItem(SURVEY_PENDING_KEY) } catch { /* ignore */ }
+  if (studentId) {
+    try { localStore?.setItem(`${SURVEY_DONE_PREFIX}${studentId}`, '1') } catch { /* ignore */ }
+    try { sessionStore?.setItem(`${SURVEY_DONE_PREFIX}${studentId}`, '1') } catch { /* ignore */ }
+  }
 }
 
 export function isValidSelfReportedSource(value: unknown): value is SelfReportedSource {

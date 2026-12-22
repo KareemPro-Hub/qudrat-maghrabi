@@ -1,7 +1,10 @@
 import { supabase } from './supabase'
 import {
   clearAttributionStorage,
+  clearSurveyPendingInStorage,
+  isSurveyPendingInStorage,
   isValidSelfReportedSource,
+  markSurveyPendingInStorage,
   readCurrentAttributionFromStorage,
   syncAttributionWithStorage,
   type ConsentState,
@@ -22,9 +25,6 @@ export {
   type SelfReportedSource,
   type StoredAttribution,
 } from './attributionCore'
-
-const SURVEY_PENDING_KEY = 'qm_referral_survey_pending'
-const SURVEY_DONE_PREFIX = 'qm_referral_survey_done:'
 
 function safeLocalStorage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null } catch { return null }
@@ -106,34 +106,25 @@ export async function saveStudentReferralSurvey(source: SelfReportedSource): Pro
 }
 
 export function markReferralSurveyPending(studentId: string) {
-  try {
-    const session = safeSessionStorage()
-    const local = safeLocalStorage()
-    if (local?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1') return
-    session?.setItem(SURVEY_PENDING_KEY, studentId)
-  } catch {
-    // Ignore storage unavailability
-  }
+  markSurveyPendingInStorage({
+    studentId,
+    localStore: safeLocalStorage(),
+    sessionStore: safeSessionStorage(),
+  })
 }
 
 export function isReferralSurveyPending(studentId: string): boolean {
-  try {
-    const local = safeLocalStorage()
-    if (local?.getItem(`${SURVEY_DONE_PREFIX}${studentId}`) === '1') return false
-    const session = safeSessionStorage()
-    return session?.getItem(SURVEY_PENDING_KEY) === studentId
-  } catch {
-    return false
-  }
+  return isSurveyPendingInStorage({
+    studentId,
+    localStore: safeLocalStorage(),
+    sessionStore: safeSessionStorage(),
+  })
 }
 
 export function clearReferralSurveyPending(studentId?: string) {
-  try {
-    safeSessionStorage()?.removeItem(SURVEY_PENDING_KEY)
-    if (studentId) {
-      safeLocalStorage()?.setItem(`${SURVEY_DONE_PREFIX}${studentId}`, '1')
-    }
-  } catch {
-    // Ignore storage unavailability
-  }
+  clearSurveyPendingInStorage({
+    studentId,
+    localStore: safeLocalStorage(),
+    sessionStore: safeSessionStorage(),
+  })
 }

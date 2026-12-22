@@ -6,10 +6,14 @@ import {
   PERSISTENT_ATTRIBUTION_KEY,
   SELF_REPORTED_OPTIONS,
   SESSION_ATTRIBUTION_KEY,
+  SURVEY_PENDING_TTL_MS,
   buildUtmCampaignKey,
+  clearSurveyPendingInStorage,
   computeCampaignMetrics,
   extractUtmTouchFromSearch,
   isCheckoutReturnPath,
+  isSurveyPendingInStorage,
+  markSurveyPendingInStorage,
   readCurrentAttributionFromStorage,
   resolveCampaignDisplayLabel,
   resolveStudentAttributionKey,
@@ -252,14 +256,44 @@ test('broken/disabled storage never throws and never interrupts signup or checko
   })
 })
 
-test('checkout return paths suppress post-signup survey while dashboard paths allow it', () => {
+test('referral survey is armed for every new signup (normal or checkout), survives checkout redirect, and shows strictly once across dashboards', () => {
+  const localStore = createMemoryStorage()
+  const sessionStore = createMemoryStorage()
+  const t0 = Date.UTC(2026, 11, 22, 14, 0, 0)
+  const studentId = 'student-checkout-1'
+
   assert.equal(isCheckoutReturnPath('/checkout'), true)
   assert.equal(isCheckoutReturnPath('/checkout/course-123'), true)
-  assert.equal(isCheckoutReturnPath('/checkout?plan=combo_6m'), true)
   assert.equal(isCheckoutReturnPath('/dashboard'), false)
-  assert.equal(isCheckoutReturnPath('/courses'), false)
-  assert.equal(isCheckoutReturnPath(null), false)
   assert.equal(SELF_REPORTED_OPTIONS.length, 7)
+
+  // Armed right after signup (including /register?returnTo=/checkout)
+  markSurveyPendingInStorage({ studentId, localStore, sessionStore, nowMs: t0 })
+  assert.equal(isSurveyPendingInStorage({ studentId, localStore, sessionStore, nowMs: t0 + 1000 }), true)
+
+  // Survives external checkout redirect even if sessionStorage is fresh on return
+  const freshSession = createMemoryStorage()
+  assert.equal(isSurveyPendingInStorage({ studentId, localStore, sessionStore: freshSession, nowMs: t0 + 60_000 }), true)
+
+  // Does not show for a different student on the same browser
+  assert.equal(isSurveyPendingInStorage({ studentId: 'other-student', localStore, sessionStore, nowMs: t0 + 60_000 }), false)
+
+  // Once answered or skipped in either Dashboard or VerbalDashboard -> permanently dismissed across both
+  clearSurveyPendingInStorage({ studentId, localStore, sessionStore: freshSession })
+  assert.equal(isSurveyPendingInStorage({ studentId, localStore, sessionStore: freshSession, nowMs: t0 + 61_000 }), false)
+  assert.equal(isSurveyPendingInStorage({ studentId, localStore, sessionStore, nowMs: t0 + 61_000 }), false)
+
+  // Cannot be re-armed once done
+  markSurveyPendingInStorage({ studentId, localStore, sessionStore, nowMs: t0 + 62_000 })
+  assert.equal(isSurveyPendingInStorage({ studentId, localStore, sessionStore, nowMs: t0 + 63_000 }), false)
+
+  // Expires automatically after 24 hours if never seen
+  const studentExpired = 'student-expired-2'
+  markSurveyPendingInStorage({ studentId: studentExpired, localStore, sessionStore, nowMs: t0 })
+  assert.equal(
+    isSurveyPendingInStorage({ studentId: studentExpired, localStore, sessionStore, nowMs: t0 + SURVEY_PENDING_TTL_MS + 1 }),
+    false,
+  )
 })
 
 test('attribution priority resolves last UTM -> first UTM -> survey -> unknown, and survey never maps to a specific video', () => {

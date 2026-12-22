@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BookOpen, ClipboardList, ListChecks, Timer, Trophy } from 'lucide-react'
 import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
+import ReferralSurveyPrompt from '../components/ReferralSurveyPrompt'
 import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
@@ -131,6 +132,11 @@ export default function VerbalDashboard() {
           ) : <p className="mt-6 text-gray-600">لا توجد اختبارات شاملة متاحة حاليًا.</p>
         ) : (
           <>
+            {user?.id && (
+              <div className="mt-4">
+                <ReferralSurveyPrompt studentId={user.id} />
+              </div>
+            )}
             <StudentSubjectCovers courses={activity.courses} current="verbal" />
             <StudentPointsWidget />
             <section className="mt-6">
