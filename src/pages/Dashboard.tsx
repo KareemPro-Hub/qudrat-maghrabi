@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Timer, Trophy, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
+import ReferralSurveyPrompt from '../components/ReferralSurveyPrompt'
 import StudentNotifications from '../components/StudentNotifications'
 import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
 import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
@@ -662,6 +663,7 @@ export default function Dashboard() {
 
         {/* ===== الرئيسية ===== */}
         <section className={`student-panel${panel === 'home' ? ' active' : ''}`} data-panel="home">
+          <ReferralSurveyPrompt studentId={user.id} />
           <ExamPlanPromo />
           <StudentSubjectCovers courses={subjectCourses} current="quantitative" />
           <StudentPointsWidget />

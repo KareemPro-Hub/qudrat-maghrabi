@@ -35,7 +35,6 @@ import NotFound from './pages/NotFound'
 import Maintenance from './pages/Maintenance'
 import { useAuth } from './hooks/useAuth'
 import { fetchMaintenanceMode } from './lib/platformSettings'
-import { analyticsConfigured } from './lib/analytics'
 
 // بعد أي نشر جديد بتتغيّر أسماء ملفات الكود، فالصفحة اللي فاضلة مفتوحة من قبل النشر
 // بتدوّر على ملف اتشال وبيطلع خطأ "Failed to fetch dynamically imported module".
@@ -145,7 +144,7 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ScrollToTop />
-      {analyticsConfigured && <AnalyticsTracking />}
+      <AnalyticsTracking />
       <Toaster
         position="top-center"
         toastOptions={{

@@ -1,3 +1,5 @@
+import { captureAttribution, clearStoredAttribution } from './attribution'
+
 type Consent = 'granted' | 'denied'
 type AnalyticsValue = string | number | boolean | Record<string, string | number>[]
 type GoogleTagWindow = Window & {
@@ -30,6 +32,11 @@ export function getAnalyticsConsent(): Consent | null {
 
 export function setAnalyticsConsent(value: Consent) {
   try { window.localStorage.setItem(consentKey, value) } catch { return }
+  if (value === 'denied') {
+    clearStoredAttribution()
+  } else {
+    captureAttribution(window.location.search, 'granted')
+  }
   syncAnalyticsOptOut()
   window.dispatchEvent(new Event(analyticsConsentEvent))
 }

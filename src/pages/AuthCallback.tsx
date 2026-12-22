@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { getAnalyticsConsent } from '../lib/analytics'
+import { saveStudentAttributionToServer } from '../lib/attribution'
 import toast from 'react-hot-toast'
 
 type CallbackStatus = 'processing' | 'success' | 'error'
@@ -56,6 +58,7 @@ export default function AuthCallback() {
       finishedRef.current = true
       setStatus('success')
       try { localStorage.removeItem(RETURN_TO_KEY) } catch { /* ignore */ }
+      void saveStudentAttributionToServer(getAnalyticsConsent())
       toast.success('تم تأكيد بريدك بنجاح !')
 
       try {
