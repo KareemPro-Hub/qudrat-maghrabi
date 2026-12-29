@@ -326,6 +326,120 @@ export async function createPaymobIntention(
   }
 }
 
+export const PRIVATE_TUTORING_TEACHER_EMAIL = 'mr.ali.maths1@gmail.com'
+
+export async function sendPrivateTutoringEnrollmentEmails(input: {
+  studentEmail?: string | null
+  studentName?: string | null
+  studentPhone?: string | null
+  amountSar?: number
+}) {
+  const apiKey = process.env.RESEND_API_KEY
+  if (!apiKey) return
+
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+  })[character] || character)
+
+  const from = process.env.RESEND_FROM_EMAIL || 'قدرات المغربي <noreply@qudratmaghrabi.com>'
+  const studentName = escapeHtml(input.studentName?.trim() || 'طالبنا العزيز')
+  const studentEmail = escapeHtml(input.studentEmail?.trim() || 'غير متوفر')
+  const studentPhone = escapeHtml(input.studentPhone?.trim() || 'غير مسجّل')
+  const amountLabel = escapeHtml(String(input.amountSar ?? 2500))
+
+  const jobs: Array<Promise<Response>> = [
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [PRIVATE_TUTORING_TEACHER_EMAIL],
+        subject: `اشتراك جديد في الكورس الفردي الخاص (${amountLabel} ريال) — ${input.studentName?.trim() || 'طالب'}`,
+        html: `
+          <div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;max-width:600px;margin:0 auto;background:#f3eff8;padding:24px">
+            <div style="background:#fff;border-radius:22px;overflow:hidden;border:1px solid #e8e0f1">
+              <div style="background:linear-gradient(135deg,#3d1070,#7428af,#d52f8c);padding:28px;text-align:center">
+                <h1 style="color:#fff;font-size:24px;margin:0 0 6px">اشتراك جديد في الكورس الفردي الخاص</h1>
+                <p style="color:#ffe28a;margin:0;font-weight:700">تم تأكيد سداد ${amountLabel} ريال عبر المنصة</p>
+              </div>
+              <div style="padding:30px;color:#281a3d;line-height:1.9">
+                <p style="margin:0 0 14px">مرحبًا أ. علي، تم تأكيد اشتراك طالب جديد في <strong>كورس التأسيس الفردي الخاص</strong>:</p>
+                <div style="background:#fbf7ff;border:1px solid #eadff4;border-radius:14px;padding:16px 20px;margin-bottom:22px">
+                  <p style="margin:0 0 8px"><strong>اسم الطالب:</strong> ${studentName}</p>
+                  <p style="margin:0 0 8px"><strong>البريد الإلكتروني:</strong> ${studentEmail}</p>
+                  <p style="margin:0 0 8px"><strong>رقم الجوال:</strong> ${studentPhone}</p>
+                  <p style="margin:0"><strong>قيمة الاشتراك:</strong> ${amountLabel} ريال</p>
+                </div>
+                <a href="https://www.qudratmaghrabi.com/admin/private-tutoring" style="display:block;padding:14px;text-align:center;background:#ffc337;color:#2d1643;border-radius:13px;text-decoration:none;font-weight:800">فتح إدارة الكورس الفردي</a>
+              </div>
+            </div>
+          </div>
+        `,
+      }),
+    }),
+  ]
+
+  if (input.studentEmail?.trim()) {
+    jobs.push(
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [input.studentEmail.trim().toLowerCase()],
+          subject: 'تم تفعيل اشتراكك في كورس التأسيس الفردي الخاص — قدرات المغربي',
+          html: `
+            <div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;max-width:600px;margin:0 auto;background:#f3eff8;padding:24px">
+              <div style="background:#fff;border-radius:22px;overflow:hidden;border:1px solid #e8e0f1">
+                <div style="background:linear-gradient(135deg,#3d1070,#7428af,#d52f8c);padding:30px;text-align:center">
+                  <img src="https://www.qudratmaghrabi.com/home/brand/logo.png" width="118" alt="قدرات المغربي" style="background:#fff;padding:10px 18px;border-radius:16px;height:auto">
+                  <h1 style="color:#fff;font-size:26px;margin:20px 0 6px">مرحبًا بك في الكورس الفردي الخاص</h1>
+                  <p style="color:#eadff5;margin:0">تم تأكيد اشتراكك بنجاح — ${amountLabel} ريال</p>
+                </div>
+                <div style="padding:32px;color:#281a3d;line-height:1.9">
+                  <p style="font-size:18px;font-weight:700;margin:0 0 12px">أهلًا ${studentName}،</p>
+                  <p style="color:#5c506b;margin:0 0 16px">
+                    تم تأكيد اشتراكك في <strong>كورس التأسيس الفردي الخاص مع أ. علي مغربي</strong>، كما تم فتح كامل محتوى <strong>بابا الكمي</strong> في حسابك على المنصة.
+                  </p>
+                  <div style="background:#fbf7ff;border:1px solid #eadff4;border-radius:14px;padding:16px 20px;margin-bottom:22px;color:#4a3d5a">
+                    <strong>خطوات المتابعة:</strong><br/>
+                    1. ستصلك تفاصيل جدول حصصك الفردية وروابط الدخول باستمرار على هذا البريد الإلكتروني.<br/>
+                    2. يمكنك متابعة حالة دورتك الفردية وروابط اللقاءات في أي وقت من صفحة الكورس الفردي في حسابك.
+                  </div>
+                  <a href="https://www.qudratmaghrabi.com/private-tutoring" style="display:block;padding:15px;text-align:center;background:#ffc337;color:#2d1643;border-radius:13px;text-decoration:none;font-weight:800">متابعة الكورس الفردي الخاص</a>
+                </div>
+              </div>
+            </div>
+          `,
+        }),
+      }),
+    )
+  }
+
+  try {
+    const results = await Promise.allSettled(jobs)
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        console.error('Private tutoring enrollment email failed', result.reason)
+      } else if (!result.value.ok) {
+        console.error('Private tutoring enrollment email rejected', { status: result.value.status })
+      }
+    })
+  } catch (error) {
+    console.error('Private tutoring enrollment emails failed', error)
+  }
+}
+
 export async function sendEnrollmentEmail(input: {
   email?: string | null
   studentName?: string | null

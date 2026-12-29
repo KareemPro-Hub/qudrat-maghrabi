@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, ChevronDown, ClipboardList, ListChecks, Lock, Play, Timer, Trophy, Video } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ClipboardList, GraduationCap, ListChecks, Lock, Play, Timer, Trophy, Video } from 'lucide-react'
 import ExamPlanPanel from '../components/ExamPlanPanel'
 import ExamPlanPromo from '../components/ExamPlanPromo'
 import ReferralSurveyPrompt from '../components/ReferralSurveyPrompt'
@@ -12,6 +12,7 @@ import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_COURSE_ID, type GoldenSectionCatalogEntry } from '../lib/goldenSections'
+import { PRIVATE_TUTORING_PATH } from '../lib/privateTutoring'
 import type { Course } from '../types'
 import { VERBAL_COMPREHENSIVE_QUIZZES_TITLE } from '../lib/verbalQuizGroups'
 import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
@@ -60,6 +61,10 @@ const NAV_ITEMS: DashboardNavItem[] = [
   {
     to: GOLDEN_LIVE_PATH, label: 'دورة الأقسام الذهبية المجانية', mobileLabel: 'دورة زوم',
     icon: <Video aria-hidden="true" />
+  },
+  {
+    to: PRIVATE_TUTORING_PATH, label: 'الكورس الفردي الخاص (حصة مجانية)', mobileLabel: 'كورس فردي',
+    icon: <GraduationCap aria-hidden="true" />
   },
   {
     key: 'account', label: 'حسابي',
@@ -793,6 +798,61 @@ export default function Dashboard() {
           ) : (
             <BundleShowcase bundles={bundles} chapterId={foundationChapterId} />
           )}
+
+          <Link
+            to={PRIVATE_TUTORING_PATH}
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+              marginTop: 18,
+              padding: '18px 22px',
+              borderRadius: 20,
+              background: 'linear-gradient(135deg, #2d1254 0%, #5b1fa6 60%, #c72886 100%)',
+              color: '#fff',
+              textDecoration: 'none',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <span
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  background: 'rgba(255,255,255,0.16)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <GraduationCap size={22} aria-hidden="true" />
+              </span>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe28a', marginBottom: 2 }}>
+                  أول حصة مجانية قبل الاشتراك · الأحد – الأربعاء (7–8 م)
+                </div>
+                <strong style={{ display: 'block', fontSize: 16, fontWeight: 900 }}>
+                  كورس التأسيس الفردي الخاص مع أ. علي مغربي
+                </strong>
+              </div>
+            </div>
+            <span
+              style={{
+                padding: '10px 18px',
+                borderRadius: 12,
+                background: '#ffc337',
+                color: '#2d1254',
+                fontWeight: 900,
+                fontSize: 13,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              احجز موعد مع المعلم مجانًا ←
+            </span>
+          </Link>
         </section>
 
         {/* ===== الملفات ===== */}

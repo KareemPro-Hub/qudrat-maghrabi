@@ -84,6 +84,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(403).json({ error: 'STUDENT_ACCOUNT_REQUIRED' })
   }
 
+  if (planCode === 'private_tutoring') {
+    const { data: trialBooking, error: trialError } = await supabase
+      .from('private_tutoring_bookings')
+      .select('id')
+      .eq('student_id', user.id)
+      .in('status', ['booked', 'completed'])
+      .limit(1)
+      .maybeSingle()
+
+    if (trialError) {
+      console.error('Private tutoring trial check failed', trialError)
+      return res.status(500).json({ error: 'PAYMENT_SETUP_FAILED' })
+    }
+    if (!trialBooking) {
+      return res.status(403).json({ error: 'PRIVATE_TRIAL_REQUIRED' })
+    }
+  }
+
   let plan: WebSubscriptionPlan | null = null
   if (hasPlan) {
     const { data, error } = await supabase

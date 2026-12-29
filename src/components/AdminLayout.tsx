@@ -7,6 +7,7 @@ import { avatarClass } from './admin/lightKit'
 import { AdminScopeContext, type AdminViewScope } from './admin/AdminScopeContext'
 import type { CourseSubject } from '../types'
 import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_SECTIONS_ADMIN_PATH } from '../lib/goldenSections'
+import { PRIVATE_TUTORING_ADMIN_PATH } from '../lib/privateTutoring'
 
 const PERFORMANCE_PATH = '/admin/performance'
 
@@ -24,6 +25,7 @@ const navDefs: {
   { to: PERFORMANCE_PATH, label: 'قياس أداء المنصة', ownerOnly: true, icon: <path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5" /> },
   { to: '/admin/courses', label: 'الكورسات', icon: <path d="M4 5.5c3.1-.8 5.8-.1 8 1.7v12c-2.2-1.8-4.9-2.5-8-1.7v-12Zm16 0c-3.1-.8-5.8-.1-8 1.7v12c2.2-1.8 4.9-2.5 8-1.7v-12Z" /> },
   { to: GOLDEN_LIVE_ADMIN_PATH, label: 'حصص الأقسام الذهبية', adminOnly: true, icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2" /></> },
+  { to: PRIVATE_TUTORING_ADMIN_PATH, label: 'الكورس الفردي الخاص', ownerOnly: true, icon: <><path d="M12 4 3 8.5 12 13l9-4.5L12 4Z" /><path d="M6 10.5V16c0 1.8 2.7 3 6 3s6-1.2 6-3v-5.5" /></> },
   { to: '/admin/files', label: 'الملفات', contentStaffOnly: true, icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4" /> },
   { to: '/admin/quizzes', exact: true, label: 'الاختبارات', icon: <><path d="M8 4h8M9 3v3h6V3M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /><path d="m8 12 2 2 5-5M8 17h7" /></> },
   { to: GOLDEN_SECTIONS_ADMIN_PATH, exact: true, label: 'الأقسام الذهبية', icon: <><rect x="5" y="4" width="14" height="17" rx="3" /><path d="M9 4.2V3h6v1.2M8.7 9h6.6M8.7 13h4.8M8.7 17h6.6" /></> },
@@ -44,6 +46,7 @@ const PANEL_META: Record<string, { title: string; subtitle: string; action?: { l
   '/admin/quizzes': { title: 'الاختبارات', subtitle: 'إنشاء الاختبارات وتحليل نتائج الطلاب' },
   [GOLDEN_SECTIONS_ADMIN_PATH]: { title: 'الأقسام الذهبية', subtitle: 'إدارة اختبارات الأقسام الذهبية' },
   [GOLDEN_LIVE_ADMIN_PATH]: { title: 'دورة الأقسام الذهبية', subtitle: 'إدارة لقاءات زوم المباشرة' },
+  [PRIVATE_TUTORING_ADMIN_PATH]: { title: 'الكورس الفردي الخاص', subtitle: 'إدارة مواعيد الحصة المجانية ومشتركي الكورس الفردي' },
   '/admin/students': { title: 'الطلاب', subtitle: 'متابعة الطلاب ودرجاتهم وتقدمهم الدراسي' },
   '/admin/enrollments': { title: 'الاشتراكات والإيرادات', subtitle: 'إدارة الباقات والمدفوعات وتجديدات الطلاب' },
   '/admin/notifications': { title: 'الإشعارات', subtitle: 'إرسال التنبيهات ومراجعة سجل التواصل' },
@@ -165,6 +168,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return <Navigate to="/dashboard" />
   }
   if (isNavActive(location.pathname, PERFORMANCE_PATH) && !canSeePerformance) return <Navigate to="/admin" replace />
+  if (isNavActive(location.pathname, PRIVATE_TUTORING_ADMIN_PATH) && !canSeePerformance) return <Navigate to="/admin" replace />
   if (isVerbal && QUANTITATIVE_ONLY.includes(location.pathname)) return <Navigate to="/admin" replace />
   if (isQuizManager && !location.pathname.startsWith(QUIZ_MANAGER_ALLOWED_PATH)) {
     return <Navigate to={QUIZ_MANAGER_ALLOWED_PATH} replace />

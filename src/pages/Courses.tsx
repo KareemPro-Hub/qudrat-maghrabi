@@ -4,6 +4,7 @@ import { BookOpen, Users, HelpCircle, CheckCircle2, BadgePercent } from 'lucide-
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
+import { PRIVATE_TUTORING_PATH, PRIVATE_TUTORING_PRICE_SAR } from '../lib/privateTutoring'
 import CurrencySymbol from '../components/CurrencySymbol'
 import { Course } from '../types'
 
@@ -404,6 +405,29 @@ export default function Courses() {
             )}
           </div>
         )}
+
+        {/* بارتيشن الكورس الفردي الخاص مع المعلم */}
+        <section
+          className="mt-8 rounded-3xl p-6 sm:p-8 text-white shadow-brand-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+          style={{ background: 'linear-gradient(135deg, #2d1254 0%, #5b1fa6 60%, #c72886 100%)' }}
+        >
+          <div className="max-w-2xl">
+            <span className="inline-block rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-black px-3 py-1 mb-2.5">
+              أول حصة مجانية قبل الاشتراك · تأسيس فردي 1 إلى 1
+            </span>
+            <h2 className="text-2xl font-black mb-2">كورس التأسيس الفردي الخاص مع المعلم</h2>
+            <p className="text-white/90 text-sm leading-relaxed">
+              تأسيس فردي مباشر مع أ. علي مغربي بسعر {PRIVATE_TUTORING_PRICE_SAR} <CurrencySymbol currency="SAR" className="text-xs" />.
+              احجز حصتك المجانية الأولى الآن من جدول الأحد إلى الأربعاء (7:00 – 8:00 م بتوقيت السعودية)، واشترك بعد الحصة المجانية مباشرة من المنصة.
+            </p>
+          </div>
+          <Link
+            to={PRIVATE_TUTORING_PATH}
+            className="shrink-0 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#2d1254] font-black px-6 py-3.5 text-sm shadow-lg transition"
+          >
+            احجز موعد مع المعلم مجانًا ←
+          </Link>
+        </section>
       </div>
     </div>
   )

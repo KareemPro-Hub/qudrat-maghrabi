@@ -11,14 +11,24 @@ import {
   isWebPlanCode,
 } from './revenue-split.ts'
 
-test('active web plan codes match the 3 six-month offerings only', () => {
-  assert.deepEqual([...ACTIVE_WEB_PLAN_CODES], ['quant_6m', 'verbal_6m', 'combo_6m'])
+test('active web plan codes match the active offerings including private tutoring', () => {
+  assert.deepEqual([...ACTIVE_WEB_PLAN_CODES], ['quant_6m', 'verbal_6m', 'combo_6m', 'private_tutoring'])
   assert.equal(isWebPlanCode('quant_6m'), true)
   assert.equal(isWebPlanCode('verbal_6m'), true)
   assert.equal(isWebPlanCode('combo_6m'), true)
+  assert.equal(isWebPlanCode('private_tutoring'), true)
   assert.equal(isWebPlanCode('monthly'), false)
   assert.equal(isWebPlanCode('quarterly'), false)
   assert.equal(isWebPlanCode('semiannual'), false)
+})
+
+test('private tutoring plan (2500 SAR) allocates 100% to platform and 0% to verbal', () => {
+  const split = calculatePlanRevenueSplit('private_tutoring', 250000)
+  assert.equal(split.verbalShareBps, 0)
+  assert.equal(split.platformShareBps, 10000)
+  assert.equal(split.verbalShareMinor, 0)
+  assert.equal(split.platformShareMinor, 250000)
+  assert.equal(getPlanScope('private_tutoring'), 'quantitative')
 })
 
 test('quantitative standalone plan (119 SAR) allocates 100% to platform and 0% to verbal', () => {

@@ -1,7 +1,7 @@
 export type PlanScope = 'quantitative' | 'verbal' | 'combo'
-export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m'
+export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m' | 'private_tutoring'
 
-export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m'])
+export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m', 'private_tutoring'])
 
 export const PLAN_SPLIT_CONFIG: Record<WebPlanCode, {
   scope: PlanScope
@@ -34,6 +34,14 @@ export const PLAN_SPLIT_CONFIG: Record<WebPlanCode, {
     priceMinor: 19900,
     currency: 'SAR',
     nameAr: 'الباكدج الشامل',
+  },
+  private_tutoring: {
+    scope: 'quantitative',
+    verbalShareBps: 0,
+    durationMonths: 6,
+    priceMinor: 250000,
+    currency: 'SAR',
+    nameAr: 'كورس التأسيس الفردي الخاص مع المعلم',
   },
 }
 

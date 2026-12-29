@@ -11,6 +11,7 @@ import {
   getTransactionIntegrationId,
   parseBody,
   sendEnrollmentEmail,
+  sendPrivateTutoringEnrollmentEmails,
   verifyTransactionHmac,
 } from '../../server/paymob.js'
 
@@ -217,7 +218,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const [{ data: profile }, { data: course }] = await Promise.all([
       supabase
         .from('profiles')
-        .select('full_name, email')
+        .select('full_name, email, phone')
         .eq('id', finalizedPayment.student_id)
         .maybeSingle(),
       supabase
@@ -230,16 +231,32 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const attemptMetadata = attempt.metadata && typeof attempt.metadata === 'object'
       ? attempt.metadata as Record<string, unknown>
       : null
+    const planCodeMeta = typeof attemptMetadata?.plan_code === 'string'
+      ? attemptMetadata.plan_code.trim().toLowerCase()
+      : ''
     const planDisplayName = typeof attemptMetadata?.plan_name === 'string' && attemptMetadata.plan_name.trim()
       ? attemptMetadata.plan_name.trim()
       : null
 
-    await sendEnrollmentEmail({
-      email: profile?.email,
-      studentName: profile?.full_name,
-      courseName: planDisplayName || course?.title,
-      courseId: finalizedPayment.course_id,
-    })
+    if (planCodeMeta === 'private_tutoring') {
+      const displayMinor = Number(attemptMetadata?.display_amount_minor)
+      const amountSar = Number.isFinite(displayMinor) && displayMinor > 0
+        ? Math.round(displayMinor) / 100
+        : 2500
+      await sendPrivateTutoringEnrollmentEmails({
+        studentEmail: profile?.email,
+        studentName: profile?.full_name,
+        studentPhone: profile?.phone,
+        amountSar,
+      })
+    } else {
+      await sendEnrollmentEmail({
+        email: profile?.email,
+        studentName: profile?.full_name,
+        courseName: planDisplayName || course?.title,
+        courseId: finalizedPayment.course_id,
+      })
+    }
   }
 
   return res.status(200).json({ received: true, status: 'paid' })

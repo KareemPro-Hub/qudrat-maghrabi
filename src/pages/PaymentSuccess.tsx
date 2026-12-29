@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { EXAM_PLAN_COURSE_IDS, EXAM_PLAN_PATH } from '../lib/examPlan'
 import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { getWebPlanMeta, QUANT_COURSE_TITLE, VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
+import { PRIVATE_TUTORING_PATH, PRIVATE_TUTORING_PLAN_CODE } from '../lib/privateTutoring'
 import { trackConfirmedPurchase } from '../lib/analytics'
 
 type PaymentState = 'checking' | 'paid' | 'pending' | 'failed' | 'error'
@@ -123,13 +124,16 @@ export default function PaymentSuccess() {
   const paid = state === 'paid'
   const failed = state === 'failed'
   const planMeta = getWebPlanMeta(planCode)
+  const isPrivateTutoring = (planCode || '').trim().toLowerCase() === PRIVATE_TUTORING_PLAN_CODE
   const isVerbalOnly = planMeta?.scope === 'verbal'
   const isCombo = planMeta?.scope === 'combo'
-  const paidMessage = isCombo
-    ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» وكورس «${VERBAL_COURSE_TITLE}» معًا في حسابك لمدة 6 أشهر.`
-    : isVerbalOnly
-      ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${VERBAL_COURSE_TITLE}» في حسابك لمدة 6 أشهر.`
-      : `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» في حسابك، ويمكنك البدء الآن.`
+  const paidMessage = isPrivateTutoring
+    ? `مبروك ! تم تأكيد اشتراكك في كورس التأسيس الفردي الخاص مع أ. علي مغربي، وفتح كامل محتوى «${QUANT_COURSE_TITLE}» في حسابك، كما أرسلنا لك تفاصيل المتابعة على بريدك الإلكتروني.`
+    : isCombo
+      ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» وكورس «${VERBAL_COURSE_TITLE}» معًا في حسابك لمدة 6 أشهر.`
+      : isVerbalOnly
+        ? `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${VERBAL_COURSE_TITLE}» في حسابك لمدة 6 أشهر.`
+        : `مبروك ! تم تأكيد الاشتراك وتفعيل كورس «${QUANT_COURSE_TITLE}» في حسابك، ويمكنك البدء الآن.`
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(135deg, #2D174B 0%, #3D1070 100%)' }}>
@@ -161,6 +165,11 @@ export default function PaymentSuccess() {
         )}
 
         <div className="space-y-3">
+          {paid && isPrivateTutoring && (
+            <Link to={PRIVATE_TUTORING_PATH} className="btn-primary w-full py-4 text-lg block text-center">
+              متابعة الكورس الفردي الخاص ←
+            </Link>
+          )}
           {paid && isVerbalOnly && (
             <Link to={VERBAL_DASHBOARD_PATH} className="btn-primary w-full py-4 text-lg block text-center">
               ابدأ كورس {VERBAL_COURSE_TITLE} ←

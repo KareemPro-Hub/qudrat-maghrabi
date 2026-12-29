@@ -484,6 +484,67 @@ export default function Home() {
               </article>
             ))}
           </div>
+
+          <div
+            style={{
+              marginTop: 28,
+              borderRadius: 24,
+              padding: '26px 28px',
+              background: 'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,195,55,0.12) 100%)',
+              border: '1px solid rgba(255,255,255,0.24)',
+              backdropFilter: 'blur(12px)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 20,
+              color: '#fff',
+            }}
+          >
+            <div style={{ maxWidth: 640 }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  background: 'rgba(255, 195, 55, 0.22)',
+                  border: '1px solid rgba(255, 195, 55, 0.5)',
+                  color: '#ffe28a',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  marginBottom: 8,
+                }}
+              >
+                كورس فردي خاص مع المعلم · أول حصة مجانية قبل الاشتراك
+              </span>
+              <h3 style={{ margin: '0 0 8px', fontSize: 23, fontWeight: 900, color: '#fff' }}>
+                كورس التأسيس الفردي الخاص مع أ. علي مغربي
+              </h3>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.75, color: 'rgba(255,255,255,0.88)' }}>
+                تأسيس فردي مباشر 1 إلى 1 حسب مستواك (2500 <CurrencySymbol currency="SAR" className="text-sm" />).
+                ابدأ بحجز <strong>حصتك المجانية الأولى</strong> من جدول الأحد إلى الأربعاء (7:00 – 8:00 م بتوقيت السعودية).
+              </p>
+            </div>
+            <Link
+              to="/private-tutoring"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '14px 26px',
+                borderRadius: 14,
+                background: '#ffc337',
+                color: '#2d1254',
+                fontWeight: 900,
+                fontSize: 15,
+                textDecoration: 'none',
+                boxShadow: '0 10px 26px rgba(255, 195, 55, 0.28)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              احجز موعد مع المعلم مجانًا ←
+            </Link>
+          </div>
         </div>
       </section>
 

@@ -16,6 +16,7 @@ import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailed from './pages/PaymentFailed'
 import Dashboard from './pages/Dashboard'
 import { GOLDEN_LIVE_ADMIN_PATH, GOLDEN_LIVE_PATH, GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTION_EXPLANATION_ROUTE } from './lib/goldenSections'
+import { PRIVATE_TUTORING_ADMIN_PATH, PRIVATE_TUTORING_PATH } from './lib/privateTutoring'
 import Quiz from './pages/Quiz'
 import QuizResult from './pages/QuizResult'
 import Learn from './pages/Learn'
@@ -73,7 +74,9 @@ const AdminStudents = lazyWithReload(() => import('./pages/admin/AdminStudents')
 const AdminEnrollments = lazyWithReload(() => import('./pages/admin/AdminEnrollments'))
 const AdminQuizzes = lazyWithReload(() => import('./pages/admin/AdminQuizzes'))
 const AdminGoldenLive = lazyWithReload(() => import('./pages/admin/AdminGoldenLive'))
+const AdminPrivateTutoring = lazyWithReload(() => import('./pages/admin/AdminPrivateTutoring'))
 const GoldenLive = lazyWithReload(() => import('./pages/GoldenLive'))
+const PrivateTutoring = lazyWithReload(() => import('./pages/PrivateTutoring'))
 const GoldenSectionExplanation = lazyWithReload(() => import('./pages/GoldenSectionExplanation'))
 const AdminNotifications = lazyWithReload(() => import('./pages/admin/AdminNotifications'))
 const AdminTeam = lazyWithReload(() => import('./pages/admin/AdminTeam'))
@@ -163,6 +166,7 @@ export default function App() {
         <Route path="/" element={<Layout><Home /></Layout>} />
         <Route path="/courses" element={<Layout><Courses /></Layout>} />
         <Route path={GOLDEN_LIVE_PATH} element={<Layout><Suspense fallback={<AdminFallback />}><GoldenLive /></Suspense></Layout>} />
+        <Route path={PRIVATE_TUTORING_PATH} element={<Layout><Suspense fallback={<AdminFallback />}><PrivateTutoring /></Suspense></Layout>} />
         <Route path="/courses/combo" element={<Layout><ComboCourseDetail /></Layout>} />
         <Route path="/courses/:id" element={<Layout><CourseDetail /></Layout>} />
 
@@ -201,6 +205,7 @@ export default function App() {
         <Route path="/admin/quizzes" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminQuizzes /></AdminLayout></Suspense>} />
         <Route path={GOLDEN_SECTIONS_ADMIN_PATH} element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminQuizzes golden /></AdminLayout></Suspense>} />
         <Route path={GOLDEN_LIVE_ADMIN_PATH} element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminGoldenLive /></AdminLayout></Suspense>} />
+        <Route path={PRIVATE_TUTORING_ADMIN_PATH} element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminPrivateTutoring /></AdminLayout></Suspense>} />
         <Route path="/admin/notifications" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminNotifications /></AdminLayout></Suspense>} />
         <Route path="/admin/team" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminTeam /></AdminLayout></Suspense>} />
         <Route path="/admin/coupons" element={<Suspense fallback={<AdminFallback />}><AdminLayout><AdminCoupons /></AdminLayout></Suspense>} />

@@ -1,10 +1,11 @@
 export type PlanScope = 'quantitative' | 'verbal' | 'combo'
-export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m'
+export type WebPlanCode = 'quant_6m' | 'verbal_6m' | 'combo_6m' | 'private_tutoring'
 
 export const QUANT_COURSE_TITLE = 'بابا الكمي'
 export const VERBAL_COURSE_TITLE = 'بابا اللفظي'
+export const PRIVATE_TUTORING_TITLE = 'كورس التأسيس الفردي الخاص مع المعلم'
 
-export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m'])
+export const ACTIVE_WEB_PLAN_CODES = new Set<string>(['quant_6m', 'verbal_6m', 'combo_6m', 'private_tutoring'])
 
 export function isWebPlanCode(value: string | null | undefined): value is WebPlanCode {
   return typeof value === 'string' && ACTIVE_WEB_PLAN_CODES.has(value.trim().toLowerCase())
@@ -59,6 +60,18 @@ export const WEB_PLANS_BY_CODE: Record<WebPlanCode, WebPlanDisplayMeta> = {
     durationMonths: 6,
     checkoutSummary: `اشتراك لمدة 6 أشهر يفتح لك القسمين معًا تلقائيًا في حسابك: كورس «${QUANT_COURSE_TITLE}» + كورس «${VERBAL_COURSE_TITLE}».`,
     verbalShareLabel: '25%',
+  },
+  private_tutoring: {
+    code: 'private_tutoring',
+    scope: 'quantitative',
+    nameAr: PRIVATE_TUTORING_TITLE,
+    cardTitle: PRIVATE_TUTORING_TITLE,
+    subtitle: 'تأسيس فردي مباشر مع أ. علي مغربي + كامل محتوى بابا الكمي',
+    kicker: 'كورس فردي خاص',
+    priceSar: 2500,
+    durationMonths: 6,
+    checkoutSummary: `اشتراك كورس التأسيس الفردي الخاص مع أ. علي مغربي (2500 ريال)، يشمل المتابعة الفردية المباشرة وفتح كامل محتوى «${QUANT_COURSE_TITLE}» على المنصة لمدة 6 أشهر.`,
+    verbalShareLabel: '0%',
   },
 }
 

@@ -13,6 +13,7 @@ import {
   type PlanScope,
   type WebPlanCode,
 } from '../lib/subscriptionPlans'
+import { PRIVATE_TUTORING_PATH, PRIVATE_TUTORING_PLAN_CODE } from '../lib/privateTutoring'
 import { Course } from '../types'
 import toast from 'react-hot-toast'
 
@@ -132,6 +133,16 @@ export default function Checkout() {
       let courseId = legacyCourseId || ''
 
       if (planCode) {
+        if (planCode === PRIVATE_TUTORING_PLAN_CODE) {
+          const { data: ptStatus, error: ptErr } = await supabase.rpc('get_my_private_tutoring_status')
+          const canEnroll = Boolean(!ptErr && (ptStatus as { can_enroll?: boolean } | null)?.can_enroll)
+          if (!canEnroll) {
+            toast('احجز الحصة المجانية الأولى مع المعلم أولًا قبل الاشتراك في الكورس الفردي الخاص')
+            navigate(PRIVATE_TUTORING_PATH, { replace: true })
+            return
+          }
+        }
+
         const { data, error } = await supabase
           .from('store_subscription_plans')
           .select('product_id, plan_code, name_ar, duration_months, bundle_course_id, secondary_course_id, plan_scope, web_price_minor, web_currency')
@@ -251,6 +262,11 @@ export default function Checkout() {
       })
       const result = await response.json().catch(() => ({}))
 
+      if (response.status === 403 && result.error === 'PRIVATE_TRIAL_REQUIRED') {
+        toast.error('احجز الحصة المجانية الأولى مع المعلم أولًا قبل الاشتراك')
+        navigate(PRIVATE_TUTORING_PATH, { replace: true })
+        return
+      }
       if (response.status === 409 && result.error === 'ALREADY_ENROLLED') {
         toast('أنت مشترك بالفعل في هذا الكورس')
         navigate(`/learn/${course.id}`)
@@ -312,11 +328,17 @@ export default function Checkout() {
   )
   if (!course) return null
 
-  const backTo = plan ? '/#qm-prices' : `/courses/${course.id}`
+  const backTo = plan?.plan_code === PRIVATE_TUTORING_PLAN_CODE
+    ? PRIVATE_TUTORING_PATH
+    : plan
+      ? '/#qm-prices'
+      : `/courses/${course.id}`
   const planMeta = getWebPlanMeta(plan?.plan_code)
   const title = plan ? plan.name_ar : course.title
   const planScope = plan?.plan_scope || planMeta?.scope || 'quantitative'
-  const showCustomCover = planScope === 'combo' || !(course as Course & { thumbnail_url?: string }).thumbnail_url
+  const showCustomCover = planScope === 'combo'
+    || plan?.plan_code === PRIVATE_TUTORING_PLAN_CODE
+    || !(course as Course & { thumbnail_url?: string }).thumbnail_url
 
   return (
     <div className="min-h-screen py-12 bg-gray-50">
@@ -413,10 +435,18 @@ export default function Checkout() {
                   : (
                     <div className="gradient-bg w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center">
                       <span className="rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold text-white">
-                        {planScope === 'combo' ? 'الكمي + اللفظي معًا' : planScope === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                        {plan?.plan_code === PRIVATE_TUTORING_PLAN_CODE
+                          ? 'تأسيس فردي خاص 1 إلى 1'
+                          : planScope === 'combo'
+                            ? 'الكمي + اللفظي معًا'
+                            : planScope === 'verbal'
+                              ? 'القسم اللفظي'
+                              : 'القسم الكمي'}
                       </span>
                       <span className="text-white font-black text-lg">{title}</span>
-                      <span className="text-white/85 text-xs font-bold">اشتراك لمدة 6 أشهر</span>
+                      <span className="text-white/85 text-xs font-bold">
+                        {plan?.plan_code === PRIVATE_TUTORING_PLAN_CODE ? 'متابعة فردية + كامل محتوى بابا الكمي' : 'اشتراك لمدة 6 أشهر'}
+                      </span>
                     </div>
                   )}
               </div>
