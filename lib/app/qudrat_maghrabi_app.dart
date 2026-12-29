@@ -13,6 +13,7 @@ import 'package:qudrat_maghrabi_app/features/auth/data/auth_repository.dart';
 import 'package:qudrat_maghrabi_app/features/auth/data/biometric_lock_service.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/auth_gate.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
+import 'package:qudrat_maghrabi_app/features/private_tutoring/private_tutoring_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/student_learning_repository.dart';
@@ -30,6 +31,7 @@ class QudratMaghrabiApp extends StatefulWidget {
     required this.studentLearningRepository,
     required this.studentQuizRepository,
     this.goldenLiveRepository,
+    this.privateTutoringRepository,
     this.examPlanRepository,
     this.practiceRepository,
     this.pointsRepository,
@@ -47,6 +49,7 @@ class QudratMaghrabiApp extends StatefulWidget {
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final PrivateTutoringRepository? privateTutoringRepository;
   final ExamPlanRepository? examPlanRepository;
   final StudentPracticeRepository? practiceRepository;
   final StudentPointsRepository? pointsRepository;
@@ -130,6 +133,7 @@ class _QudratMaghrabiAppState extends State<QudratMaghrabiApp> {
                 studentLearningRepository: widget.studentLearningRepository,
                 studentQuizRepository: widget.studentQuizRepository,
                 goldenLiveRepository: widget.goldenLiveRepository,
+                privateTutoringRepository: widget.privateTutoringRepository,
                 examPlanRepository: widget.examPlanRepository,
                 practiceRepository: widget.practiceRepository,
                 pointsRepository: widget.pointsRepository,

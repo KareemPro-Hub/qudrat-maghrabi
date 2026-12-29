@@ -12,6 +12,8 @@ import 'package:qudrat_maghrabi_app/features/account/presentation/account_screen
 import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/presentation/golden_live_screen.dart';
+import 'package:qudrat_maghrabi_app/features/private_tutoring/private_tutoring_repository.dart';
+import 'package:qudrat_maghrabi_app/features/private_tutoring/private_tutoring_screen.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/presentation/notification_screen.dart';
@@ -44,6 +46,7 @@ class StudentHomeScreen extends StatefulWidget {
     required this.learningRepository,
     required this.quizRepository,
     required this.goldenLiveRepository,
+    this.privateTutoringRepository,
     required this.subscriptionRepository,
     required this.notificationRepository,
     required this.accountRepository,
@@ -65,6 +68,7 @@ class StudentHomeScreen extends StatefulWidget {
   final StudentLearningRepository learningRepository;
   final StudentQuizRepository quizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final PrivateTutoringRepository? privateTutoringRepository;
   final ExamPlanRepository? examPlanRepository;
   final StudentPracticeRepository? practiceRepository;
   final StudentPointsRepository? pointsRepository;
@@ -141,6 +145,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       ),
     );
     if (mounted) unawaited(_loadPoints());
+  }
+
+  Future<void> _openPrivateTutoring() async {
+    final repo = widget.privateTutoringRepository;
+    if (repo == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PrivateTutoringScreen(
+          repository: repo,
+          initialPhone: widget.profile.phone,
+          studentEmail: widget.profile.email,
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
   }
 
   Future<void> _openExamPlan() async {
@@ -357,6 +376,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     icon: const Icon(Icons.calendar_month_outlined),
                     label: const Text('خطة اختبارك'),
                   ),
+                  const SizedBox(height: 16),
+                ],
+                if (widget.privateTutoringRepository != null) ...[
+                  PrivateTutoringBannerCard(onTap: _openPrivateTutoring),
                   const SizedBox(height: 16),
                 ],
                 if (widget.practiceRepository != null ||

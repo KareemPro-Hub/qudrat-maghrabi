@@ -8,6 +8,7 @@ import 'package:qudrat_maghrabi_app/core/config/error_monitoring.dart';
 import 'package:qudrat_maghrabi_app/features/account/data/supabase_account_repository.dart';
 import 'package:qudrat_maghrabi_app/features/auth/data/supabase_auth_repository.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/data/supabase_golden_live_repository.dart';
+import 'package:qudrat_maghrabi_app/features/private_tutoring/private_tutoring_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/supabase_notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/supabase_student_home_repository.dart';
 import 'package:qudrat_maghrabi_app/features/student_learning/data/supabase_student_learning_repository.dart';
@@ -42,6 +43,7 @@ Future<void> _startApp() async {
         studentLearningRepository: SupabaseStudentLearningRepository(client),
         studentQuizRepository: SupabaseStudentQuizRepository(client),
         goldenLiveRepository: SupabaseGoldenLiveRepository(client),
+        privateTutoringRepository: SupabasePrivateTutoringRepository(client),
         examPlanRepository: SupabaseExamPlanRepository(client),
         practiceRepository: SupabaseStudentPracticeRepository(client),
         pointsRepository: SupabaseStudentPointsRepository(client),

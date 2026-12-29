@@ -14,6 +14,7 @@ import 'package:qudrat_maghrabi_app/features/auth/domain/auth_profile.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/login_screen.dart';
 import 'package:qudrat_maghrabi_app/features/auth/presentation/reset_password_screen.dart';
 import 'package:qudrat_maghrabi_app/features/golden_live/data/golden_live_repository.dart';
+import 'package:qudrat_maghrabi_app/features/private_tutoring/private_tutoring_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/notification_repository.dart';
 import 'package:qudrat_maghrabi_app/features/notifications/data/push_notification_service.dart';
 import 'package:qudrat_maghrabi_app/features/student_home/data/student_home_repository.dart';
@@ -32,6 +33,7 @@ class AuthGate extends StatefulWidget {
     required this.studentLearningRepository,
     required this.studentQuizRepository,
     required this.goldenLiveRepository,
+    this.privateTutoringRepository,
     this.examPlanRepository,
     this.practiceRepository,
     this.pointsRepository,
@@ -50,6 +52,7 @@ class AuthGate extends StatefulWidget {
   final StudentLearningRepository studentLearningRepository;
   final StudentQuizRepository studentQuizRepository;
   final GoldenLiveRepository? goldenLiveRepository;
+  final PrivateTutoringRepository? privateTutoringRepository;
   final ExamPlanRepository? examPlanRepository;
   final StudentPracticeRepository? practiceRepository;
   final StudentPointsRepository? pointsRepository;
@@ -294,6 +297,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         learningRepository: widget.studentLearningRepository,
         quizRepository: widget.studentQuizRepository,
         goldenLiveRepository: widget.goldenLiveRepository,
+        privateTutoringRepository: widget.privateTutoringRepository,
         examPlanRepository: widget.examPlanRepository,
         practiceRepository: widget.practiceRepository,
         pointsRepository: widget.pointsRepository,
