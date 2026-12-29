@@ -19,7 +19,11 @@
       "destination": "/page-meta/:page.html"
     },
     {
-      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed|admin)",
+      "source": "/private-tutoring",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|dashboard/points|profile|checkout|payment/success|payment/failed|admin)",
       "destination": "/index.html"
     },
     {
@@ -51,7 +55,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/admin/(performance|courses|files|students|enrollments|quizzes|notifications|team|coupons|settings)",
+      "source": "/admin/(performance|courses|files|students|enrollments|quizzes|notifications|team|coupons|settings|private-tutoring)",
       "destination": "/index.html"
     },
     {
