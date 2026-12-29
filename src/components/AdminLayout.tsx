@@ -130,7 +130,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const canSeePerformance = isPlatformOwner && profile?.is_active === true && profile.staff_subject == null
   const ownSubject: CourseSubject = isVerbal ? 'verbal' : 'quantitative'
   const activeScope: AdminViewScope = isPlatformOwner ? ownerScope : ownSubject
-  const isOwnerVerbalReadOnly = isPlatformOwner && activeScope === 'verbal'
+  const isOwnerVerbalReadOnly = false
 
   const scopeValue = useMemo(() => ({
     scope: activeScope,
@@ -142,7 +142,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     canMutateSubject: (subject?: 'quantitative' | 'verbal' | null) => {
       const target = subject ?? 'quantitative'
       if (isVerbal) return target === 'verbal'
-      if (isPlatformOwner) return target === 'quantitative' && activeScope !== 'verbal'
+      if (isPlatformOwner) return true
       return target === 'quantitative'
     },
     matchesScope: (subject?: 'quantitative' | 'verbal' | null) => {
@@ -190,13 +190,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       && (item.to !== GOLDEN_SECTIONS_ADMIN_PATH || canManageGoldenSections)
       && (!item.ownerOnly || canSeePerformance) && (!item.adminOnly || profile.role === 'admin') && (!item.contentStaffOnly || canManageFiles))
 
-  const overviewHeading = isVerbal
+  const overviewHeading = isVerbal || activeScope === 'verbal'
     ? 'لوحة اللفظي'
     : activeScope === 'all'
       ? 'لوحة المنصة الكاملة'
-      : activeScope === 'verbal'
-        ? 'لوحة اللفظي (مشاهدة)'
-        : 'لوحة الكمي'
+      : 'لوحة الكمي'
 
   return (
     <AdminScopeContext.Provider value={scopeValue}>

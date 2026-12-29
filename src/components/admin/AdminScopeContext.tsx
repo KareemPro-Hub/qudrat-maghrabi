@@ -11,7 +11,7 @@ export interface AdminScopeValue {
   isPlatformOwner: boolean
   /** True only for the verbal teacher account (staff_subject === 'verbal'). */
   isVerbalStaff: boolean
-  /** True when the platform owner is inspecting the Verbal section (read-only mode). */
+  /** Always false now that the platform owner has full edit access across both subjects. */
   isOwnerVerbalReadOnly: boolean
   /** The staff account's own writable subject. */
   ownSubject: CourseSubject
@@ -44,6 +44,6 @@ export function subjectLabel(subject?: CourseSubject | null): string {
 
 export function scopeDisplayLabel(scope: AdminViewScope): string {
   if (scope === 'all') return 'المنصة كاملة (الكمي واللفظي)'
-  if (scope === 'verbal') return 'قسم اللفظي (مشاهدة وإحصائيات)'
+  if (scope === 'verbal') return 'قسم اللفظي'
   return 'قسم الكمي'
 }

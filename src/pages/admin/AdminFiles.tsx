@@ -36,7 +36,7 @@ interface AdminFileRow {
 const GENERAL_SUBSCRIBERS_MODE = '__general_subscribers__'
 
 export default function AdminFiles() {
-  const { scope, ownSubject, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const { scope, ownSubject, isPlatformOwner, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
   const isAllView = scope === 'all'
   const [files, setFiles] = useState<AdminFileRow[]>([])
   const [lessons, setLessons] = useState<LessonOption[]>([])
@@ -76,14 +76,17 @@ export default function AdminFiles() {
       .order('created_at', { ascending: false })
     if (scope !== 'all') filesQuery.eq('lessons.courses.subject', scope)
 
+    const lessonsQuery = supabase
+      .from('lessons')
+      .select('id, title, course_id, is_free_preview, order_index, courses!inner(title, subject)')
+      .eq('is_published', true)
+      .order('order_index', { ascending: true })
+    if (!isPlatformOwner) lessonsQuery.eq('courses.subject', ownSubject)
+    else if (scope !== 'all') lessonsQuery.eq('courses.subject', scope)
+
     const [{ data: fileRows, error: filesError }, { data: lessonRows }] = await Promise.all([
       filesQuery,
-      supabase
-        .from('lessons')
-        .select('id, title, course_id, is_free_preview, order_index, courses!inner(title, subject)')
-        .eq('courses.subject', ownSubject)
-        .eq('is_published', true)
-        .order('order_index', { ascending: true }),
+      lessonsQuery,
     ])
 
     if (filesError) toast.error('تعذّر تحميل قائمة الملفات')

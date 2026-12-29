@@ -159,12 +159,12 @@ function QuizPreview({ quiz, questions, onClose }: { quiz: any; questions: any[]
 
 export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const { user, profile } = useAuth()
-  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const { scope, ownSubject, isPlatformOwner, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
   const subject = ownSubject
   const isVerbal = isVerbalStaff
   const isAllView = !golden && scope === 'all'
   const isQuizManager = profile?.role === 'quiz_manager'
-  const canOpenGoldenSections = !golden && canMutateSubject('quantitative')
+  const canOpenGoldenSections = !golden && scope !== 'verbal' && canMutateSubject('quantitative')
     && (profile?.role === 'admin' || profile?.role === 'teacher' || isQuizManager)
   const [quizzes, setQuizzes] = useState<any[]>([])
   const [courses, setCourses] = useState<any[]>([])
@@ -207,9 +207,14 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
       if (scope !== 'all') quizQuery.eq('courses.subject', scope)
       quizQuery.neq('course_id', GOLDEN_SECTIONS_COURSE_ID)
     }
+    const coursesQuery = supabase.from('courses').select('id, title, parent_course_id, subject').order('title')
+    if (golden) coursesQuery.eq('subject', 'quantitative')
+    else if (!isPlatformOwner) coursesQuery.eq('subject', subject)
+    else if (scope !== 'all') coursesQuery.eq('subject', scope)
+
     const [{ data: q, error }, { data: allCourses }] = await Promise.all([
       quizQuery.order('created_at', { ascending: golden }).order('id'),
-      supabase.from('courses').select('id, title, parent_course_id').eq('subject', subject).order('title'),
+      coursesQuery,
     ])
     if (error) toast.error('تعذّر تحميل قائمة الاختبارات')
     setQuizzes(q || [])

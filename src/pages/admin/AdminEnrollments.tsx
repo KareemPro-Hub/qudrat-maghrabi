@@ -24,9 +24,10 @@ const statusLabels: Record<string, string> = { paid: 'مدفوع', pending: 'ب�
 const packageClass = ['', 'featured', 'pro']
 
 export default function AdminEnrollments() {
-  const { scope, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
+  const { scope, isPlatformOwner, isVerbalStaff } = useAdminScope()
   const isVerbal = isVerbalStaff
   const isVerbalView = isVerbalStaff || scope === 'verbal'
+  const canGrantVerbal = isVerbalStaff || (isPlatformOwner && scope === 'verbal')
   const isAllView = !isVerbalStaff && scope === 'all'
   const [enrollments, setEnrollments] = useState<any[]>([])
   const [search, setSearch] = useState('')
@@ -41,10 +42,10 @@ export default function AdminEnrollments() {
 
   useEffect(() => { void loadEnrollments() }, [scope])
   useEffect(() => {
-    if (!isVerbal) return
+    if (!canGrantVerbal) return
     void supabase.from('courses').select('id, title').eq('subject', 'verbal').order('title')
       .then(({ data }) => setVerbalCourses(data || []))
-  }, [isVerbal])
+  }, [canGrantVerbal])
 
   async function loadEnrollments() {
       setLoading(true)
@@ -193,7 +194,7 @@ export default function AdminEnrollments() {
   return (
     <>
       <SectionToolbar title="الاشتراكات والإيرادات" subtitle="راقب نمو الاشتراكات وحركة المدفوعات والباقات."
-        action={isVerbal && <button className="primary-admin" disabled={!verbalCourses.length}
+        action={canGrantVerbal && <button className="primary-admin" disabled={!verbalCourses.length}
           onClick={() => setGrantForm({ email: '', course: verbalCourses[0].id, expiry: '' })}>
           <Plus size={16} /> إضافة اشتراك داخلي
         </button>}
@@ -219,7 +220,7 @@ export default function AdminEnrollments() {
 
       <div className="revenue-hero">
         <div>
-          <small>{isVerbalView ? (isOwnerVerbalReadOnly ? 'إجمالي مستحقات قسم اللفظي (كل الوقت)' : 'إجمالي مستحقاتك (كل الوقت)') : isAllView ? 'إجمالي إيرادات المنصة بالكامل (كل الوقت)' : 'إجمالي إيرادات قسم الكمي (كل الوقت)'}</small>
+          <small>{isVerbalView ? (isPlatformOwner ? 'إجمالي مستحقات قسم اللفظي (كل الوقت)' : 'إجمالي مستحقاتك (كل الوقت)') : isAllView ? 'إجمالي إيرادات المنصة بالكامل (كل الوقت)' : 'إجمالي إيرادات قسم الكمي (كل الوقت)'}</small>
           <strong>{formatMoney(totalRevenue)} <b><CurrencySymbol /></b></strong>
           <p><span>{growth >= 0 ? '↑' : '↓'} {Math.abs(growth)}%</span> مقارنة بالشهر الماضي</p>
         </div>
@@ -232,7 +233,7 @@ export default function AdminEnrollments() {
         <article className="admin-card data-card" style={{ marginBottom: 18 }}>
           <header className="card-head">
             <div>
-              <h3>{isVerbalView ? (isOwnerVerbalReadOnly ? `مستحقات قسم «${VERBAL_COURSE_TITLE}» والباكدج` : `مستحقاتك من «${VERBAL_COURSE_TITLE}» والباكدج`) : 'توزيع الإيرادات (الكمي واللفظي)'}</h3>
+              <h3>{isVerbalView ? (isPlatformOwner ? `مستحقات قسم «${VERBAL_COURSE_TITLE}» والباكدج` : `مستحقاتك من «${VERBAL_COURSE_TITLE}» والباكدج`) : 'توزيع الإيرادات (الكمي واللفظي)'}</h3>
               <p>
                 {isVerbalView
                   ? 'الحساب التلقائي لصافي نسبة اللفظي: 50% من اللفظي فقط، و25% من باكدج الكمي واللفظي.'

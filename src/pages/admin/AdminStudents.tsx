@@ -69,7 +69,7 @@ async function functionErrorMessage(error: unknown, fallback: string) {
 
 export default function AdminStudents() {
   const { profile } = useAuth()
-  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
+  const { scope, ownSubject, isPlatformOwner, isVerbalStaff, isOwnerVerbalReadOnly, canMutateSubject } = useAdminScope()
   const subject = ownSubject
   const isVerbal = isVerbalStaff
   const isAllView = scope === 'all'
@@ -306,7 +306,8 @@ export default function AdminStudents() {
     if (!messageTarget) return
     if (!msgTitle || !msgBody) return toast.error('العنوان والرسالة مطلوبان')
     setSendingMsg(true)
-    const { error } = await supabase.from('notifications').insert({ user_id: messageTarget.id, title: msgTitle, body: msgBody, type: 'info', subject })
+    const targetSubject: CourseSubject = scope === 'verbal' ? 'verbal' : subject
+    const { error } = await supabase.from('notifications').insert({ user_id: messageTarget.id, title: msgTitle, body: msgBody, type: 'info', subject: targetSubject })
     if (error) { toast.error('حدث خطأ أثناء الإرسال'); setSendingMsg(false); return }
     toast.success('تم إرسال الرسالة ✅')
     if (!isVerbal && msgSendEmail && messageTarget.email) {
@@ -409,15 +410,15 @@ export default function AdminStudents() {
                     <td><StatusBadge variant={s.is_active ? 'success' : 'danger'}>{s.is_active ? 'نشط' : 'محظور'}</StatusBadge></td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {!isOwnerVerbalReadOnly && (isVerbal || !s.hasVerbal || s.hasQuant) && (
+                        {!isOwnerVerbalReadOnly && (isPlatformOwner || isVerbal || !s.hasVerbal || s.hasQuant) && (
                           <button className="row-action" onClick={() => openMessage(s)}><MessageSquare size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />رسالة</button>
                         )}
                         <button className="row-action" onClick={() => openEnrollments(s)}><BookOpen size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />الاشتراكات</button>
-                        {canResetPassword && !s.hasVerbal && <button className="row-action" onClick={() => setPasswordTarget(s)}><KeyRound size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />كلمة المرور</button>}
-                        {!isVerbal && !isOwnerVerbalReadOnly && !s.hasVerbal && <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
+                        {canResetPassword && (isPlatformOwner || !s.hasVerbal) && <button className="row-action" onClick={() => setPasswordTarget(s)}><KeyRound size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />كلمة المرور</button>}
+                        {!isVerbal && !isOwnerVerbalReadOnly && (isPlatformOwner || !s.hasVerbal) && <button className="row-action" onClick={() => toggleBan(s)} style={s.is_active ? { color: '#d33b55' } : { color: '#26a879' }}>
                           {s.is_active ? <><Ban size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حظر</> : <><UserCheck size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />تفعيل</>}
                         </button>}
-                        {canResetPassword && !s.hasVerbal && <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
+                        {canResetPassword && (isPlatformOwner || !s.hasVerbal) && <button className="row-action" onClick={() => openDelete(s)} style={{ color: '#d33b55' }}>
                           <Trash2 size={12} style={{ verticalAlign: 'middle', marginLeft: 4 }} />حذف
                         </button>}
                       </div>

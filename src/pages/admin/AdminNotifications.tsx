@@ -18,7 +18,7 @@ const TYPE_ICON: Record<string, { cls: string; glyph: string }> = {
 }
 
 export default function AdminNotifications() {
-  const { scope, ownSubject, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
+  const { scope, ownSubject, isPlatformOwner, isVerbalStaff, isOwnerVerbalReadOnly } = useAdminScope()
   const subject = ownSubject
   const isVerbal = isVerbalStaff
   const isAllView = scope === 'all'
@@ -40,9 +40,12 @@ export default function AdminNotifications() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.from('courses').select('id, title').eq('subject', subject).order('title').then(({ data }) => setCourses(data || []))
+    const q = supabase.from('courses').select('id, title, subject').order('title')
+    if (!isPlatformOwner) q.eq('subject', subject)
+    else if (scope !== 'all') q.eq('subject', scope)
+    q.then(({ data }) => setCourses(data || []))
     fetchLog()
-  }, [scope, subject])
+  }, [scope, subject, isPlatformOwner])
 
   useEffect(() => {
     if (!sendPush || (audience === 'course' && !courseId)) {
@@ -145,8 +148,12 @@ export default function AdminNotifications() {
       setSending(false)
       return
     }
+    const selectedCourseSubject = audience === 'course' && courseId
+      ? (courses.find((c) => c.id === courseId)?.subject as CourseSubject | undefined)
+      : undefined
+    const targetSubject: CourseSubject = selectedCourseSubject || (scope === 'verbal' ? 'verbal' : subject)
     if (sendInApp) {
-      const rows = recipients.map((r) => ({ user_id: r.id, title, body, type, subject }))
+      const rows = recipients.map((r) => ({ user_id: r.id, title, body, type, subject: targetSubject }))
       const { error } = await supabase.from('notifications').insert(rows)
       if (error) {
         toast.error('حدث خطأ أثناء إرسال إشعارات المنصة')

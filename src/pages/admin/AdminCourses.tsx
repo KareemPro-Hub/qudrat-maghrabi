@@ -123,7 +123,9 @@ export default function AdminCourses() {
       const { error } = await supabase.from('courses').update(payload).eq('id', editing.id)
       if (error) toast.error('حدث خطأ'); else { toast.success('تم التحديث ✅'); fetchCourses(); setShowModal(false) }
     } else {
-      const { error } = await supabase.from('courses').insert({ ...payload, subject, is_published: false })
+      const parentCourse = form.parent_course_id ? courses.find((c) => c.id === form.parent_course_id) : null
+      const targetSubject = parentCourse?.subject || (scope === 'verbal' ? 'verbal' : subject)
+      const { error } = await supabase.from('courses').insert({ ...payload, subject: targetSubject, is_published: false })
       if (error) toast.error('حدث خطأ'); else { toast.success('تم إضافة الكورس ✅'); fetchCourses(); setShowModal(false) }
     }
     setSaving(false)
@@ -147,8 +149,9 @@ export default function AdminCourses() {
   const totalStudents = Object.values(statsByCourse).reduce((s, c) => s + c.students, 0)
   const avgCompletion = courses.length ? Math.round(Object.values(statsByCourse).reduce((s, c) => s + c.completion, 0) / courses.length) : 0
 
-  // الكورسات المؤهلة تبقى "أب" — فقط من نفس مادة المستخدم القابلة للتعديل
-  const parentOptions = courses.filter((c) => !c.parent_course_id && c.id !== editing?.id && canMutateSubject(c.subject))
+  // الكورسات المؤهلة تبقى "أب" — فقط من نفس مادة الكورس المضاف/المعدّل
+  const activeCourseSubject = editing?.subject || (scope === 'verbal' ? 'verbal' : subject)
+  const parentOptions = courses.filter((c) => !c.parent_course_id && c.id !== editing?.id && canMutateSubject(c.subject) && (editing || scope !== 'all' ? c.subject === activeCourseSubject : true))
   const childrenCountByParent: Record<string, number> = {}
   courses.forEach((c) => { if (c.parent_course_id) childrenCountByParent[c.parent_course_id] = (childrenCountByParent[c.parent_course_id] || 0) + 1 })
   const titleById: Record<string, string> = {}

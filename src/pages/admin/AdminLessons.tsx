@@ -255,7 +255,7 @@ export default function AdminLessons() {
         if (notifyStudentsOnAdd) {
           const courseName = course?.title || 'المنصة'
           void sendMobilePush({
-            ...(isVerbal && courseId ? { audience: 'course' as const, courseId } : { audience: 'students' as const }),
+            ...((isVerbal || course?.subject === 'verbal') && courseId ? { audience: 'course' as const, courseId } : { audience: 'students' as const }),
             title: `درس جديد: ${form.title}`,
             body: `تمت إضافة درس «${form.title}» في ${courseName}. افتح التطبيق لمشاهدته الآن.`,
             type: 'info',
