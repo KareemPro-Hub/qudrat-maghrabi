@@ -22,6 +22,20 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.16': [
+      ReleaseHighlight(
+        icon: Icons.school_rounded,
+        title: 'كورس التأسيس الفردي الخاص مع المعلم',
+        description:
+            'احجز أول حصة مجانية مباشرة مع أ. علي مغربي قبل الاشتراك في الكورس الفردي الخاص.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.calendar_month_rounded,
+        title: 'جدول مواعيد مباشر (الأحد – الأربعاء)',
+        description:
+            'اختر الموعد المتاح من الساعة 7 إلى 8 مساءً بتوقيت السعودية مع تأكيد فوري ومتابعة على بريدك الإلكتروني.',
+      ),
+    ],
     '1.1.15': [
       ReleaseHighlight(
         icon: Icons.emoji_events_rounded,
