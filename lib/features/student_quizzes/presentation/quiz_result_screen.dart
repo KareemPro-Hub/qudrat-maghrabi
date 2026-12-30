@@ -311,7 +311,7 @@ class _ResultHero extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'درجة النجاح: ${review.quiz.passMarks} من ${review.quiz.totalMarks}',
+            'درجة النجاح: ${review.quiz.passMarks} من ${review.result.totalMarks}',
             style: TextStyle(color: QmColors.textSecondary, fontSize: 12),
           ),
         ],
