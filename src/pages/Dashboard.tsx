@@ -526,7 +526,7 @@ export default function Dashboard() {
   }
 
   const avgScore = quizResults.length > 0
-    ? Math.round(quizResults.reduce((s, r) => s + (r.score / (r.quizzes?.total_marks || 1) * 100), 0) / quizResults.length)
+    ? Math.round(quizResults.reduce((s, r) => s + (r.score / (r.total_marks || r.quizzes?.total_marks || 1) * 100), 0) / quizResults.length)
     : null
 
   // كانت متوسط حسابي على عدد الاشتراكات، فالكورس اللي لسه من غير دروس بيدخل
@@ -1094,7 +1094,7 @@ export default function Dashboard() {
                 const goldenResults = quizResults.filter((r: any) => goldenIds.has(r.quiz_id))
                 const lastGolden = goldenResults[0] || null
                 const lastGoldenPct = lastGolden
-                  ? Math.round((lastGolden.score / (lastGolden.quizzes?.total_marks || lastGolden.total_marks || 1)) * 100)
+                  ? Math.round((lastGolden.score / (lastGolden.total_marks || lastGolden.quizzes?.total_marks || 1)) * 100)
                   : null
                 const availableCount = goldenQuizzes.filter((q: any) => !q.locked).length
                 const passedCount = goldenQuizzes.filter((q: any) => q.passed).length

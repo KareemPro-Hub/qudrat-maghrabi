@@ -110,6 +110,7 @@ export async function handleStudentRecoveryReminder(req: ApiRequest, res: ApiRes
         if (tokens.length === 0) return { sent: 0, failed: 0 }
 
         const summary = await dispatchPushNotifications(
+          pushConfig,
           tokens,
           {
             title: notif.title,
@@ -117,9 +118,8 @@ export async function handleStudentRecoveryReminder(req: ApiRequest, res: ApiRes
             type: notif.type,
             route: notif.route,
           },
-          pushConfig,
           {
-            pruneInvalidTokens: async (invalidIds) => {
+            pruneInvalidTokenIds: async (invalidIds) => {
               if (invalidIds.length === 0) return
               await admin.from('device_push_tokens').delete().in('id', invalidIds)
             },

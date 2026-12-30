@@ -52,7 +52,7 @@ export default function AnalyticsTracking() {
 
   if (!analyticsConfigured || consent || !safeAnalyticsPath(pathname) || pathname === '/privacy') return null
   return (
-    <aside dir="rtl" aria-label="خيارات قياس الاستخدام" className="fixed inset-x-3 bottom-3 z-50 rounded-2xl border border-purple-100 bg-white p-4 text-brand-navy shadow-xl sm:inset-x-auto sm:right-4 sm:max-w-sm">
+    <aside dir="rtl" aria-label="خيارات قياس الاستخدام" className="fixed inset-x-3 bottom-3 z-[70] rounded-2xl border border-purple-100 bg-white p-4 text-brand-navy shadow-xl sm:inset-x-auto sm:right-4 sm:max-w-sm">
       <p className="text-sm leading-6">هل تسمح بقياس استخدام الموقع لتحسين المنصة ؟ يمكنك تغيير اختيارك من <Link className="font-bold text-brand-purple underline" to="/privacy">سياسة الخصوصية</Link>.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={() => setAnalyticsConsent('granted')}>السماح بالقياس</button>

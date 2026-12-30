@@ -122,11 +122,12 @@ export default function VerbalDashboard() {
     return () => { cancelled = true }
   }, [userId, showingGolden, activity?.hasPaidVerbal])
 
-  if (!loading && (!user || !profile)) {
+  if (loading) return <p role="status" className="p-6 text-center">جارٍ التحميل…</p>
+  if (!user || !profile) {
     const returnTo = showingGolden ? VERBAL_GOLDEN_PATH : showingComprehensive ? VERBAL_COMPREHENSIVE_PATH : VERBAL_DASHBOARD_PATH
     return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
   }
-  if (!loading && profile?.role !== 'student') return <Navigate to="/admin" replace />
+  if (profile.role !== 'student') return <Navigate to="/admin" replace />
 
   const comprehensive = (
     activity?.comprehensiveCatalog.length

@@ -101,6 +101,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const callbackAmount = Number(transaction.amount_cents)
   const callbackCurrency = asString(transaction.currency)?.toUpperCase()
   const callbackIntegrationId = getTransactionIntegrationId(transaction)
+  const integrationMatches = callbackIntegrationId !== null && paymob.integrationIds.includes(callbackIntegrationId)
   const isPending = asBoolean(transaction.pending)
   const isRefunded = asBoolean(transaction.is_refunded)
   const isVoided = asBoolean(transaction.is_voided)
@@ -114,13 +115,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     || !amountMatches
     || (isReversal && (!providerOrderId || providerOrderId !== attempt.provider_order_id))
     || callbackCurrency !== String(attempt.currency).toUpperCase()
-    || !paymob.integrationIds.includes(callbackIntegrationId)
+    || !integrationMatches
   ) {
     console.warn('Rejected Paymob callback with mismatched payment data', {
       attemptId: attempt.id,
       amountMatches,
       currencyMatches: callbackCurrency === String(attempt.currency).toUpperCase(),
-      integrationMatches: paymob.integrationIds.includes(callbackIntegrationId),
+      integrationMatches,
     })
     return res.status(409).json({ error: 'PAYMENT_DATA_MISMATCH' })
   }
@@ -191,7 +192,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         }
       }
     }
-    return res.status(200).json({ received: true, status: 'failed' })
+    // A late decline cannot undo an already confirmed payment.
+    return res.status(200).json({ received: true, status: attempt.status === 'paid' ? 'paid' : 'failed' })
   }
 
   if (attempt.status === 'paid') {
