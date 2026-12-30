@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, Navigate } from 'react-router-dom'
-import { Eye, UserPlus } from 'lucide-react'
+import { Eye, UserRound } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { avatarClass } from './admin/lightKit'
@@ -267,8 +267,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             )}
             {!isQuizManager && !isVerbal && !isOwnerVerbalReadOnly && meta.action && (
               <Link className="quick-button" to={meta.action.to} state={{ openAddStudent: true }}>
-                <UserPlus size={18} />
-                {meta.action.label}
+                <UserRound size={18} aria-hidden="true" />
+                <span>{meta.action.label}</span>
               </Link>
             )}
           </div>
