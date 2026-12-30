@@ -11,11 +11,13 @@ class GoldenSimulationScreen extends StatefulWidget {
     required this.repository,
     required this.studentId,
     required this.onSubscribe,
+    this.verbal = false,
     super.key,
   });
 
   final StudentPracticeRepository repository;
   final String studentId;
+  final bool verbal;
   final Future<void> Function() onSubscribe;
 
   @override
@@ -60,7 +62,9 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
   }
 
   Future<void> _load() => _run(() async {
-    final status = await widget.repository.loadSimulation();
+    final status = await widget.repository.loadSimulation(
+      verbal: widget.verbal,
+    );
     if (!mounted) return;
     setState(() {
       _eligible = status.eligible;
@@ -121,7 +125,9 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
   }
 
   Future<void> _start() => _run(() async {
-    final attempt = await widget.repository.startSimulation();
+    final attempt = await widget.repository.startSimulation(
+      verbal: widget.verbal,
+    );
     if (mounted) setState(() => _receive(attempt));
   }, 'تعذّر بدء المحاكاة. تأكد من الاتصال وحاول مرة أخرى.');
 
@@ -178,7 +184,7 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
     final attempt = _attempt;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تحدّي المحاكاة'),
+        title: Text(widget.verbal ? 'محاكاة اللفظي' : 'تحدّي المحاكاة'),
         actions: [
           if (attempt?.finished == false)
             Padding(
@@ -233,6 +239,8 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
                 Text(
                   allowed
                       ? 'أسئلة عشوائية من 5 أقسام ذهبية. تنقّل بين الأسئلة بأي ترتيب واستخدم مسودة كل سؤال.'
+                      : widget.verbal
+                      ? 'محاكاة اللفظي ضمن اشتراك بابا اللفظي والباقة الشاملة.'
                       : 'تحدّي المحاكاة متاح للمشتركين في الأقسام الذهبية.',
                 ),
                 const SizedBox(height: 18),
@@ -302,7 +310,9 @@ class _GoldenSimulationScreenState extends State<GoldenSimulationScreen>
                           ? null
                           : () => showSimulationScratchpad(
                               context: context,
-                              studentId: widget.studentId,
+                              studentId: widget.verbal
+                                  ? '${widget.studentId}:verbal'
+                                  : widget.studentId,
                               attemptId: attempt.id,
                               questionId: question.id,
                             ),

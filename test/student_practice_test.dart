@@ -112,15 +112,16 @@ class _PracticeRepository implements StudentPracticeRepository {
   }
 
   @override
-  Future<SimulationStatus> loadSimulation() async => (
+  Future<SimulationStatus> loadSimulation({bool verbal = false}) async => (
     eligible: eligible,
     attempt: recoveredSimulation ? await startSimulation() : null,
   );
 
   @override
-  Future<PracticeAttempt> startSimulation() async => PracticeAttempt.fromJson(
-    simulation(remaining: remaining, answers: saved),
-  );
+  Future<PracticeAttempt> startSimulation({bool verbal = false}) async =>
+      PracticeAttempt.fromJson(
+        simulation(remaining: remaining, answers: saved),
+      );
 
   @override
   Future<PracticeAttempt> saveSimulationAnswer(
@@ -179,7 +180,8 @@ void main() {
               'submitted_at': 'now',
               'items': [question('q')],
             },
-            'get_golden_simulation' => {
+            'start_verbal_golden_simulation' => simulation(),
+            'get_verbal_golden_simulation' || 'get_golden_simulation' => {
               'eligible': true,
               'attempt': simulation(),
             },
@@ -201,6 +203,8 @@ void main() {
         (await repository.submitPractice('practice', {'q': 'a'})).finished,
         isTrue,
       );
+      expect((await repository.loadSimulation(verbal: true)).eligible, isTrue);
+      expect((await repository.startSimulation(verbal: true)).total, 11);
       final loaded = await repository.loadSimulation();
       expect(loaded.eligible, isTrue);
       expect(loaded.attempt?.total, 11);
@@ -219,6 +223,8 @@ void main() {
           'p_answers': {'q': 'a'},
         },
         'get_golden_simulation': {},
+        'get_verbal_golden_simulation': {},
+        'start_verbal_golden_simulation': {},
         'update_golden_simulation': {
           'p_attempt_id': 'simulation',
           'p_question_id': '3',

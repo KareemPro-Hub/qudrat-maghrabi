@@ -1,6 +1,18 @@
 import 'package:qudrat_maghrabi_app/core/config/course_labels.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/domain/student_quiz.dart';
 
+const goldenVerbalTitle = 'الأقسام الذهبية للفظي';
+final _verbalSection = RegExp(r'^القسم الذهبي [0-9]{3} - ');
+
+bool isGoldenVerbalQuiz(StudentQuiz quiz) =>
+    quiz.courseId == CourseLabels.verbalCourseId &&
+    quiz.lessonId == null &&
+    _verbalSection.hasMatch(quiz.title);
+
+List<StudentQuiz> goldenVerbalQuizzes(Iterable<StudentQuiz> quizzes) =>
+    quizzes.where((q) => !q.isLocked && isGoldenVerbalQuiz(q)).toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
+
 const comprehensiveVerbalTitle = 'الاختبارات الشاملة';
 const verbalQuizSkills = {
   'الخطأ السياقي': 'اختبارات الخطأ السياقي',
@@ -38,7 +50,11 @@ Map<String, List<VerbalQuizItem>> groupVerbalQuizzes(
     for (final title in verbalQuizSkills.values) title: [],
   };
   for (final quiz in quizzes) {
-    if (quiz.isLocked || comprehensiveVerbalNumber(quiz) != null) continue;
+    if (quiz.isLocked ||
+        isGoldenVerbalQuiz(quiz) ||
+        comprehensiveVerbalNumber(quiz) != null) {
+      continue;
+    }
     final match = _skillModel.firstMatch(quiz.title);
     final title = verbalQuizSkills[match?.group(1)];
     if (title case final String group) {

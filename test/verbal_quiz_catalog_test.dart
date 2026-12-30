@@ -28,6 +28,51 @@ StudentQuiz _quiz(
 );
 
 void main() {
+  testWidgets('verbal golden sections isolate, sort, search and open', (
+    tester,
+  ) async {
+    final repository = FakeStudentQuizRepository()
+      ..quizzes = [
+        _quiz('القسم الذهبي 146 - النظام الغذائي'),
+        _quiz('الاختبارات الشاملة - النموذج 1'),
+        _quiz('القسم الذهبي 001 - الزلازل والسكري'),
+        _quiz('القسم الذهبي 003 - مغلق', locked: true),
+        _quiz('القسم الذهبي 002 - كمي', courseId: 'quantitative'),
+        _quiz('اختبار التعداد'),
+      ];
+    final verbal = repository.quizzes.where(
+      (q) => q.courseId == CourseLabels.verbalCourseId,
+    );
+    expect(
+      groupVerbalQuizzes(verbal).values.single.single.quiz.title,
+      'اختبار التعداد',
+    );
+    expect(comprehensiveVerbalQuizzes(verbal).length, 1);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VerbalGoldenScreen(
+          repository: repository,
+          watermark: 'student',
+          onSubscribe: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('كمي'), findsNothing);
+    expect(find.textContaining('مغلق'), findsNothing);
+    expect(find.textContaining('النموذج'), findsNothing);
+    expect(
+      tester.getTopLeft(find.textContaining('الزلازل')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('الغذائي')).dy),
+    );
+    await tester.enterText(find.byType(TextField), '١٤٦');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('الزلازل'), findsNothing);
+    await tester.tap(find.textContaining('الغذائي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuizAttemptScreen), findsOneWidget);
+  });
+
   test(
     'separates the 30 numbered models from standalone skills and excludes locked and foreign models',
     () {

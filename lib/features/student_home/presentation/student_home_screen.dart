@@ -402,6 +402,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ],
                       if (snapshot.hasVerbalAccess)
                         OutlinedButton.icon(
+                          onPressed: _openVerbalGolden,
+                          icon: const Icon(Icons.workspace_premium_outlined),
+                          label: const Text('الأقسام الذهبية للفظي'),
+                        ),
+                      if (snapshot.hasVerbalAccess)
+                        OutlinedButton.icon(
                           onPressed: _openComprehensive,
                           icon: const Icon(Icons.assignment_outlined),
                           label: const Text('الاختبارات الشاملة'),
@@ -632,12 +638,29 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     if (mounted) unawaited(_loadPoints());
   }
 
-  Future<void> _openSimulation() async {
+  Future<void> _openVerbalGolden() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VerbalGoldenScreen(
+          repository: widget.quizRepository,
+          watermark: _watermarkLabel,
+          onSubscribe: _showSubscriptions,
+          onSimulation: widget.practiceRepository == null
+              ? null
+              : () => _openSimulation(verbal: true),
+        ),
+      ),
+    );
+    if (mounted) unawaited(_loadPoints());
+  }
+
+  Future<void> _openSimulation({bool verbal = false}) async {
     final repository = widget.practiceRepository;
     if (repository == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => GoldenSimulationScreen(
+          verbal: verbal,
           repository: repository,
           studentId: widget.profile.id,
           onSubscribe: _showSubscriptions,
@@ -669,13 +692,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         builder: (_) => VerbalSectionScreen(
           courses: snapshot.myVerbalCourses,
           verbalBundleIds: verbalBundleIds,
+          onOpenGolden: _openVerbalGolden,
           onOpenComprehensive: _openComprehensive,
           onOpenMistakes: widget.practiceRepository == null
               ? null
               : _openMistakes,
           onOpenSimulation: widget.practiceRepository == null
               ? null
-              : _openSimulation,
+              : () => _openSimulation(verbal: true),
           studentId: widget.profile.id,
           watermark: _watermarkLabel,
           learningRepository: widget.learningRepository,

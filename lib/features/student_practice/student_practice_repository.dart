@@ -82,8 +82,8 @@ abstract interface class StudentPracticeRepository {
     Map<String, String> answers,
   );
   Future<int> deleteCorrectedMistakes(List<String> questionIds);
-  Future<SimulationStatus> loadSimulation();
-  Future<PracticeAttempt> startSimulation();
+  Future<SimulationStatus> loadSimulation({bool verbal = false});
+  Future<PracticeAttempt> startSimulation({bool verbal = false});
   Future<PracticeAttempt> saveSimulationAnswer(
     String attemptId,
     String questionId,
@@ -140,8 +140,12 @@ class SupabaseStudentPracticeRepository implements StudentPracticeRepository {
   }
 
   @override
-  Future<SimulationStatus> loadSimulation() async {
-    final row = await _rpc('get_golden_simulation') as Map<String, dynamic>;
+  Future<SimulationStatus> loadSimulation({bool verbal = false}) async {
+    final row =
+        await _rpc(
+              verbal ? 'get_verbal_golden_simulation' : 'get_golden_simulation',
+            )
+            as Map<String, dynamic>;
     return (
       eligible: row['eligible'] == true,
       attempt: row['attempt'] == null ? null : _attempt(row['attempt']),
@@ -149,8 +153,12 @@ class SupabaseStudentPracticeRepository implements StudentPracticeRepository {
   }
 
   @override
-  Future<PracticeAttempt> startSimulation() async =>
-      _attempt(await _rpc('start_golden_simulation'));
+  Future<PracticeAttempt> startSimulation({bool verbal = false}) async =>
+      _attempt(
+        await _rpc(
+          verbal ? 'start_verbal_golden_simulation' : 'start_golden_simulation',
+        ),
+      );
 
   @override
   Future<PracticeAttempt> saveSimulationAnswer(

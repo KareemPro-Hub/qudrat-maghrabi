@@ -22,6 +22,20 @@ class ReleaseHighlight {
 /// ما بتظهرش له الشاشة. ممنوع أيقونات الصلبان أو التصويب أو الخنازير.
 abstract final class ReleaseHighlights {
   static const Map<String, List<ReleaseHighlight>> byVersion = {
+    '1.1.17': [
+      ReleaseHighlight(
+        icon: Icons.workspace_premium_rounded,
+        title: 'الأقسام الذهبية للفظي',
+        description:
+            'تدرّب على 146 قسمًا ضمن اشتراك اللفظي أو الباقة الشاملة. ابحث بالاسم أو الرقم، وراجع أخطاءك بعد كل اختبار.',
+      ),
+      ReleaseHighlight(
+        icon: Icons.timer_outlined,
+        title: 'تحدّي المحاكاة للفظي',
+        description:
+            'اختبر سرعتك في 11 سؤالًا من 5 أقسام خلال 11 دقيقة. كبّر النص واقرأ القطعة بوضوح قبل الإجابة.',
+      ),
+    ],
     '1.1.16': [
       ReleaseHighlight(
         icon: Icons.school_rounded,

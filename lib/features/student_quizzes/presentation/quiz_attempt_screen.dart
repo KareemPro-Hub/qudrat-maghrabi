@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/question_image.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -426,12 +427,7 @@ class _QuestionView extends StatelessWidget {
               const SizedBox(height: 16),
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Image.network(
-                  question.imageUrl!,
-                  cacheWidth: 1080,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+                child: QuestionImage(question.imageUrl!),
               ),
             ],
             if (question.linkUrl != null) ...[

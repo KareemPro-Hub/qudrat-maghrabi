@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/question_image.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_colors.dart';
 import 'package:qudrat_maghrabi_app/core/theme/qm_gradients.dart';
 import 'package:qudrat_maghrabi_app/features/student_quizzes/data/student_quiz_repository.dart';
@@ -374,7 +375,9 @@ class _ReviewQuestionCard extends StatelessWidget {
         color: QmColors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: correct ? QmColors.successTintStrong : QmColors.errorTintStrong,
+          color: correct
+              ? QmColors.successTintStrong
+              : QmColors.errorTintStrong,
         ),
       ),
       child: Column(
@@ -406,12 +409,7 @@ class _ReviewQuestionCard extends StatelessWidget {
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                question.imageUrl!,
-                fit: BoxFit.contain,
-                cacheWidth: 1080,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
+              child: QuestionImage(question.imageUrl!),
             ),
           ],
           const SizedBox(height: 13),

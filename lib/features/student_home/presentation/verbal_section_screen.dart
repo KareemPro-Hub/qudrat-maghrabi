@@ -18,6 +18,7 @@ class VerbalSectionScreen extends StatefulWidget {
     required this.learningRepository,
     required this.quizRepository,
     required this.onSubscribe,
+    this.onOpenGolden,
     this.onOpenComprehensive,
     this.onOpenMistakes,
     this.onOpenSimulation,
@@ -31,6 +32,7 @@ class VerbalSectionScreen extends StatefulWidget {
   final StudentLearningRepository learningRepository;
   final StudentQuizRepository quizRepository;
   final Future<void> Function() onSubscribe;
+  final VoidCallback? onOpenGolden;
   final VoidCallback? onOpenComprehensive;
   final VoidCallback? onOpenMistakes;
   final VoidCallback? onOpenSimulation;
@@ -120,6 +122,12 @@ class _VerbalSectionScreenState extends State<VerbalSectionScreen> {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
+                  if (widget.onOpenGolden != null)
+                    FilledButton.icon(
+                      onPressed: widget.onOpenGolden,
+                      icon: const Icon(Icons.workspace_premium_outlined),
+                      label: const Text(goldenVerbalTitle),
+                    ),
                   if (widget.onOpenComprehensive != null)
                     FilledButton.icon(
                       onPressed: widget.onOpenComprehensive,
@@ -420,6 +428,129 @@ class _VerbalQuizTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class VerbalGoldenScreen extends StatefulWidget {
+  const VerbalGoldenScreen({
+    required this.repository,
+    required this.watermark,
+    required this.onSubscribe,
+    this.onSimulation,
+    super.key,
+  });
+
+  final StudentQuizRepository repository;
+  final String watermark;
+  final Future<void> Function() onSubscribe;
+  final VoidCallback? onSimulation;
+  @override
+  State<VerbalGoldenScreen> createState() => _VerbalGoldenScreenState();
+}
+
+class _VerbalGoldenScreenState extends State<VerbalGoldenScreen> {
+  late Future<List<StudentQuiz>> _future = widget.repository
+      .loadAvailableQuizzes();
+  String _search = '';
+
+  void _refresh() =>
+      setState(() => _future = widget.repository.loadAvailableQuizzes());
+
+  String _normalize(String value) => value
+      .trim()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAllMapped(
+        RegExp('[٠-٩]'),
+        (m) => (m[0]!.codeUnitAt(0) - 1632).toString(),
+      );
+
+  Future<void> _open(StudentQuiz quiz) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => QuizAttemptScreen(
+          quiz: quiz,
+          repository: widget.repository,
+          watermark: widget.watermark,
+        ),
+      ),
+    );
+    if (mounted) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text(goldenVerbalTitle)),
+    body: SafeArea(
+      child: FutureBuilder(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: _refresh,
+                child: const Text('تعذّر تحميل الأقسام. إعادة المحاولة'),
+              ),
+            );
+          }
+          final sections = goldenVerbalQuizzes(snapshot.data ?? const []);
+          if (sections.isEmpty) {
+            return Center(
+              child: TextButton(
+                onPressed: () async {
+                  await widget.onSubscribe();
+                  if (mounted) _refresh();
+                },
+                child: const Text(
+                  'الأقسام الذهبية ضمن اشتراك بابا اللفظي والباقة الشاملة. عرض الاشتراكات',
+                ),
+              ),
+            );
+          }
+          final matches = sections
+              .where((q) => _normalize(q.title).contains(_search))
+              .toList();
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                if (widget.onSimulation != null)
+                  FilledButton.icon(
+                    onPressed: widget.onSimulation,
+                    icon: const Icon(Icons.timer_outlined),
+                    label: const Text('محاكاة اللفظي · 11 دقيقة'),
+                  ),
+                const SizedBox(height: 8),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'ابحث برقم القسم أو اسمه',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) =>
+                      setState(() => _search = _normalize(value)),
+                ),
+                const SizedBox(height: 12),
+                if (matches.isEmpty) const Text('لا يوجد قسم مطابق لبحثك.'),
+                Expanded(
+                  child: ListView.separated(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: matches.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) => _VerbalQuizTile(
+                      quiz: matches[index],
+                      onTap: () => _open(matches[index]),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 class VerbalComprehensiveQuizzesScreen extends StatefulWidget {

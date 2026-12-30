@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qudrat_maghrabi_app/features/student_quizzes/presentation/question_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'student_practice_repository.dart';
@@ -47,14 +48,7 @@ class PracticeQuestionView extends StatelessWidget {
             if (image != null && image.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Image.network(
-                  image,
-                  width: double.infinity,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'صورة السؤال',
-                  errorBuilder: (_, _, _) =>
-                      const Text('تعذّر عرض صورة السؤال.'),
-                ),
+                child: QuestionImage(image),
               ),
             if (link != null && link.scheme == 'https' && link.hasAuthority)
               TextButton.icon(
