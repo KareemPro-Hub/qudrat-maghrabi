@@ -4,6 +4,11 @@ const verbalQuizGroups = [
 ]
 
 export const VERBAL_COURSE_ID = '3b39c93d-6bef-47ab-b388-f12fc758f418'
+export const VERBAL_GOLDEN_TITLE = 'الأقسام الذهبية'
+export function isVerbalGolden(quiz: { course_id: string; title: string; lesson_id?: string | null }) {
+  return quiz.course_id === VERBAL_COURSE_ID && !quiz.lesson_id && /^القسم الذهبي [0-9]{3} - /.test(quiz.title)
+}
+
 export const READING_COMPREHENSION_CHAPTER_ID = '8a6a0962-c390-4d59-be05-42e5d1c600d1'
 export const readingComprehensionPracticeIds: readonly string[] = [
   'dff10b7f-f28e-4deb-afad-c15b7c13579b', // العنوان

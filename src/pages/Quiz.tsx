@@ -1,3 +1,5 @@
+import VerbalQuestionImage from '../components/VerbalQuestionImage'
+import { isVerbalGolden } from '../lib/verbalQuizGroups'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { Clock, ChevronRight, ChevronLeft, CheckCircle, Send, ExternalLink, Play } from 'lucide-react'
@@ -147,7 +149,7 @@ export default function Quiz() {
           {/* صورة السؤال */}
           {q.question_image_url && (
             <div className="mb-4 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
-              <img src={q.question_image_url} alt="صورة السؤال" className="w-full max-h-64 object-contain" />
+              {isVerbalGolden(quiz) ? <VerbalQuestionImage src={q.question_image_url} /> : <img src={q.question_image_url} alt="صورة السؤال" className="w-full max-h-64 object-contain" />}
             </div>
           )}
 

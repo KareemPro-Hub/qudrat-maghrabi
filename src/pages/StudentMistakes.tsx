@@ -1,3 +1,5 @@
+import VerbalQuestionImage from '../components/VerbalQuestionImage'
+import { VERBAL_COURSE_ID } from '../lib/verbalQuizGroups'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ClipboardList, History, Home, Play, RotateCcw, Trash2, XCircle } from 'lucide-react'
@@ -65,7 +67,7 @@ function QuestionContent({ question }: { question: Question }) {
     <>
       <p className="font-bold leading-relaxed text-brand-navy">{question.text}</p>
       {question.image && (
-        <img
+        question.course_id === VERBAL_COURSE_ID ? <VerbalQuestionImage src={question.image} /> : <img
           className="mx-auto mt-3 max-h-[26rem] w-full rounded-xl border border-purple-100 bg-gray-50 object-contain"
           src={question.image}
           alt="صورة السؤال"

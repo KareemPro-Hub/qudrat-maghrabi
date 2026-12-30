@@ -1,10 +1,12 @@
+import VerbalQuestionImage from '../components/VerbalQuestionImage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Clock3, ListChecks, Pencil, Timer, Trophy } from 'lucide-react'
 import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
-import { Link, Navigate } from 'react-router-dom'
+import { VERBAL_GOLDEN_PATH } from '../components/StudentSubjectCovers'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import QuestionScratchpad, { emptyScratchDraft, type ScratchDraft } from '../components/simulation/QuestionScratchpad'
 import { useAuth } from '../hooks/useAuth'
-import { GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
+import { VERBAL_SIMULATION_PATH, GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
 import { GOLDEN_SECTIONS_COURSE_ID } from '../lib/goldenSections'
 import { STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
 import { supabase } from '../lib/supabase'
@@ -48,12 +50,12 @@ function QuestionBody({ question }: { question: Question }) {
   return (
     <>
       <p className="font-bold text-brand-navy">{question.text}</p>
-      {question.image && <img className="mx-auto mt-4 max-h-[29rem] w-full rounded-2xl border border-purple-100 object-contain" src={question.image} alt="صورة السؤال" />}
+      {question.image && (question.section_title.startsWith('القسم الذهبي ') ? <VerbalQuestionImage src={question.image} /> : <img className="mx-auto mt-4 max-h-[29rem] w-full rounded-2xl border border-purple-100 object-contain" src={question.image} alt="صورة السؤال" />)}
     </>
   )
 }
 
-function Simulation({ studentId }: { studentId: string }) {
+function Simulation({ studentId, verbal }: { studentId: string; verbal: boolean }) {
   const [attempt, setAttempt] = useState<Attempt | null>(null)
   const [eligible, setEligible] = useState<boolean | null>(null)
   const [busy, setBusy] = useState<'start' | 'answer' | 'finish' | null>(null)
@@ -68,7 +70,7 @@ function Simulation({ studentId }: { studentId: string }) {
   const inFlight = useRef(false)
   const autoFinishes = useRef(0)
   const nextAutoTry = useRef(0)
-  const storageKey = `qm:simulation-scratch:${studentId}`
+  const storageKey = `qm:simulation-scratch:${studentId}${verbal ? ':verbal' : ''}`
   const attemptId = attempt?.id
   const finished = !!attempt?.finished_at
 
@@ -80,7 +82,7 @@ function Simulation({ studentId }: { studentId: string }) {
 
   useEffect(() => {
     let active = true
-    void supabase.rpc('get_golden_simulation').then(({ data, error }) => {
+    void supabase.rpc(verbal ? 'get_verbal_golden_simulation' : 'get_golden_simulation').then(({ data, error }) => {
       if (!active) return
       if (error || !data) { setError('تعذّر تحميل تحدّي المحاكاة.'); return }
       const value = data as { eligible: boolean; attempt?: Attempt | null }
@@ -88,7 +90,7 @@ function Simulation({ studentId }: { studentId: string }) {
       if (value.attempt) receiveAttempt(value.attempt)
     })
     return () => { active = false }
-  }, [reload, receiveAttempt])
+  }, [reload, receiveAttempt, verbal])
 
   useEffect(() => {
     if (!attemptId) return
@@ -141,7 +143,7 @@ function Simulation({ studentId }: { studentId: string }) {
     inFlight.current = true
     setBusy('start')
     setError('')
-    const { data, error } = await supabase.rpc('start_golden_simulation')
+    const { data, error } = await supabase.rpc(verbal ? 'start_verbal_golden_simulation' : 'start_golden_simulation')
     inFlight.current = false
     setBusy(null)
     if (error || !data) {
@@ -181,6 +183,13 @@ function Simulation({ studentId }: { studentId: string }) {
   if (eligible === null) return error ? (
     <div role="alert" className="rounded-2xl border border-red-200 bg-white p-5 text-red-700">{error} <button type="button" className="underline" onClick={() => { setError(''); setReload((n) => n + 1) }}>إعادة المحاولة</button></div>
   ) : <p role="status">جارٍ تحميل المحاكاة…</p>
+
+  if (!eligible && verbal) return (
+    <section className="rounded-3xl border border-purple-100 bg-white p-6">
+      <h2 className="text-xl font-black text-brand-navy">محاكاة اللفظي ضمن اشتراك بابا اللفظي والباقة الشاملة</h2>
+      <Link className="btn-primary mt-5 inline-block px-5 py-3" to="/#qm-prices">عرض الاشتراكات</Link>
+    </section>
+  )
 
   if (!eligible) return (
     <section className="rounded-3xl border border-purple-100 bg-white p-6 sm:p-9">
@@ -291,24 +300,27 @@ function Simulation({ studentId }: { studentId: string }) {
 }
 
 export default function GoldenSimulation() {
+  const [params] = useSearchParams()
+  const verbal = params.get('subject') === 'verbal'
+  const path = verbal ? VERBAL_SIMULATION_PATH : GOLDEN_SIMULATION_PATH
   const { user, profile, loading } = useAuth()
   if (loading) return <p role="status" className="p-6 text-center">جارٍ التحميل…</p>
-  if (!user || !profile) return <Navigate to={`/login?returnTo=${encodeURIComponent(GOLDEN_SIMULATION_PATH)}`} replace />
+  if (!user || !profile) return <Navigate to={`/login?returnTo=${encodeURIComponent(path)}`} replace />
   if (profile.role !== 'student') return <Navigate to="/admin" replace />
   return (
     <div className="student-shell" dir="rtl">
       <aside className="student-sidebar" aria-label="قائمة الطالب">
-        <Link className="student-brand" to="/dashboard" aria-label="العودة إلى لوحة الطالب"><img src="/admin/logo.png" alt="قدرات المغربي" /></Link>
-        <nav className="student-nav student-nav--mistakes">
-          <Link className="student-nav-item" to="/dashboard"><span className="nav-icon"><BookOpen aria-hidden="true" /></span>لوحتي</Link>
+        <Link className="student-brand" to={verbal ? VERBAL_GOLDEN_PATH : "/dashboard"} aria-label="العودة إلى لوحة الطالب"><img src="/admin/logo.png" alt="قدرات المغربي" /></Link>
+        <nav className="student-nav student-nav--simulation">
+          <Link className="student-nav-item" to={verbal ? VERBAL_GOLDEN_PATH : "/dashboard"}><span className="nav-icon"><BookOpen aria-hidden="true" /></span>{verbal ? "الأقسام الذهبية" : "لوحتي"}</Link>
           <Link className="student-nav-item" to={STUDENT_MISTAKES_PATH}><span className="nav-icon"><ListChecks aria-hidden="true" /></span>أخطائي</Link>
-          <Link className="student-nav-item active" to={GOLDEN_SIMULATION_PATH} aria-current="page"><span className="nav-icon"><Timer aria-hidden="true" /></span>{GOLDEN_SIMULATION_LABEL}</Link>
+          <Link className="student-nav-item active" to={path} aria-current="page"><span className="nav-icon"><Timer aria-hidden="true" /></span>{GOLDEN_SIMULATION_LABEL}</Link>
           <Link className="student-nav-item" to={STUDENT_POINTS_PATH}><span className="nav-icon"><Trophy aria-hidden="true" /></span>{STUDENT_POINTS_LABEL}</Link>
         </nav>
       </aside>
       <main className="student-main space-y-5">
-        <h1 className="text-3xl font-black text-brand-navy">{GOLDEN_SIMULATION_LABEL}</h1>
-        <Simulation key={user.id} studentId={user.id} />
+        <h1 className="text-3xl font-black text-brand-navy">{GOLDEN_SIMULATION_LABEL}{verbal ? ' · اللفظي' : ''}</h1>
+        <Simulation key={user.id + path} verbal={verbal} studentId={user.id} />
       </main>
     </div>
   )

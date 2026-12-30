@@ -18,7 +18,7 @@ import { VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import CurrencySymbol from '../components/CurrencySymbol'
 import { WEB_PLANS_BY_CODE } from '../lib/subscriptionPlans'
 import type { CourseSubject } from '../types'
-import { groupVerbalQuizzes, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
+import { isVerbalGolden, groupVerbalQuizzes, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 
 type OutlineCourse = {
   id: string
@@ -223,7 +223,7 @@ export default function ComboCourseDetail() {
             const list = lessonQuizzesByLesson.get(q.lesson_id) || []
             list.push(q)
             lessonQuizzesByLesson.set(q.lesson_id, list)
-          } else if (verbalComprehensiveModelNumber(q) === null) {
+          } else if (!isVerbalGolden(q) && verbalComprehensiveModelNumber(q) === null) {
             standaloneQuizzes.push(q)
           }
         })

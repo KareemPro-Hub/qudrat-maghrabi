@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Link } from 'react-router-dom'
 import { GOLDEN_SECTIONS_ADMIN_PATH, GOLDEN_SECTIONS_COURSE_ID } from '../../lib/goldenSections'
 import { SectionToolbar, StatusBadge, TagBadge, Spinner, EmptyState, Modal } from '../../components/admin/lightKit'
+import { isVerbalGolden } from '../../lib/verbalQuizGroups'
 import { useAdminScope, subjectLabel } from '../../components/admin/AdminScopeContext'
 
 const CLOUDINARY_CLOUD = 'dzgfvs0gi'
@@ -166,6 +167,7 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
   const isQuizManager = profile?.role === 'quiz_manager'
   const canOpenGoldenSections = !golden && scope !== 'verbal' && canMutateSubject('quantitative')
     && (profile?.role === 'admin' || profile?.role === 'teacher' || isQuizManager)
+  const [onlyVerbalGolden, setOnlyVerbalGolden] = useState(false)
   const [quizzes, setQuizzes] = useState<any[]>([])
   const [courses, setCourses] = useState<any[]>([])
   const [lessons, setLessons] = useState<any[]>([])
@@ -549,6 +551,9 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
 
   const totalAttempts = Object.values(attempts).reduce((s, a) => s + a.count, 0)
   const avgScoreAll = Object.values(attempts).length ? Math.round(Object.values(attempts).reduce((s, a) => s + a.avg, 0) / Object.values(attempts).length) : 0
+  const verbalSections = quizzes.filter(isVerbalGolden).sort((a, b) => a.title.localeCompare(b.title, 'ar'))
+  const sectionView = onlyVerbalGolden && verbalSections.length > 0
+  const displayed = sectionView ? verbalSections : quizzes.filter(q => !isVerbalGolden(q))
   const publishedCount = quizzes.filter((q) => q.is_published).length
 
   return (
@@ -591,12 +596,19 @@ export default function AdminQuizzes({ golden = false }: { golden?: boolean }) {
         <EmptyState text="لا توجد اختبارات بعد" action={!isOwnerVerbalReadOnly ? <button className="primary-admin" onClick={openNewQuiz}>أضف أول اختبار</button> : undefined} />
       ) : (
         <article className="admin-card data-card" data-searchable>
-          <header className="card-head"><div><h3>قائمة الاختبارات</h3><p>الاختبارات المنشورة والمسودات</p></div></header>
+          <header className="card-head">
+            <div><h3>{sectionView ? 'الأقسام الذهبية للفظي' : 'قائمة الاختبارات'}</h3><p>الاختبارات المنشورة والمسودات</p></div>
+            {verbalSections.length > 0 && (
+              <button type="button" className="row-action" onClick={() => setOnlyVerbalGolden(!sectionView)}>
+                {sectionView ? 'العودة للاختبارات' : `الأقسام الذهبية للفظي (${verbalSections.length})`}
+              </button>
+            )}
+          </header>
           <div className="table-wrap">
             <table>
               <thead><tr><th>الاختبار</th><th>الكورس</th>{golden && <th>فيديو الشرح الكامل</th>}<th>الدرجة الكاملة</th><th>المدة</th>{!isQuizManager && (<><th>المحاولات</th><th>متوسط الدرجة</th></>)}<th>الحالة</th><th>الإجراءات</th></tr></thead>
               <tbody>
-                {quizzes.map((quiz) => {
+                {displayed.map((quiz) => {
                   const canEditQuiz = canMutateSubject(quiz.courses?.subject)
                   return (
                   <Fragment key={quiz.id}>

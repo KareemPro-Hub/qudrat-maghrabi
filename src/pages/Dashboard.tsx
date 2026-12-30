@@ -7,7 +7,7 @@ import ReferralSurveyPrompt from '../components/ReferralSurveyPrompt'
 import StudentNotifications from '../components/StudentNotifications'
 import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
 import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
-import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import StudentSubjectCovers, { VERBAL_GOLDEN_PATH, VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import { FOUNDATION_COURSE_ID, type ExamPlanAccess, type ExamTask } from '../lib/examPlan'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
@@ -627,6 +627,13 @@ export default function Dashboard() {
             <span className="student-live-nav-label">{STUDENT_POINTS_LABEL}</span>
             <span className="student-live-nav-mobile">نقاطي</span>
           </Link>
+          {hasVerbalCourse && (
+            <Link to={VERBAL_GOLDEN_PATH} className="student-nav-item" aria-label="الأقسام الذهبية للفظي">
+              <span className="nav-icon"><GraduationCap aria-hidden="true" /></span>
+              <span className="student-live-nav-label">الأقسام الذهبية للفظي</span>
+              <span className="student-live-nav-mobile">ذهبي اللفظي</span>
+            </Link>
+          )}
           {hasVerbalCourse && (
             <Link to={VERBAL_COMPREHENSIVE_PATH} className="student-nav-item" aria-label={VERBAL_COMPREHENSIVE_QUIZZES_TITLE}>
               <span className="nav-icon"><ClipboardList aria-hidden="true" /></span>

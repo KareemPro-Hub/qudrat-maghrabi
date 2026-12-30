@@ -1,5 +1,8 @@
+import VerbalQuestionImage from '../components/VerbalQuestionImage'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, Link, useLocation } from 'react-router-dom'
+import { VERBAL_GOLDEN_PATH } from '../components/StudentSubjectCovers'
+import { isVerbalGolden } from '../lib/verbalQuizGroups'
 import { EXAM_PLAN_PATH } from '../lib/examPlan'
 import { CheckCircle, XCircle, Trophy, RotateCcw, Home, BookOpen, Play, ListChecks } from 'lucide-react'
 import { STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
@@ -125,8 +128,8 @@ export default function QuizResult() {
             <Home size={16} /> {fromExamPlan ? 'العودة لخطة اختبارك' : 'لوحتي'}
           </Link>
           {quiz?.course_id && (
-            <Link to={`/learn/${quiz.course_id}`} className="btn-outline py-3 px-4 flex items-center justify-center gap-2 flex-1">
-              <BookOpen size={16} /> العودة للكورس
+            <Link to={isVerbalGolden(quiz) ? VERBAL_GOLDEN_PATH : `/learn/${quiz.course_id}`} className="btn-outline py-3 px-4 flex items-center justify-center gap-2 flex-1">
+              <BookOpen size={16} /> {isVerbalGolden(quiz) ? 'العودة للأقسام الذهبية' : 'العودة للكورس'}
             </Link>
           )}
           {!result.passed && (
@@ -161,7 +164,7 @@ export default function QuizResult() {
 
                   {q.question_image_url && (
                     <div className="mb-3 rounded-xl overflow-hidden border border-gray-200 bg-white">
-                      <img src={q.question_image_url} alt="صورة السؤال" loading="lazy" className="w-full max-h-72 object-contain" />
+                      {quiz && isVerbalGolden(quiz) ? <VerbalQuestionImage src={q.question_image_url} /> : <img src={q.question_image_url} alt="صورة السؤال" loading="lazy" className="w-full max-h-72 object-contain" />}
                     </div>
                   )}
 

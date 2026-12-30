@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, ClipboardList, ListChecks, Lock, Timer, Trophy } from 'lucide-react'
-import StudentSubjectCovers, { VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
+import { Medal, BookOpen, ClipboardList, ListChecks, Lock, Timer, Trophy } from 'lucide-react'
+import StudentSubjectCovers, { VERBAL_GOLDEN_PATH, VERBAL_COMPREHENSIVE_PATH, VERBAL_DASHBOARD_PATH } from '../components/StudentSubjectCovers'
 import StudentPointsWidget, { StudentPointsPill } from '../components/StudentPointsWidget'
 import ReferralSurveyPrompt from '../components/ReferralSurveyPrompt'
 import { STUDENT_POINTS_LABEL, STUDENT_POINTS_PATH } from '../lib/studentPoints'
@@ -9,9 +9,9 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { VERBAL_COURSE_TITLE } from '../lib/subscriptionPlans'
 import type { Course } from '../types'
-import { groupVerbalQuizzes, isReadingComprehensionPractice, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
+import { isVerbalGolden, VERBAL_GOLDEN_TITLE, groupVerbalQuizzes, isReadingComprehensionPractice, VERBAL_COMPREHENSIVE_QUIZZES_TITLE, verbalComprehensiveModelNumber } from '../lib/verbalQuizGroups'
 import { STUDENT_MISTAKES_LABEL, STUDENT_MISTAKES_PATH } from '../lib/studentMistakes'
-import { GOLDEN_SIMULATION_LABEL, GOLDEN_SIMULATION_PATH } from '../lib/goldenSimulation'
+import { GOLDEN_SIMULATION_LABEL, VERBAL_SIMULATION_PATH } from '../lib/goldenSimulation'
 
 const VERBAL_ROOT_COURSE_ID = '3b39c93d-6bef-47ab-b388-f12fc758f418'
 
@@ -26,14 +26,17 @@ type Activity = {
   courses: Course[]
   verbalCourses: Course[]
   hasPaidVerbal: boolean
-  quizzes: { id: string; title: string; course_id: string; lesson_id: string | null }[]
+  quizzes: { id: string; title: string; course_id: string; lesson_id: string | null; total_marks: number }[]
   comprehensiveCatalog: ComprehensiveCatalogItem[]
 }
 
 export default function VerbalDashboard() {
   const { user, profile, loading } = useAuth()
   const [searchParams] = useSearchParams()
+  const showingGolden = searchParams.get('tab') === 'golden'
+  const [query, setQuery] = useState('')
   const showingComprehensive = searchParams.get('tab') === 'comprehensive'
+  const [scores, setScores] = useState<Record<string, number>>({})
   const [activity, setActivity] = useState<Activity | null>(null)
   const [failed, setFailed] = useState(false)
   const userId = user?.id
@@ -63,7 +66,7 @@ export default function VerbalDashboard() {
       if (!purchasedVerbal.length) {
         const [{ data: verbalCourse }, { data: freeQuizzes }] = await Promise.all([
           supabase.from('courses').select('*').eq('id', VERBAL_ROOT_COURSE_ID).eq('is_published', true).maybeSingle(),
-          supabase.from('quizzes').select('id, title, course_id, lesson_id')
+          supabase.from('quizzes').select('id, title, course_id, lesson_id, total_marks')
             .eq('course_id', VERBAL_ROOT_COURSE_ID)
             .eq('is_published', true)
             .order('created_at'),
@@ -87,7 +90,7 @@ export default function VerbalDashboard() {
       const parents = new Set(childCourses.map((course) => course.parent_course_id))
       const verbalCourses = [...new Map([...purchasedVerbal.filter((course) => !parents.has(course.id)), ...childCourses]
         .map((course) => [course.id, course])).values()]
-      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title, course_id, lesson_id')
+      const { data: quizzes, error: quizError } = await supabase.from('quizzes').select('id, title, course_id, lesson_id, total_marks')
         .in('course_id', [...new Set([...purchasedIds, ...verbalCourses.map((course) => course.id)])])
         .eq('is_published', true).order('created_at')
       if (cancelled) return
@@ -104,8 +107,23 @@ export default function VerbalDashboard() {
     return () => { cancelled = true }
   }, [userId, profile?.role])
 
+  useEffect(() => {
+    setScores({})
+    if (!userId || !showingGolden || !activity?.hasPaidVerbal) return
+    let cancelled = false
+    void supabase.rpc('get_available_quizzes_for_student').then(({ data, error }) => {
+      if (cancelled || error) return
+      const best: Record<string, number> = {}
+      for (const quiz of data ?? []) {
+        if (isVerbalGolden(quiz) && quiz.best_percentage != null) best[quiz.id] = quiz.best_percentage
+      }
+      setScores(best)
+    })
+    return () => { cancelled = true }
+  }, [userId, showingGolden, activity?.hasPaidVerbal])
+
   if (!loading && (!user || !profile)) {
-    const returnTo = showingComprehensive ? VERBAL_COMPREHENSIVE_PATH : VERBAL_DASHBOARD_PATH
+    const returnTo = showingGolden ? VERBAL_GOLDEN_PATH : showingComprehensive ? VERBAL_COMPREHENSIVE_PATH : VERBAL_DASHBOARD_PATH
     return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
   }
   if (!loading && profile?.role !== 'student') return <Navigate to="/admin" replace />
@@ -118,8 +136,13 @@ export default function VerbalDashboard() {
     const number = verbalComprehensiveModelNumber({ course_id: VERBAL_ROOT_COURSE_ID, title: quiz.title })
     return number === null ? [] : [{ id: quiz.id, number, isFree: quiz.is_free, canAccess: quiz.can_access }]
   }).sort((a, b) => a.number - b.number)
+  const golden = (activity?.quizzes || []).filter(isVerbalGolden)
+    .sort((a, b) => a.title.localeCompare(b.title, 'ar', { numeric: true }))
+  const normalize = (value: string) => value.trim().normalize('NFC').replace(/[أإآ]/g, 'ا')
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+  const filtered = golden.filter(quiz => normalize(quiz.title).includes(normalize(query)))
   const regular = (activity?.quizzes || []).filter((quiz) =>
-    verbalComprehensiveModelNumber(quiz) === null && !isReadingComprehensionPractice(quiz),
+    !isVerbalGolden(quiz) && verbalComprehensiveModelNumber(quiz) === null && !isReadingComprehensionPractice(quiz),
   )
 
   return (
@@ -129,12 +152,13 @@ export default function VerbalDashboard() {
           <Link className="student-brand" to="/dashboard" aria-label="العودة إلى رئيسية لوحة الطالب">
             <img src="/admin/logo.png" alt="قدرات المغربي" />
           </Link>
-          <nav className="student-nav student-nav--compact-four" aria-label="التنقل في اللفظي">
+          <nav className="student-nav student-nav--verbal" aria-label="التنقل في اللفظي">
             {[
-              { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive },
+              { to: VERBAL_DASHBOARD_PATH, label: VERBAL_COURSE_TITLE, Icon: BookOpen, active: !showingComprehensive && !showingGolden },
+              { to: VERBAL_GOLDEN_PATH, label: VERBAL_GOLDEN_TITLE, Icon: Medal, active: showingGolden },
               { to: VERBAL_COMPREHENSIVE_PATH, label: VERBAL_COMPREHENSIVE_QUIZZES_TITLE, Icon: ClipboardList, active: showingComprehensive },
               { to: STUDENT_MISTAKES_PATH, label: STUDENT_MISTAKES_LABEL, Icon: ListChecks, active: false },
-              { to: GOLDEN_SIMULATION_PATH, label: GOLDEN_SIMULATION_LABEL, Icon: Timer, active: false },
+              { to: VERBAL_SIMULATION_PATH, label: GOLDEN_SIMULATION_LABEL, Icon: Timer, active: false },
               { to: STUDENT_POINTS_PATH, label: STUDENT_POINTS_LABEL, Icon: Trophy, active: false },
             ].map(({ to, label, Icon, active }) => (
               <Link key={to} to={to} className={`student-nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
@@ -148,13 +172,41 @@ export default function VerbalDashboard() {
       <main className="student-main">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold text-brand-purple">{showingComprehensive ? VERBAL_COMPREHENSIVE_QUIZZES_TITLE : VERBAL_COURSE_TITLE}</h1>
+            <h1 className="text-3xl font-extrabold text-brand-purple">{showingGolden ? VERBAL_GOLDEN_TITLE : showingComprehensive ? VERBAL_COMPREHENSIVE_QUIZZES_TITLE : VERBAL_COURSE_TITLE}</h1>
             {!showingComprehensive && <p className="mt-1 text-sm font-bold text-gray-500">القسم اللفظي</p>}
           </div>
           <StudentPointsPill />
         </div>
         {failed ? <p role="alert" className="mt-6">تعذّر تحميل دورة اللفظي. جرّب تحديث الصفحة.</p> : !activity ? (
           <p role="status" className="mt-6">جارٍ تحميل دوراتك…</p>
+        ) : showingGolden ? (
+          golden.length ? (
+            <section className="mt-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="font-bold text-brand-navy">{golden.length} قسمًا ضمن اشتراكك في اللفظي</p>
+                <Link className="btn-primary px-4 py-3" to={VERBAL_SIMULATION_PATH}>محاكاة اللفظي · 11 دقيقة</Link>
+              </div>
+              <input type="search" className="mb-4 w-full rounded-xl border border-purple-200 p-3"
+                placeholder="ابحث برقم القسم أو اسمه" aria-label="بحث في الأقسام الذهبية" value={query}
+                onChange={event => setQuery(event.target.value)} />
+              {!filtered.length && <p role="status">لا يوجد قسم مطابق لبحثك.</p>}
+              <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {filtered.map(quiz => (
+                  <li key={quiz.id}>
+                    <Link to={`/quiz/${quiz.id}`} className="block h-full rounded-xl border border-amber-200 bg-white p-4 font-bold text-brand-navy hover:border-brand-purple">
+                      <span className="mb-2 block text-sm text-amber-800">{quiz.title.split(' - ')[0]}</span>
+                      {quiz.title.slice(quiz.title.indexOf(' - ') + 3)}
+                      <span className="mt-3 block text-sm text-gray-600">
+                        {quiz.total_marks} سؤال · {scores[quiz.id] == null ? 'ابدأ الاختبار' : `أفضل نتيجة ${scores[quiz.id]}%`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : activity.hasPaidVerbal ? <p className="mt-6">لا توجد أقسام متاحة حاليًا.</p> : (
+            <Link to="/#qm-prices" className="mt-6 inline-block font-bold text-brand-purple">الأقسام الذهبية ضمن اشتراك بابا اللفظي والباقة الشاملة. عرض الاشتراكات</Link>
+          )
         ) : showingComprehensive ? (
           comprehensive.length ? (
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
