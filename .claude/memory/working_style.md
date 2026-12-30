@@ -82,6 +82,7 @@ cd "<المسار الكامل>" && mkdir -p _logs && { <الأمر>; } 2>&1 | t
 عربي، مختصرة وبسيطة وواضحة. النتيجة الأول، والتفاصيل بعدها لو لزمت.
 
 ## النشر والمتاجر
+- **⚠️ حظر تكرار رسالة خطأ App Store (`ITMS-90186` / `ITMS-90062`) — إلزامي دائمًا (2026-12-30):** فرع `flutter-app` يشغّل بناء **Xcode Cloud** تلقائيًا مع كل `push`. لذلك **يُمنع منعًا باتًا** عمل `git push origin flutter-app` قبل رفع رقم النسخة (`CFBundleShortVersionString` / `version`) في `pubspec.yaml` و`lib/core/config/app_metadata.dart` و`lib/features/whats_new/domain/release_highlights.dart` إلى رقم أعلى من آخر نسخة معتمدة/منشورة على App Store (في نفس الـ commit قبل أول push، لا بعده). كما ثُبّت حارس برمجي في `App/.git/hooks/pre-push` لمنع أي push برقم نسخة مغلق تلقائيًا.
 - **بناء ورفع نسخة التطبيق:** كريم هو اللي يرفعها بنفسه عبر **Transporter** (البيئة هنا مفيهاش Flutter ولا Transporter).
 - **بس أول ما يقول إنه رفعها، أدخل فورًا على App Store Connect بنفسي** وأكمّل الباقي: اختيار الـ Build، بيانات الإصدار، Add for Review، Submit for Review، ومتابعة الحالة. من غير ما يطلب.
 - النشر على GitHub (المنصة → `main`، التطبيق → `flutter-app`) والتأكد إن الـ push وصل فعلًا: مسؤوليتي أنا، بدون ما أطلب منه أي خطوة.
