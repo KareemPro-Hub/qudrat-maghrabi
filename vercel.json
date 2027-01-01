@@ -106,7 +106,7 @@
       ]
     },
     {
-      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/verbal|dashboard/mistakes|dashboard/simulation|profile|checkout|payment/success|payment/failed|admin)",
+      "source": "/(login|register|forgot-password|reset-password|auth/callback|dashboard|dashboard/.*|profile|checkout|checkout/.*|payment/.*|lesson-files/.*|learn/.*|quiz/.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -115,7 +115,7 @@
       ]
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/(admin|admin/.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
